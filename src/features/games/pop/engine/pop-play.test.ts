@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { applyEvent, free, phaseAt, ranked, readEvents, readTable, type PopTable } from "@/features/games/pop/engine/pop-model";
+import { applyEvent, free, phaseAt, ranked, reachOf, readEvents, readTable, type PopTable } from "@/features/games/pop/engine/pop-model";
 import { PopPlay } from "@/features/games/pop/engine/pop-play";
 import { PET_SHOTS, SHEET, frameOf } from "@/features/games/pop/engine/pop-sheet";
 import { fuse, puffSize } from "@/features/games/pop/engine/pop-view";
 
-const RULES = { stationMs: 30_000, playMs: 70_000, fuseMs: 2500, blastMs: 450, downMs: 8000, stepMs: [250, 215, 185, 160], seats: [[0, 0], [4, 2]] };
-const pawn = (id: string, seat: number, x: number, y: number) => ({ id, name: id, seat, x, y, kernels: 1, reach: 1, speed: 0, shield: false, down: 0, safe: 0, away: false, gifts: 0, score: 0, look: "" });
+const RULES = { introMs: 5000, playMs: 85_000, rainMs: 15_000, fuseMs: 2000, blastMs: 500, trapMs: 20_000, soakMs: 3000, stepMs: [250, 215, 185, 160], seats: [[0, 0], [4, 2]] };
+const pawn = (id: string, seat: number, x: number, y: number) => ({ id, name: id, seat, x, y, kernels: 1, reach: 2, speed: 0, trap: 0, down: 0, chest: false, safe: 0, away: false, score: 0, round: 0, catches: 0, look: "" });
 /** A 5 by 3 board: a wall in the middle, a crate right of the first player. */
-const sent = () => ({ table: 1, round: 0, w: 5, h: 3, cells: ".x..." + "..#.." + ".....", pawns: [pawn("me", 0, 0, 0), pawn("ann", 1, 4, 2)], kernels: [], items: [[3, "STAR"]], rules: RULES });
+const sent = () => ({ table: 1, round: 0, w: 5, h: 3, cells: ".x..." + "..#.." + ".....", pawns: [pawn("me", 0, 0, 0), pawn("ann", 1, 4, 2)], kernels: [], items: [[3, "STAR"]], best: "ann", rules: RULES });
 const table = () => readTable(sent()) as PopTable;
 /** A moment of the game clock in the middle of play. */
 const PLAY = 30_000;
@@ -26,15 +26,26 @@ describe("the table as the server sends it", () => {
     expect(read.cells).toHaveLength(15);
     expect(read.pawns.get("ann")).toMatchObject({ x: 4, y: 2 });
     expect(read.items.get(3)).toBe("STAR");
+    expect(read.best).toBe("ann");
     expect(readTable({ ...sent(), cells: "..." })).toBeNull();
     expect(readTable("nonsense")).toBeNull();
     expect(readEvents({ nothing: 1 })).toEqual([]);
   });
 
-  it("splits every round into a station of questions and play", () => {
-    expect(phaseAt(RULES, 0)).toEqual({ round: 0, station: true, leftMs: 30_000 });
-    expect(phaseAt(RULES, 30_000)).toMatchObject({ station: false, leftMs: 70_000 });
-    expect(phaseAt(RULES, 100_000 + 29_000)).toEqual({ round: 1, station: true, leftMs: 1000 });
+  it("splits every round into a look at the new maze and play that ends in rain", () => {
+    expect(phaseAt(RULES, 0)).toEqual({ round: 0, intro: true, rain: false, leftMs: 5000 });
+    expect(phaseAt(RULES, 5000)).toMatchObject({ intro: false, rain: false, leftMs: 85_000 });
+    expect(phaseAt(RULES, 76_000)).toMatchObject({ intro: false, rain: true, leftMs: 14_000 });
+    expect(phaseAt(RULES, 90_000 + 4000)).toEqual({ round: 1, intro: true, rain: false, leftMs: 1000 });
+  });
+
+  it("knows which squares a balloon will wet: a wall or a chest stops the water, a crate stops it and gets wet", () => {
+    const board = table();
+    expect(reachOf(board, { id: 1, cell: 5, seat: 0, reach: 2, at: 0 }).sort((a, b) => a - b)).toEqual([0, 5, 6, 10]);
+    expect(reachOf(board, { id: 2, cell: 0, seat: 0, reach: 2, at: 0 }).sort((a, b) => a - b)).toEqual([0, 1, 5, 10]);
+    applyEvent(board, { k: "c", cell: 10, v: "q" }, "me");
+    expect(reachOf(board, { id: 2, cell: 0, seat: 0, reach: 2, at: 0 }).sort((a, b) => a - b)).toEqual([0, 1, 5]);
+    expect(free(board, 0, 2)).toBe(false);
   });
 
   it("lets a player onto floor only: no wall, no crate, no kernel, not off the board", () => {
@@ -50,10 +61,10 @@ describe("the table as the server sends it", () => {
   it("follows what popped: kernels gone, crates broken, things on the floor, then taken", () => {
     const board = table();
     applyEvent(board, { k: "b", id: 1, cell: 0, seat: 0, reach: 1, at: 2500 }, "me");
-    applyEvent(board, { k: "x", ids: [1], cells: [0, 1, 5], crates: [1], drops: [[1, "GEM"]] }, "me");
+    applyEvent(board, { k: "x", ids: [1], cells: [0, 1, 5], crates: [1], drops: [[1, "MORE"]] }, "me");
     expect(board.kernels.size).toBe(0);
     expect(board.cells[1]).toBe(".");
-    expect(board.items.get(1)).toBe("GEM");
+    expect(board.items.get(1)).toBe("MORE");
     applyEvent(board, { k: "t", cell: 1, seat: 1 }, "me");
     expect(board.items.has(1)).toBe(false);
   });
@@ -81,7 +92,7 @@ describe("walking", () => {
     expect(board.pawns.get("me")).toMatchObject({ x: 0, y: 2 });
   });
 
-  it("turns towards a wall or crate without stepping, and stands still at the station and while caught", () => {
+  it("turns towards a wall or crate without stepping, and stands still while the maze is shown and while trapped", () => {
     const { play, send, board } = playing();
     play.step("right", PLAY, 1000);
     expect(send).not.toHaveBeenCalled();
@@ -89,11 +100,26 @@ describe("walking", () => {
     play.step("down", 1000, 2000);
     play.drop(1000);
     expect(send).not.toHaveBeenCalled();
-    play.apply([{ k: "p", ...pawn("me", 0, 0, 0), down: PLAY + 8000 }], 3000);
+    play.apply([{ k: "p", ...pawn("me", 0, 0, 0), trap: PLAY + 8000 }], 3000);
     play.step("down", PLAY, 3100);
     play.drop(PLAY);
     expect(send).not.toHaveBeenCalled();
-    expect(board.pawns.get("me")?.down).toBeGreaterThan(0);
+    expect(board.pawns.get("me")?.trap).toBeGreaterThan(0);
+  });
+
+  it("opens a golden chest by walking into it, without moving", () => {
+    const { play, send, board } = playing();
+    play.apply([{ k: "c", cell: 5, v: "q" }], 900);
+    play.step("down", PLAY, 1000);
+    expect(send).toHaveBeenLastCalledWith("pop.move", { x: 0, y: 1 });
+    expect(board.pawns.get("me")).toMatchObject({ x: 0, y: 0 });
+    // The key is held: the chest is not asked for every frame.
+    play.step("down", PLAY, 1016);
+    expect(send).toHaveBeenCalledTimes(1);
+    // The server took the bump: the player answers there and does not walk.
+    play.apply([{ k: "c", cell: 5, v: "o" }, { k: "p", ...pawn("me", 0, 0, 0), chest: true }], 1100);
+    play.step("right", PLAY, 2000);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("keeps its own place when the server reports the player, and takes the server's when a step is refused or the player comes back", () => {
@@ -104,7 +130,7 @@ describe("walking", () => {
     expect(board.pawns.get("me")).toMatchObject({ x: 0, y: 1, score: 10 });
     play.fix(0, 0);
     expect(play.shows(1060, () => null)[0]).toMatchObject({ x: 0, y: 0 });
-    play.apply([{ k: "p", ...pawn("me", 0, 0, 1), down: PLAY + 8000 }], 2000);
+    play.apply([{ k: "p", ...pawn("me", 0, 0, 1), trap: PLAY + 8000 }], 2000);
     expect(play.shows(2100, () => null)[0]).toMatchObject({ x: 0, y: 1 });
     play.apply([{ k: "p", ...pawn("me", 0, 0, 0) }], 9000);
     expect(play.shows(9000, () => null)[0]).toMatchObject({ x: 0, y: 0 });
@@ -119,7 +145,7 @@ describe("walking", () => {
     play.apply([{ k: "x", ids: [], cells: [0, 1], crates: [1], drops: [] }], 2000);
     expect(play.maze).toBe(before + 1);
     expect(play.blasts).toHaveLength(2);
-    play.shows(2000 + 450 + 241, () => null);
+    play.shows(2000 + 500 + 241, () => null);
     expect(play.blasts).toHaveLength(0);
     expect(play.breaking).toHaveLength(0);
   });

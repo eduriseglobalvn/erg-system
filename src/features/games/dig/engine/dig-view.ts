@@ -1,44 +1,48 @@
-// The beach as the server tells it, read for the screen. No rule is decided here: the server checks every move.
+// What the screen works out from the field the server tells: where a step leads, what a square is, what to say.
 import type { DigData } from "@/features/games/game-types";
 
-/** A square of plain sand, where a crab may stand. */
-export const PLAIN = -1;
-export const CRAB = 9;
+export const HIDDEN = -1;
+export const MINE = 9;
 
-/** How many of the eight squares around one hold a crab right now. */
-export function around({ side, cells }: DigData, cell: number): number {
-  const [x, y] = [cell % side, Math.floor(cell / side)];
-  let count = 0;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const [nx, ny] = [x + dx, y + dy];
-      if ((dx !== 0 || dy !== 0) && nx >= 0 && ny >= 0 && nx < side && ny < side && cells[ny * side + nx] === CRAB) count += 1;
-    }
-  }
-  return count;
+type Shape = Pick<DigData, "cols" | "rows" | "campEvery">;
+
+/** A camp is a row without mines: the shore, every few rows from it, and the row of the chest. A blast throws back to one. */
+export const isCamp = (view: Shape, row: number) => row === 0 || (view.rows - 1 - row) % view.campEvery === 0;
+
+/** The square one step from where the player stands; -1 when that is off the field. Up is towards the chest. */
+export function beside(view: Pick<DigData, "cols" | "rows" | "at">, dx: number, dy: number): number {
+  const [x, y] = [(view.at % view.cols) + dx, Math.floor(view.at / view.cols) + dy];
+  return x < 0 || y < 0 || x >= view.cols || y >= view.rows ? -1 : y * view.cols + x;
 }
 
-/** The square next to `cell` in the direction of an arrow key; the edge of the beach stops it. */
-export function step(cell: number, dx: number, dy: number, side: number): number {
-  const x = Math.min(side - 1, Math.max(0, (cell % side) + dx));
-  const y = Math.min(side - 1, Math.max(0, Math.floor(cell / side) + dy));
-  return y * side + x;
-}
+/** Whether a square is one step from the player, side by side. */
+export const isNext = (view: Pick<DigData, "cols" | "at">, cell: number) =>
+  Math.abs((cell % view.cols) - (view.at % view.cols)) + Math.abs(Math.floor(cell / view.cols) - Math.floor(view.at / view.cols)) === 1;
 
-/** One square in words, for a screen reader. */
-export function describeCell(view: DigData, cell: number): string {
+const say = (view: DigData, cell: number) => {
   const value = view.cells[cell];
-  const have = around(view, cell);
-  const what = value === CRAB ? "một con cua" : value === PLAIN ? "cát trống" : `số ${value}, đang có ${have} con cua kề bên, ${have === value ? "đã khớp" : "chưa khớp"}`;
-  return `Hàng ${Math.floor(cell / view.side) + 1}, cột ${(cell % view.side) + 1}: ${what}`;
+  if (cell < 0 || value === undefined) return "hết bãi";
+  if (value === MINE) return "có mìn";
+  if (value === HIDDEN) return isCamp(view, Math.floor(cell / view.cols)) ? "trại an toàn" : "chưa biết";
+  return value === 0 ? "an toàn, số 0" : `an toàn, số ${value}`;
+};
+
+/** For a screen reader: the number under the player and what lies on each side. */
+export function describeSpot(view: DigData): string {
+  const under = view.cells[view.at] ?? 0;
+  const row = view.rows - Math.floor(view.at / view.cols);
+  return `Hàng ${row} trên ${view.rows}. Ô bạn đứng ghi số ${under}. Phía trước: ${say(view, beside(view, 0, -1))}. Trái: ${say(view, beside(view, -1, 0))}. Phải: ${say(view, beside(view, 1, 0))}. Phía sau: ${say(view, beside(view, 0, 1))}.`;
 }
 
-/** What the last move did, in one line; null when no crab moved. */
-export function describeChange(before: DigData | null, now: DigData): string | null {
-  if (before && before.level < now.level) return `Bãi số ${now.level}: rộng hơn, nhiều cua hơn.`;
-  if (!before || before.cells.every((value, cell) => value === now.cells[cell])) return null;
-  if (now.done) return "Mọi con số đều khớp! Thưởng lớn.";
-  if (now.matched > before.matched) return `Hay lắm! Đã khớp ${now.matched}/${now.numbers} số.`;
-  if (now.matched < before.matched) return `Lệch mất rồi: còn khớp ${now.matched}/${now.numbers} số.`;
-  return `Đang khớp ${now.matched}/${now.numbers} số.`;
+/** What to tell the player when the field changes; null when a plain step needs no words. */
+export function describeChange(before: DigData, after: DigData): string | null {
+  if (after.level !== before.level) return `Bãi ${after.level}. Chạy tới rương kho báu!`;
+  if (after.done && !before.done) return `Mở được rương! Về thứ ${after.place}, được ${after.gained} điểm.`;
+  if (after.blasts > before.blasts) return "Bùm! Bạn đạp trúng mìn và văng về trại. Quả mìn đó đã được cắm cờ.";
+  if (after.used > before.used) return "Máy dò đã soi các ô quanh bạn.";
+  const [was, now] = [Math.floor(before.at / before.cols), Math.floor(after.at / after.cols)];
+  if (now < was && isCamp(after, now)) return "Tới trại an toàn. Nếu nổ, bạn sẽ quay về đây.";
+  const under = after.cells[after.at] ?? 0;
+  if (after.at !== before.at && under > 0) return `Ô này ghi ${under}: có ${under} quả mìn nằm sát bên.`;
+  return null;
 }

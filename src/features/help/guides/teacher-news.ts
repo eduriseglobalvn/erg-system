@@ -10,6 +10,20 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Trò chơi: trò dò mìn đổi thành «Vượt Bãi Mìn». Học sinh điều khiển nhân vật chạy qua bãi mìn tới rương kho báu, con số dưới chân cho biết quanh mình có mấy quả mìn. Đạp mìn thì về lại trại, trả lời đúng một câu được máy dò soi mìn. Ai tới rương trước được nhiều điểm hơn.",
+    },
+    {
+      text: "Trò chơi «Đại Chiến Bóng Nước» có luật mới dễ hiểu hơn: nhìn thấy cả sân từ trên xuống, cách chơi và bảng điểm nằm ở cột bên phải, đầu mỗi hiệp có thẻ nhắc luật. Câu hỏi chỉ hiện khi bị nhốt trong bong bóng hoặc khi đứng ở hòm vàng.",
+      note: "Nói với học sinh: «Bị nhốt trong bong bóng thì trả lời đúng để thoát ra.»",
+    },
+    {
+      text: "Trang chủ học sinh: bài còn phải làm nay luôn nằm trên đầu, gần hạn nhất trước, kể cả với em có hơn 50 bài. Lời nhắc «giữ chuỗi» chỉ hiện khi hôm nay có bài đến hạn chưa nộp; nếu không có bài đến hạn thì hiện «Làm thêm 1 bài để tăng chuỗi».",
+    },
+    {
+      text: "Tự ôn trên điện thoại: học sinh thấy ngay thẻ «Tự ôn» ở «Tổng quan», và nút «Tự ôn» trên đầu trang «Bài tập». Trước đây trên điện thoại phải vào «Hồ sơ» mới thấy.",
+      note: "Nói với học sinh: «Trên điện thoại, em vào Bài tập rồi chọn Tự ôn ở trên cùng.»",
+    },
+    {
       text: "«Điểm danh»: không còn nút lưu. Cả lớp mặc định «Có mặt», thầy cô chỉ bấm vào em vắng hoặc muộn là hệ thống tự lưu. Dạy nhiều tiết liền thì các tiết sau tự đổi theo tiết đầu. Tiết thực tế và nhận xét nay chỉ ghi ở «Sổ đầu bài». Tên học sinh hiện đủ trên mọi cỡ màn hình.",
     },
     {

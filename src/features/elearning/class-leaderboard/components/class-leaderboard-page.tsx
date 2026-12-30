@@ -143,7 +143,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
           </Box>
         )}
       />
-      {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { md: 74, xs: 210 }, mb: 2 }} /> : null}
+      {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { xl: 74, md: 132, xs: 293 }, mb: 2 }} /> : null}
       {classes?.length ? (
         <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
           {/* Two groups that wrap when the bar has no room for one row; the phone stacks everything. */}
@@ -211,7 +211,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       {view === "settings" ? (
         <RankSeasonSettings portal={portal} />
       ) : loading ? (
-        <Stack spacing={1}>
+        // Keyed: reused for the board, this element counted as pushed down by the banner above it (CLS 0.12 on a phone).
+        <Stack key="pending" spacing={1}>
           <ErgSkeleton height={128} />
           <ErgSkeleton height={360} />
         </Stack>

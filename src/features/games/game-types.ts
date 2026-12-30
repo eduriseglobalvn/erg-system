@@ -23,8 +23,11 @@ export type QuestionSet = "ALL" | "CLASS_WRONG";
 /** How a room is played: the modes, group sizes and option values of a game are in the backend's games/<TYPE>.json. */
 export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ groupSize: number; minutes: number; options: Record<string, string> };
 
-/** DIG: a player's own beach, row by row. `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
-export type DigData = { level: number; side: number; cells: number[]; moves: number; matched: number; numbers: number; done: boolean; score: number };
+/** DIG: a player's own board, row by row. `cells`: -2 no square, -1 a free square, 9 a mine, 10 a mine that cannot be moved; the numbers are counted from them. `hint`: move the mine of the first square to the second. */
+/** What a player knows of their minefield. Per square: -1 not known yet, 0 to 8 mines touching it, 9 a mine found. Row 0 is the far side, with the chest. */
+export type DigData = { level: number; cols: number; rows: number; cells: number[]; at: number; campEvery: number; scans: number; used: number; blasts: number; blast: number; done: boolean; place: number; gained: number; score: number };
+/** Where one player of the room stands, and on which field. */
+export type DigRunner = { playerId: string; displayName: string; level: number; at: number };
 
 /** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
 export type RoundData = { no: number; kind: string; total: number; marks: boolean[]; open: boolean };
@@ -234,6 +237,7 @@ export type ServerMessage =
   | { type: "players"; seq: number; data: { players: PlayerProgress[] } }
   | { type: "round"; seq: number; data: RoundData }
   | { type: "dig"; seq: number; data: DigData }
+  | { type: "dig.crowd"; seq: number; data: { crowd: DigRunner[] } }
   | { type: "sea"; seq: number; data: SeaView }
   /** Passed on from a player of the same group; only the game knows what is in it. */
   | { type: "team"; seq: number; data: { from: string; data: unknown } }
@@ -268,8 +272,8 @@ export type ClientMessage =
   | { type: "sea.place"; data: { ships: { cell: number; across: boolean }[]; ready: boolean } }
   | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }
-  | { type: "dig.move"; data: { from: number; to: number } }
-  | { type: "dig.next"; data: Record<string, never> }
+  | { type: "dig.step"; data: { to: number } }
+  | { type: "dig.next" | "dig.scan"; data: Record<string, never> }
   /** Đại Chiến Bóng Nước: one step to a square, a water balloon under the player, the PET to be drawn as, the whole table again. */
   | { type: "pop.move"; data: { x: number; y: number } }
   | { type: "pop.pet"; data: { look: string } }
