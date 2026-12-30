@@ -5,20 +5,20 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
-import { ErgButton, ErgConfirmDialog, ErgDialog } from "@/components/erg-mui";
+import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import {
-  buyPetEgg, incubatePetEgg, openPetEgg, releaseRestingPet, studentPetKeys, swapPets, type PetEgg, type StudentPet,
+  buyPetEgg, incubatePetEgg, openPetEgg, studentPetKeys, type PetEgg, type StudentPet,
 } from "@/features/elearning/student-pet/api/student-pet-api";
 import { studentWalletKeys, type StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { loadMyRank, studentRankKeys } from "@/features/elearning/student-tier/api/student-tier-api";
-import { BoughtEgg, EggFigure, PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { BoughtEgg, EggFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-hatch-stage";
 import { Row } from "@/features/elearning/student-pet/components/pet-growth";
 import { HowItWorks, Meter, panel, PriceButton, RarityChip, SectionTitle, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-kit";
 import { cardGrid } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import {
-  boughtEggArt, EGG_NEED, eggLabel, eggOdds, EGG_OFFERS, eggReady, EGG_SLOTS, eggArt, eggsHeld, eggTier, itemPrice, markClimbsSeen, PET_PLACES,
-  petName, speciesName, TET_EGG_ART, TET_SALE, TET_SPECIES, tetOnSale, TIER_EGG, tierOf, TIER_LABELS, TIER_PAINT, tierPaint, viNumber, type EggOffer, type PetTier,
+  boughtEggArt, EGG_NEED, eggLabel, eggOdds, EGG_OFFERS, eggReady, EGG_SLOTS, eggArt, eggsHeld, eggTier, itemPrice, markClimbsSeen,
+  TET_EGG_ART, TET_SALE, TET_SPECIES, tetOnSale, TIER_EGG, TIER_LABELS, TIER_PAINT, tierPaint, viNumber, type EggOffer, type PetTier,
 } from "@/features/elearning/student-pet/pet-model";
 import { inputDateToVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
@@ -32,7 +32,7 @@ const placeGrid = { display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)"
 
 const TierChip = ({ tier, label }: { tier: PetTier; label?: string }) => <RarityChip rarity={TIER_PAINT[tier]} label={label ?? TIER_LABELS[tier]} />;
 
-/** One place of "Ô trứng" or "Ô nuôi": its picture on the rarity's colour, then a chip, one line and its actions. No picture: a free place. */
+/** One place of "Ô trứng": its picture on the rarity's colour, then a chip, one line and its actions. No picture: a free place. */
 function Place({ art, tier = "C", chip, text, active = false, children }: { art?: ReactNode; tier?: PetTier; chip?: ReactNode; text: string; active?: boolean; children?: ReactNode }) {
   if (!art) return <Box sx={{ display: "grid", placeItems: "center", minHeight: { xs: 56, sm: 112 }, px: 2, textAlign: "center", border: "2px dashed", borderColor: "divider", borderRadius: `${tokens.radius.card}px`, color: "text.secondary", typography: "body2" }}>{text}</Box>;
   return (
@@ -108,7 +108,7 @@ function RolledOffer({ offer, text, note, odds, action, busy, onBuy }: { offer: 
   );
 }
 
-/** Shop shelf "Trứng": the student's egg slots and PET places, then the eggs on sale. */
+/** Shop shelf "Trứng": the student's egg slots, then the eggs on sale. */
 export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const queryClient = useQueryClient();
   // Same cache entry as the event banner: a running EGG_LEGEND event changes the odds shown here.
@@ -122,8 +122,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const [confirm, setConfirm] = useState<EggOffer | null>(null);
   const [bought, setBought] = useState<PetEgg | null>(null);
   const [opening, setOpening] = useState<PetEgg | null>(null);
-  const [hatched, setHatched] = useState<StudentPet["restingPet"]>(null);
-  const [releasing, setReleasing] = useState(false);
+  const [hatched, setHatched] = useState<StudentPet["kept"][number] | null>(null);
   const store = (next: StudentPet) => { queryClient.setQueryData(petKey, next); };
   const buy = useMutation({
     mutationFn: buyPetEgg,
@@ -138,16 +137,13 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
   const incubate = useMutation({ mutationFn: incubatePetEgg, onSuccess: (next) => { store(next); setBought(null); } });
   const open = useMutation({
     mutationFn: ({ id, as }: { id: string; as: string | null }) => openPetEgg(id, as),
-    onSuccess: (next) => { store(next); setHatched(next.restingPet); },
+    onSuccess: (next, { id }) => { store(next); setHatched(next.kept.find((k) => k.id === id) ?? null); },
   });
-  const swap = useMutation({ mutationFn: swapPets, onSuccess: store });
-  const release = useMutation({ mutationFn: releaseRestingPet, onSuccess: (next) => { store(next); setReleasing(false); } });
 
-  const busy = buy.isPending || incubate.isPending || open.isPending || swap.isPending || release.isPending;
+  const busy = buy.isPending || incubate.isPending || open.isPending;
   const held = eggsHeld(pet);
   const full = held >= EGG_SLOTS;
   const action = (offer: EggOffer): CardAction => (full ? { kind: "short", text: "Hết ô trứng" } : actionOf(offer));
-  const resting = pet.restingPet;
   const offerProps = (offer: EggOffer) => ({ offer, action: action(offer), busy, onBuy: () => setConfirm(offer) });
   const after = confirm ? (confirm.gems > 0 ? `${viNumber(wallet.gems - confirm.gems)} ngọc` : `${viNumber(wallet.coins - confirm.coins)} xu`) : "";
 
@@ -202,7 +198,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         <Row left="Mỗi ngày giữ được chuỗi nộp bài" right="+1°" strong />
         <Typography variant="body2" color="text.secondary">Mỗi lúc ấp 1 quả, đủ ấm thì tự chuyển sang quả kế tiếp.</Typography>
         <Typography variant="body2" color="text.secondary">Trứng ngẫu nhiên và trứng Tết: đủ {EGG_NEED.C}°, {EGG_NEED.B}°, {EGG_NEED.A}° thì trứng nở hoặc phát sáng lên hạng. Lên Huyền thoại thì nở ở {EGG_NEED.S}°. Hết ngày bán, trứng Tết đã mua vẫn ấp tiếp.</Typography>
-        <Typography variant="body2" color="text.secondary">Loài và hệ trong trứng ẩn cho đến khi nở. PET đi cùng lên cấp, biết đói và thưởng XP; PET nghỉ giữ nguyên, không đói.</Typography>
+        <Typography variant="body2" color="text.secondary">Loài và hệ trong trứng ẩn cho đến khi nở. Con đang nuôi lên cấp, biết đói và thưởng XP. Các con khác giữ nguyên cấp, không đói, đổi con nuôi lúc nào cũng được.</Typography>
       </HowItWorks>
 
       <ErgDialog open={confirm !== null} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth title={`Mua ${confirm?.name.replace("Trứng", "trứng") ?? "trứng"}?`}
@@ -214,7 +210,6 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
             {isRolled(confirm) ? <Odds odds={odds} /> : null}
             <Box sx={{ alignSelf: "stretch" }}><Row left="Ví sau khi mua" right={after} strong /></Box>
             <Box sx={{ alignSelf: "stretch" }}><Row left="Ô trứng sau khi mua" right={`${held + 1} / ${EGG_SLOTS}${held + 1 >= EGG_SLOTS ? " (đầy)" : ""}`} strong /></Box>
-            {resting ? <Typography variant="body2" color="warning.main" sx={{ alignSelf: "stretch" }}>Bạn đã nuôi đủ {PET_PLACES} PET. Trứng đủ ấm phải chờ đến khi có ô nuôi trống mới mở được.</Typography> : null}
             <Typography variant="body2" color="text.secondary" sx={{ alignSelf: "stretch" }}>{held + 1 >= EGG_SLOTS ? "Sau lần mua này ô trứng sẽ đầy. " : ""}Không hoàn lại.</Typography>
           </Stack>
         ) : null}
@@ -237,11 +232,9 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
       </ErgDialog>
 
       {opening ? (
-        <PetHatchStage egg={boughtEggArt(opening)} note="Bạn mới vào ô nuôi thứ hai." saving={open.isPending} pet={hatched}
+        <PetHatchStage egg={boughtEggArt(opening)} note="PET mới nằm trong Bộ sưu tập. Ở đó bạn chọn con để nuôi và con để hiện." saving={open.isPending} pet={hatched}
           onOpen={(as) => open.mutate({ id: opening.id, as })} onClose={() => { setOpening(null); setHatched(null); }} />
       ) : null}
-      <ErgConfirmDialog open={releasing} title={`Thả ${resting ? petName(resting) : "PET"} đi?`} description={`${resting ? speciesName(resting.species) : "PET"} sẽ đi luôn, không lấy lại được. Ô nuôi trống ra để mở trứng mới.`}
-        confirmLabel="Thả đi" destructive loading={release.isPending} onConfirm={() => release.mutate()} onCancel={() => setReleasing(false)} />
     </Stack>
   );
 }

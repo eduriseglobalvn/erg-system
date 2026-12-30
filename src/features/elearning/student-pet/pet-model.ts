@@ -194,7 +194,14 @@ export function speciesShare(key: string | null | undefined, factor = 1): number
 export const EGG_SLOTS = 5;
 /** PETs on the screen at once. */
 export const PETS_SHOWN = 2;
-export const PET_PLACES = 2;
+
+/** One PET the student has; id null: the one being raised. */
+export type MyPet = { id: string | null; species: string; name: string | null; stage: number; shown: boolean };
+/** Every hatched PET, the one being raised first. */
+export const myPets = (pet: Pick<StudentPet, "hatched" | "species" | "name" | "stage" | "shown" | "kept">): MyPet[] => [
+  ...(pet.hatched && pet.species ? [{ id: null, species: pet.species, name: pet.name ?? null, stage: pet.stage, shown: pet.shown }] : []),
+  ...pet.kept.map((k) => ({ id: k.id, species: k.species, name: k.name ?? null, stage: k.stage, shown: k.shown })),
+];
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
   random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 400, gems: 0 },

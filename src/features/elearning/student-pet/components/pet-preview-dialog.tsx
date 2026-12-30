@@ -18,14 +18,14 @@ const GESTURES: { clip: PetClip; label: string }[] = [
   { clip: "talk", label: "Trò chuyện" }, { clip: "beg", label: "Xin ăn" }, { clip: "run", label: "Chạy" }, { clip: "jump", label: "Nhảy" }, { clip: "sleep", label: "Ngủ" },
 ];
 
-/** One PET up close on the shop's night sky: play its gestures and step through the six levels to see its size and effects. Remount (key) to reset. */
+/** One PET up close on the shop's dark stage: play its gestures and step through the six levels to see its size and effects. Remount (key) to reset. */
 export function PetPreviewDialog({ open, title, species, stage, worn, onClose, children, actions }: Props) {
   const [clip, setClip] = useState<PetClip>("idle");
   const [level, setLevel] = useState(stage);
   return (
     <ErgDialog open={open} onClose={onClose} maxWidth="sm" fullWidth title={title} actions={actions}>
       <Stack spacing={1.5}>
-        <Box sx={{ display: "grid", placeItems: "center", height: { xs: 260, sm: 320 }, borderRadius: `${tokens.radius.card}px`, background: ergPetShopTokens.hero, overflow: "hidden" }}>
+        <Box sx={{ display: "grid", placeItems: "center", height: { xs: 260, sm: 320 }, borderRadius: `${tokens.radius.card}px`, background: `${ergPetShopTokens.studio.beams},${ergPetShopTokens.studio.wall}`, overflow: "hidden" }}>
           {open ? <PetFigure hatched species={species} stage={level} size={280} clip={clip} worn={worn} /> : null}
         </Box>
         <Tabs aria-label="Cử chỉ" value={clip} onChange={(_, v: PetClip) => setClip(v)} variant="scrollable" scrollButtons={false} sx={ergChipTabsSx}>

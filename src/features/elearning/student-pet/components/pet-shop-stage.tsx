@@ -9,7 +9,7 @@ import type { StudentPet } from "@/features/elearning/student-pet/api/student-pe
 import type { StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { Meter, ShopArt } from "@/features/elearning/student-pet/components/pet-shop-kit";
-import { eggArt, petMood, petName, speciesName, tierOf, viNumber, warmthText, type PetClip, type PetTier } from "@/features/elearning/student-pet/pet-model";
+import { eggArt, petMood, petName, speciesName, tierOf, viNumber, warmthText, type MyPet, type PetClip, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens as shop } from "@/themes/erg-pet-shop-tokens";
 
@@ -18,8 +18,8 @@ type Props = {
   wallet: StudentWallet;
   /** What the PET wears here: its outfit, with the item being tried on. */
   worn: readonly string[];
-  /** The second PET on the screen, beside the companion. */
-  buddy: { species: string; stage: number } | null;
+  /** Who stands here, two at most: the one being raised (id null) wears its outfit. Empty: the student hid them all. Unused for an egg. */
+  cast: readonly MyPet[];
   /** Before the hatch a sample PET shows the item being tried on. */
   sample: { species: string; stage: number } | null;
   /** The gesture to play for a moment (fed, dressed). */
@@ -69,38 +69,33 @@ function Wallet({ wallet, onHistory }: { wallet: StudentWallet; onHistory: () =>
   );
 }
 
-/** MOCK: which backdrop is being judged, from the address bar. */
-const LOOK = (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("look") ?? sessionStorage.getItem("shop-look")) as keyof typeof shop.looks | null;
-
 /** A studio backdrop lit in the PET's rarity colour: a light behind it, a floor and a fine horizon. */
 function Backdrop({ tier }: { tier: PetTier }) {
-  const look = shop.looks[LOOK ?? "dark"];
   const light = shop.rarityLight[tier];
   return (
-    <Box aria-hidden sx={{ position: "absolute", inset: 0, background: look.wall }}>
-      <Box sx={{ position: "absolute", inset: 0, background: `radial-gradient(52% 58% at 50% 56%, rgba(${light},${look.glow}), transparent)` }} />
-      <Box sx={{ position: "absolute", inset: 0, background: look.beams }} />
-      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "27%", background: look.floor }} />
-      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "27%", background: `radial-gradient(60% 90% at 50% 40%, rgba(${light},${look.glow * 0.7}), transparent)` }} />
+    <Box aria-hidden sx={{ position: "absolute", inset: 0, background: shop.studio.wall }}>
+      <Box sx={{ position: "absolute", inset: 0, background: `radial-gradient(52% 58% at 50% 56%, rgba(${light},${shop.studio.glow}), transparent)` }} />
+      <Box sx={{ position: "absolute", inset: 0, background: shop.studio.beams }} />
+      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "27%", background: shop.studio.floor }} />
+      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "27%", background: `radial-gradient(60% 90% at 50% 40%, rgba(${light},${shop.studio.glow * 0.7}), transparent)` }} />
     </Box>
   );
 }
 
 /** What a PET stands on: a low plate with a ring of its rarity's light. */
 function Plate({ width, tier }: { width: number; tier: PetTier }) {
-  const look = shop.looks[LOOK ?? "dark"];
   const light = shop.rarityLight[tier];
   return (
     <>
-      <Box aria-hidden sx={{ position: "absolute", bottom: 0, width, height: width * 0.24, borderRadius: "50%", background: look.plateSide, boxShadow: `0 0 28px rgba(${light},.45)` }} />
-      <Box aria-hidden sx={{ position: "absolute", bottom: width * 0.035, width, height: width * 0.235, borderRadius: "50%", background: look.plate, border: `2px solid rgba(${light},.95)` }} />
+      <Box aria-hidden sx={{ position: "absolute", bottom: 0, width, height: width * 0.24, borderRadius: "50%", background: shop.studio.plateSide, boxShadow: `0 0 28px rgba(${light},.45)` }} />
+      <Box aria-hidden sx={{ position: "absolute", bottom: width * 0.035, width, height: width * 0.235, borderRadius: "50%", background: shop.studio.plate, border: `2px solid rgba(${light},.95)` }} />
       <Box aria-hidden sx={{ position: "absolute", bottom: width * 0.07, width: width * 0.72, height: width * 0.165, borderRadius: "50%", border: `1px solid rgba(${light},.45)` }} />
     </>
   );
 }
 
 /** The PET's place on top of every shelf: the PET large on its stand (tap it and it answers with a gesture), its name, the wallet and today's coins. */
-export function PetShopStage({ pet, wallet, worn, buddy, sample, clip, compact, mobile, onHistory, onDoAssignments, footer }: Props) {
+export function PetShopStage({ pet, wallet, worn, cast, sample, clip, compact, mobile, onHistory, onDoAssignments, footer }: Props) {
   const [tapped, setTapped] = useState<PetClip | null>(null);
   const taps = useRef(0);
   useEffect(() => {
@@ -110,18 +105,21 @@ export function PetShopStage({ pet, wallet, worn, buddy, sample, clip, compact, 
   }, [tapped]);
   const grown = pet.hatched && Boolean(pet.species);
   const mood = petMood(pet);
-  const tier = tierOf(sample?.species ?? pet.species) ?? "C";
-  const night = grown && (mood === "sleepy" || mood === "asleep");
-  const pair = grown && !sample && buddy !== null;
+  const lead = grown ? cast[0] : undefined;
+  const buddy = grown ? cast[1] : undefined;
+  const raised = lead?.id === null;
+  const tier = tierOf(sample?.species ?? lead?.species ?? pet.species) ?? "C";
+  const pair = !sample && buddy !== undefined;
   const size = pair ? (mobile ? 204 : 248) : mobile ? 232 : 312;
   const buddySize = Math.round(size * 0.82);
   // An egg fills its frame, and its painted shadow has to land on the stand.
   const eggSize = Math.round(size * 0.78);
-  const title = grown ? petName(pet) : pet.hatched ? "Trứng đã nở" : "Trứng đang ấp";
-  const under = grown ? (pet.name ? `${speciesName(pet.species)} · cấp ${pet.stage}` : `Cấp ${pet.stage}`) : pet.hatched ? "Hãy chọn thú của bạn" : `Ấm ${warmthText(pet)}`;
+  const title = grown ? (lead ? petName(lead) : "Đang ẩn hết PET") : pet.hatched ? "Trứng đã nở" : "Trứng đang ấp";
+  const under = grown ? (lead ? (lead.name ? `${speciesName(lead.species)} · cấp ${lead.stage}` : `Cấp ${lead.stage}`) : "Chọn con để hiện ở dưới") : pet.hatched ? "Hãy chọn thú của bạn" : `Ấm ${warmthText(pet)}`;
   const figure = sample
     ? <PetFigure hatched species={sample.species} stage={sample.stage} size={size} worn={worn} clip={clip} />
-    : <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={grown ? size : eggSize} mood={mood} worn={worn} clip={clip ?? tapped ?? undefined} egg={eggArt(pet)} />;
+    : grown && !lead ? <Box sx={{ height: size }} />
+    : <PetFigure key={lead?.id} hatched={pet.hatched} species={lead?.species ?? pet.species} stage={lead?.stage ?? pet.stage} size={grown ? size : eggSize} mood={raised || !lead ? mood : "happy"} worn={raised || !lead ? worn : []} clip={clip ?? tapped ?? undefined} egg={eggArt(pet)} />;
   return (
     <Box sx={{ borderRadius: `${tokens.radius.shell}px`, border: "1px solid", borderColor: "divider", bgcolor: "background.paper", overflow: "hidden", boxShadow: tokens.shadow.sm }}>
       <Box sx={{ position: "relative", height: compact ? 72 : mobile ? 276 : 400, overflow: "hidden", isolation: "isolate" }}>
@@ -137,14 +135,14 @@ export function PetShopStage({ pet, wallet, worn, buddy, sample, clip, compact, 
           <Box sx={{ position: "absolute", left: 0, right: 0, bottom: mobile ? 8 : 22, display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
             <Box sx={{ position: "relative", zIndex: 1, display: "grid", justifyItems: "center", width: size, mr: pair ? `${-size * 0.16}px` : 0 }}>
             <Plate width={size * 0.74} tier={tier} />
-            {grown && !sample ? (
-              <ButtonBase disableRipple aria-label={`Chơi với ${petName(pet)}`} onClick={() => setTapped(TAP_CLIPS[taps.current++ % TAP_CLIPS.length])} sx={{ position: "relative", borderRadius: "50%" }}>{figure}</ButtonBase>
+            {lead && !sample ? (
+              <ButtonBase disableRipple aria-label={`Chơi với ${petName(lead)}`} onClick={() => setTapped(TAP_CLIPS[taps.current++ % TAP_CLIPS.length])} sx={{ position: "relative", borderRadius: "50%" }}>{figure}</ButtonBase>
             ) : <Box sx={{ position: "relative", mb: sample ? 0 : `${Math.round(size * 0.1)}px` }}>{figure}</Box>}
             </Box>
             {pair ? (
               <Box sx={{ position: "relative", display: "grid", justifyItems: "center", width: buddySize, mb: `${size * 0.1}px` }}>
                 <Plate width={buddySize * 0.72} tier={tierOf(buddy.species) ?? "C"} />
-                <Box sx={{ position: "relative" }}><PetFigure hatched species={buddy.species} stage={buddy.stage} size={buddySize} mood={night ? "sleepy" : "happy"} /></Box>
+                <Box sx={{ position: "relative" }}><PetFigure hatched species={buddy.species} stage={buddy.stage} size={buddySize} mood="happy" /></Box>
               </Box>
             ) : null}
           </Box>

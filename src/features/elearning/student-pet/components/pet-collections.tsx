@@ -8,11 +8,12 @@ import VisibilityOffRoundedIcon from "@mui/icons-material/VisibilityOffRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
 
+import { ErgButton } from "@/components/erg-mui";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetPreviewDialog } from "@/features/elearning/student-pet/components/pet-preview-dialog";
 import { Row } from "@/features/elearning/student-pet/components/pet-growth";
 import { Meter, OwnedTick, panel, RarityChip } from "@/features/elearning/student-pet/components/pet-shop-kit";
-import { EGG_ODDS, isTet, PET_SPECIES, PETS_SHOWN, TET_SPECIES, TIER_LABELS, TIER_PAINT, tierPaint, YEAR_SPECIES, type PetTier } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, isTet, petName, PET_SPECIES, PETS_SHOWN, TET_SPECIES, TIER_LABELS, TIER_PAINT, tierOf, tierPaint, YEAR_SPECIES, type MyPet, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 const TIERS: PetTier[] = ["S", "A", "B", "C"];
@@ -26,35 +27,39 @@ const speciesOdds = (tier: PetTier, tet = false) => `${(EGG_ODDS[tier] / (tet ? 
 
 /**
  * Every species by rarity, the rarest first; tap one to see it move and what each level gives.
- * collected: species ever hatched, kept after a release. mine: the PET being raised, shown at its own level and outfit.
+ * Above them the PETs the student has, each with its show or hide; its picture opens it, where it can be made the one raised.
+ * collected: species ever hatched. pets: `myPets`, two shown at most. The PET being raised is shown at its own level and outfit.
  */
-export function PetCollection({ collected, mine, worn, shown: onScreen, onToggleShown }: { collected: readonly string[]; mine: { species: string; stage: number } | null; worn: readonly string[]; shown: readonly string[]; onToggleShown: (species: string) => void }) {
+export function PetCollection({ collected, pets, worn, busy, onShow, onRaise }: { collected: readonly string[]; pets: readonly MyPet[]; worn: readonly string[]; busy: boolean; onShow: (id: string | null, shown: boolean) => void; onRaise: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [near, setNear] = useState<MyPet | null>(null);
   const have = PET_SPECIES.filter((s) => collected.includes(s.key)).length;
   const shown = PET_SPECIES.find((s) => s.key === open);
-  const own = shown?.key === mine?.species;
+  const mine = pets.find((p) => p.id === null);
+  const own = shown !== undefined && shown.key === mine?.species;
+  const onScreen = pets.filter((p) => p.shown).length;
+  const full = onScreen >= PETS_SHOWN;
   return (
     <Stack spacing={2.5}>
-      <Stack spacing={1.25} sx={panel}>
+      {pets.length > 0 ? <Stack spacing={1.25} sx={panel}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
           <Typography variant="subtitle1" component="h2">PET của bạn</Typography>
-          <Typography sx={{ ...tokens.type.smallStrong, color: "primary.main" }}>Đang hiện {onScreen.length} / {PETS_SHOWN}</Typography>
+          <Typography sx={{ ...tokens.type.smallStrong, color: "primary.main" }}>Đang hiện {onScreen} / {PETS_SHOWN}</Typography>
         </Stack>
-        <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{onScreen.length >= PETS_SHOWN ? "Đã đủ 2 con trên màn hình. Ẩn một con để hiện con khác." : "Chọn nhiều nhất 2 con để hiện trên màn hình."} PET bị ẩn vẫn là của bạn.</Typography>
+        <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{full ? `Đã đủ ${PETS_SHOWN} con trên màn hình. Ẩn một con để hiện con khác.` : `Chọn nhiều nhất ${PETS_SHOWN} con để hiện trên màn hình.`} Bấm vào hình để đổi con đang nuôi.</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(132px, 1fr))" }, gap: { xs: 1, sm: 1.25 } }}>
-          {[...PET_SPECIES].filter((s) => collected.includes(s.key)).sort((x, y) => Number(onScreen.includes(y.key)) - Number(onScreen.includes(x.key))).map((s) => {
-            const on = onScreen.includes(s.key);
-            return (
-              <Stack key={s.key} sx={{ alignItems: "center", gap: 0.5, p: 1, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: on ? "primary.main" : "divider", background: tierPaint(s.tier).tint }}>
-                <Box sx={{ opacity: on ? 1 : 0.6 }}><PetFigure hatched species={s.key} stage={6} size={84} view="loop" /></Box>
-                <Typography noWrap sx={{ ...tokens.type.label, maxWidth: "100%" }}>{s.name}</Typography>
-                <Typography sx={{ ...tokens.type.micro, color: "text.secondary" }}>{s.key === mine?.species ? "Đang nuôi" : on ? "Đi chơi cùng" : "Đang ẩn"}</Typography>
-                <Button fullWidth variant="outlined" size="small" disabled={!on && onScreen.length >= PETS_SHOWN} aria-label={`${on ? "Ẩn" : "Hiện"} ${s.name}`} startIcon={on ? <VisibilityOffRoundedIcon /> : <VisibilityRoundedIcon />} onClick={() => onToggleShown(s.key)} sx={{ bgcolor: "background.paper" }}>{on ? "Ẩn" : "Hiện"}</Button>
-              </Stack>
-            );
-          })}
+          {pets.map((p) => (
+            <Stack key={p.id ?? "raised"} sx={{ alignItems: "center", gap: 0.5, p: 1, borderRadius: `${tokens.radius.card}px`, border: "2px solid", borderColor: p.shown ? "primary.main" : "divider", background: tierPaint(tierOf(p.species) ?? "C").tint }}>
+              <ButtonBase aria-label={`Xem ${petName(p)} của bạn`} onClick={() => setNear(p)} sx={{ width: "100%", flexDirection: "column", borderRadius: `${tokens.radius.control}px` }}>
+                <Box sx={{ opacity: p.shown ? 1 : 0.6 }}><PetFigure hatched species={p.species} stage={6} size={84} view="loop" /></Box>
+                <Typography noWrap sx={{ ...tokens.type.label, maxWidth: "100%" }}>{petName(p)}</Typography>
+                <Typography sx={{ ...tokens.type.micro, color: "text.secondary" }}>{p.id === null ? "Đang nuôi" : `Cấp ${p.stage}`}</Typography>
+              </ButtonBase>
+              <Button fullWidth variant="outlined" size="small" disabled={busy || (!p.shown && full)} aria-label={`${p.shown ? "Ẩn" : "Hiện"} ${petName(p)}`} startIcon={p.shown ? <VisibilityOffRoundedIcon /> : <VisibilityRoundedIcon />} onClick={() => onShow(p.id, !p.shown)} sx={{ bgcolor: "background.paper" }}>{p.shown ? "Ẩn" : "Hiện"}</Button>
+            </Stack>
+          ))}
         </Box>
-      </Stack>
+      </Stack> : null}
       <Stack spacing={1.25} sx={panel}>
         <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", justifyContent: "space-between" }}>
           <Typography variant="subtitle1" component="h2">Bộ sưu tập PET</Typography>
@@ -98,6 +103,12 @@ export function PetCollection({ collected, mine, worn, shown: onScreen, onToggle
           <Row left="Cách có" right={howToGet(shown.tier, isTet(shown.key))} strong />
           <Row left={isTet(shown.key) ? "Tỷ lệ trong trứng Tết" : "Tỷ lệ trong trứng ngẫu nhiên"} right={speciesOdds(shown.tier, isTet(shown.key))} strong />
           <Row left="Bộ sưu tập" right={collected.includes(shown.key) ? (own ? "Đang nuôi" : "Đã có") : "Chưa có"} strong />
+        </PetPreviewDialog>
+      ) : null}
+      {near ? (
+        <PetPreviewDialog key={near.id} open title={petName(near)} species={near.species} stage={near.stage} worn={near.id === null ? worn : []} onClose={() => setNear(null)}
+          actions={near.id === null ? undefined : <ErgButton loading={busy} onClick={() => { if (near.id) onRaise(near.id); setNear(null); }}>Nuôi con này</ErgButton>}>
+          <Typography sx={{ ...tokens.type.small, color: "text.secondary" }}>{near.id === null ? "Bạn đang nuôi con này: nó nhận EXP, biết đói và thưởng XP." : "Nuôi con này thì nó nhận EXP từ bài bạn nộp. Con đang nuôi giữ nguyên cấp, đổi lại lúc nào cũng được."}</Typography>
         </PetPreviewDialog>
       ) : null}
     </Stack>

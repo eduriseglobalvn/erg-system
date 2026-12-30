@@ -1,26 +1,17 @@
 // Game-shop palette for the student PET shop. Kept out of erg-enterprise-tokens so it ships only in the lazy shop chunk, not the app shell.
 export const ergPetShopTokens = {
-  hero: "radial-gradient(1.5px 1.5px at 18% 22%,rgba(255,255,255,.8),transparent),radial-gradient(1px 1px at 62% 14%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 82% 38%,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 36% 70%,rgba(255,255,255,.5),transparent),radial-gradient(120% 140% at 0% 0%,#3A4FC9 0%,#25307E 45%,#1B1F4D 100%)",
   heroInk: "#FFFFFF",
   heroGlassHover: "rgba(255,255,255,.2)",
-  // The PET's place on top of the shop: a meadow by day, the same one under the stars when it sleeps. The pills on it keep their own ink in every colour scheme.
+  /** r,g,b of the light behind a PET of each rarity. */
   rarityLight: { C: "150,205,180", B: "90,165,238", A: "150,110,240", S: "245,175,60" },
-  looks: {
-    dark: {
-      wall: "linear-gradient(180deg,#15161B 0%,#22242D 62%,#2B2E39 100%)", glow: 0.42,
-      beams: "linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 38%,transparent 47%),linear-gradient(80deg,transparent 53%,rgba(255,255,255,.07) 62%,transparent 70%)",
-      floor: "linear-gradient(180deg,#1A1B22 0%,#101116 100%)", plate: "linear-gradient(180deg,#3A3D4A,#23252E)", plateSide: "#0C0D11",
-    },
-    light: {
-      wall: "linear-gradient(180deg,#E9EBF0 0%,#F8F9FB 60%,#FFFFFF 100%)", glow: 0.34,
-      beams: "none",
-      floor: "linear-gradient(180deg,#E3E6EC 0%,#F1F3F6 100%)", plate: "linear-gradient(180deg,#FFFFFF,#EEF0F4)", plateSide: "#C5CAD4",
-    },
-    room: {
-      wall: "linear-gradient(180deg,#3B2A24 0%,#5A3D30 60%,#6D4A38 100%)", glow: 0.22,
-      beams: "radial-gradient(60% 70% at 50% 0%,rgba(255,214,150,.42),transparent),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 1px,transparent 1px 64px)",
-      floor: "linear-gradient(180deg,#8A5B3C 0%,#5C3A26 100%)", plate: "linear-gradient(180deg,#F3E3CB,#D9BE98)", plateSide: "#7A5232",
-    },
+  /** The stage the PETs stand on; glow: how strong the rarity's light is. */
+  studio: {
+    glow: 0.42,
+    wall: "linear-gradient(180deg,#15161B 0%,#22242D 62%,#2B2E39 100%)",
+    beams: "linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 38%,transparent 47%),linear-gradient(80deg,transparent 53%,rgba(255,255,255,.07) 62%,transparent 70%)",
+    floor: "linear-gradient(180deg,#1A1B22 0%,#101116 100%)",
+    plate: "linear-gradient(180deg,#3A3D4A,#23252E)",
+    plateSide: "#0C0D11",
   },
   pill: "rgba(255,255,255,.92)",
   pillInk: "#1D1D1F",

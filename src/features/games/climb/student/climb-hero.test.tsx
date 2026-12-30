@@ -14,7 +14,7 @@ const show = (pet: object) => {
   api.loadMyPet.mockResolvedValue(pet);
   return render(<QueryClientProvider client={new QueryClient()}><ClimbHero /></QueryClientProvider>);
 };
-const two = { hatched: true, species: "shiba", name: "Mực", stage: 3, restingPet: { species: "soi", name: null, growth: 0, stage: 2 } };
+const two = { hatched: true, species: "shiba", name: "Mực", stage: 3, shown: true, kept: [{ id: "k", species: "soi", name: null, growth: 0, stage: 2, shown: false }] };
 
 describe("ClimbHero", () => {
   beforeEach(() => localStorage.clear());
@@ -33,7 +33,7 @@ describe("ClimbHero", () => {
   });
 
   it("shows no choice to a student whose egg has not hatched", async () => {
-    show({ hatched: false, species: null, name: null, stage: 1, restingPet: null });
+    show({ hatched: false, species: null, name: null, stage: 1, shown: true, kept: [] });
     await vi.waitFor(() => expect(api.loadMyPet).toHaveBeenCalled());
     expect(screen.queryByRole("group", { name: "Chọn nhân vật" })).toBeNull();
   });

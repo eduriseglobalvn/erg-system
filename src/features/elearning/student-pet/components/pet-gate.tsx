@@ -10,13 +10,14 @@ import { ergMobileDockClearance } from "@/components/portal/erg-mobile-dock";
 import { formatDateVi, inputDateToVi, todayInput } from "@/domain/formatters/format-date";
 import { choosePet, feedPet, loadMyPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { BoughtEgg, PetFigure, petHeadTop } from "@/features/elearning/student-pet/components/pet-art";
+import { PetBuddy } from "@/features/elearning/student-pet/components/pet-buddy";
 import { PetBubble } from "@/features/elearning/student-pet/components/pet-bubble";
 import { ErgButton, ErgDialog } from "@/components/erg-mui";
 import { hatchSummary, isRetired, PetChooseDialog } from "@/features/elearning/student-pet/components/pet-choose-dialog";
 import { PetHatchStage } from "@/features/elearning/student-pet/components/pet-hatch-stage";
 import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-left-dialog";
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
-import { HUNGRY_BELOW, eggArt, eggReady, eggTier, giftSeen, hideToday, isHiddenToday, leftSeen, markClimbsSeen, markGiftSeen, markLeftSeen, newClimb, petMood, petName, ROAM_FROM_STAGE, roamOn, tierOf, TIER_LABELS, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { HUNGRY_BELOW, eggArt, eggReady, eggTier, giftSeen, hideToday, isHiddenToday, leftSeen, markClimbsSeen, markGiftSeen, markLeftSeen, myPets, newClimb, petMood, petName, PETS_SHOWN, ROAM_FROM_STAGE, roamOn, tierOf, TIER_LABELS, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ACT_GAP_MS, RECENT_LINES, chatAct, fedAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
 import { usePetClearSpot } from "@/features/elearning/student-pet/pet-clear-spot";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
@@ -73,6 +74,8 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const box = useRef<HTMLDivElement | null>(null);
   const stillMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const alive = Boolean(data?.hatched && data.species && !data.paused);
+  // The student may hide the PET being raised too; an egg always shows.
+  const onScreen = floating && (!alive || Boolean(data?.shown));
   const mood = data ? petMood(data) : "happy";
   const dueCount = assignments.filter((a) => a.status === "not_started" && formatDateVi(a.dueAt) === inputDateToVi(todayInput())).length;
 
@@ -97,7 +100,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
     return () => window.clearTimeout(timer);
   }, [act, chat]);
   // Left alone it acts every few seconds; the first act comes right after the portal opens.
-  const lively = alive && floating && !chat && !eating && !stillMotion && !act;
+  const lively = alive && onScreen && !chat && !eating && !stillMotion && !act;
   // From level 2 a happy PET runs around by itself between its acts.
   const canRoam = alive && data!.stage >= ROAM_FROM_STAGE;
   const [roam, clearRoam] = usePetRoam(canRoam && roamOn(accountId) && lively && mood === "happy", box, mobile ? 96 : 24);
@@ -115,7 +118,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
     return () => window.clearTimeout(timer);
   }, [lively, running]);
   // Nobody placed it and it does not roam: it waits where it hides no button.
-  const waiting = usePetClearSpot(floating && Boolean(data) && !roam && !position && !chat, box, mobile ? 96 : 24, mobile ? 8 : 24);
+  const waiting = usePetClearSpot(onScreen && Boolean(data) && !roam && !position && !chat, box, mobile ? 96 : 24, mobile ? 8 : 24);
   if (hidden || !data || data.paused) return null;
   const close = () => { setChat(false); setAct(null); };
   const doAssignments = () => { close(); onDoAssignments(); };
@@ -131,12 +134,13 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   // Hatched, but the student closed the choice: the button stays an egg and says what it waits for.
   const unchosen = data.hatched && !data.species;
   const hungry = data.hatched && !unchosen && data.fullness < HUNGRY_BELOW;
+  const buddies = myPets(data).flatMap((p) => (p.id !== null && p.shown ? [{ ...p, id: p.id }] : [])).slice(0, onScreen ? PETS_SHOWN - 1 : PETS_SHOWN);
   const headTop = petHeadTop(size, data.stage, data.species, data.hatched && !unchosen);
 
   return (
     <>
       {/* Off on the shop page: its hero already shows the PET, and on a phone the button covered a shelf card. */}
-      {floating ? <Box
+      {onScreen ? <Box
         ref={box}
         {...handlers}
         // A drag starts from where the PET roamed to.
@@ -185,6 +189,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           <PetFigure hatched={data.hatched} species={data.species} stage={data.stage} size={size} mood={mood} clip={eating ? "eat" : roam?.moving ? "run" : act?.clip} turn={roam?.moving ? roam.facing : 0} worn={wallet.data?.worn} egg={eggArt(data)} />
         </Box>
         <ButtonBase
+          data-pet-body
           aria-label={unchosen ? "Trứng đã nở. Bấm để chọn thú" : data.hatched ? `${petName(data)}, PET của bạn. Bấm để trò chuyện, giữ và kéo để đổi chỗ` : `Trứng đang ấp, ${warmthText(data)}`}
           aria-expanded={chat}
           onClick={() => {
@@ -217,6 +222,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           </Box>
         ) : null}
       </Box> : null}
+      {floating ? buddies.map((p, i) => <PetBuddy key={p.id} accountId={accountId} pet={p} side={onScreen || i > 0 ? "left" : "right"} mobile={mobile} onOpenShop={onOpenShop} />) : null}
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && unchosen && data.firstPick ? (
         <PetChooseDialog

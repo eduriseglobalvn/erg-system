@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Cửa hàng của học sinh có giao diện mới. Học sinh bấm vào món đồ là PET mặc thử ngay. Giữ được 5 trứng cùng lúc (trước là 3), mỗi lúc vẫn ấp một quả. PET đã nở được giữ hết, không phải thả bớt. Trong Bộ sưu tập, học sinh tự ẩn hoặc hiện từng PET, nhiều nhất 2 con trên màn hình. PET đã thả trước đây trở lại ở cấp 1.",
+      note: "Nói với học sinh: «Em vào Cửa hàng, mục Bộ sưu tập để chọn PET nào hiện trên màn hình và nuôi con nào.»",
+    },
+    {
       text: "«Điểm danh»: không còn nút lưu. Cả lớp mặc định «Có mặt», thầy cô chỉ bấm vào em vắng hoặc muộn là hệ thống tự lưu. Dạy nhiều tiết liền thì các tiết sau tự đổi theo tiết đầu. Tiết thực tế và nhận xét nay chỉ ghi ở «Sổ đầu bài». Tên học sinh hiện đủ trên mọi cỡ màn hình.",
     },
     {

@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { loadMyPet, studentPetKeys } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
-import { petName } from "@/features/elearning/student-pet/pet-model";
+import { myPets, petName } from "@/features/elearning/student-pet/pet-model";
 import { chosenPet, keepPet } from "@/features/games/climb/student/chosen-pet";
 import { Knight } from "@/features/games/climb/teacher/knight";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
@@ -21,9 +21,9 @@ export function ClimbHero({ plain = (size: number, big: boolean) => <Knight size
   const pet = useQuery({ queryKey: studentPetKeys.mine(accountId), queryFn: ({ signal }) => loadMyPet(signal), enabled: portal === "elearning" && Boolean(accountId), retry: false }).data;
   const [chosen, setChosen] = useState(chosenPet);
   const owned = pet
-    ? [pet.hatched && pet.species ? { species: pet.species, stage: pet.stage, name: petName(pet) } : null, pet.restingPet ? { species: pet.restingPet.species, stage: pet.restingPet.stage, name: petName(pet.restingPet) } : null]
-        .filter((one) => one !== null)
-        .map((one) => ({ ...one, look: `${one.species}:${one.stage}` }))
+    ? myPets(pet).map((one) => ({ species: one.species, stage: one.stage, name: petName(one), look: `${one.species}:${one.stage}` }))
+        // Two of the same look are one choice.
+        .filter((one, i, all) => all.findIndex((other) => other.look === one.look) === i)
     : [];
   const worn = owned.find((one) => one.look === chosen) ?? null;
   // A PET that grew or left since the last room: back to the knight instead of a look the student no longer has.
@@ -58,7 +58,7 @@ export function ClimbHero({ plain = (size: number, big: boolean) => <Knight size
       {owned.length > 0 && (
         <Box role="group" aria-label="Chọn nhân vật" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5 }}>
           <Typography variant="caption" sx={{ opacity: 0.85 }}>{worn ? worn.name : "Chọn nhân vật"}</Typography>
-          <Box sx={{ display: "flex", gap: 0.75 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 0.75, maxWidth: 320, maxHeight: 2 * THUMB + 12, overflowY: "auto", p: 0.25 }}>
             {choice("Nhân vật mặc định", null, plain(THUMB - 8, false))}
             {owned.map((one) => choice(`PET ${one.name}`, one.look, <PetFigure hatched species={one.species} stage={one.stage} size={THUMB - 4} view="loop" />))}
           </Box>

@@ -7,7 +7,7 @@ import Typography from "@mui/material/Typography";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 
 import { ErgEmptyState, ErgLoadingSkeleton } from "@/components/erg-mui";
-import { feedPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
+import { feedPet, raisePet, showPet, studentPetKeys, type StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { buyPetItem, loadMyWallet, studentWalletKeys, wearPetItems, type StudentWallet } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetCare } from "@/features/elearning/student-pet/components/pet-care";
 import { PetCollection } from "@/features/elearning/student-pet/components/pet-collections";
@@ -16,7 +16,7 @@ import { ConfirmBuyDialog, RevealDialog, WalletHistoryDialog } from "@/features/
 import { PriceButton, SectionTitle, ShopArt, type CardAction } from "@/features/elearning/student-pet/components/pet-shop-kit";
 import { cardGrid, ItemCard, ShelfTabs, SlotTabs, type ShopShelf, type SlotFilter } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { PetShopStage } from "@/features/elearning/student-pet/components/pet-shop-stage";
-import { FOOD, itemRarity, RARITY_LABELS, ROAM_FROM_STAGE, roamOn, setRoamOn, SHOP_ITEMS, SLOT_LABELS, toggleWorn, type PetClip } from "@/features/elearning/student-pet/pet-model";
+import { FOOD, itemRarity, myPets, PETS_SHOWN, RARITY_LABELS, ROAM_FROM_STAGE, roamOn, setRoamOn, SHOP_ITEMS, SLOT_LABELS, toggleWorn, type PetClip } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 type Props = { accountId: string; pet: StudentPet; mobile: boolean; onDoAssignments: () => void };
@@ -46,11 +46,12 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
     const timer = window.setTimeout(() => setClip(null), PLAY_MS);
     return () => window.clearTimeout(timer);
   }, [clip]);
-  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { queryClient.setQueryData(studentPetKeys.mine(accountId), next); setClip({ name: "eat" }); } });
+  const storePet = (next: StudentPet) => queryClient.setQueryData(studentPetKeys.mine(accountId), next);
+  const feed = useMutation({ mutationFn: feedPet, onSuccess: (next) => { storePet(next); setClip({ name: "eat" }); } });
   const [confirm, setConfirm] = useState<string | null>(null);
   const [reveal, setReveal] = useState<string | null>(null);
-  // MOCK until the server keeps it: which PETs are on the screen.
-  const [shown, setShown] = useState<string[]>(() => [pet.species, pet.restingPet?.species].filter((k): k is string => Boolean(k)));
+  const show = useMutation({ mutationFn: showPet, onSuccess: storePet });
+  const raise = useMutation({ mutationFn: raisePet, onSuccess: (next) => { storePet(next); setClip({ name: "cheer" }); } });
   const [history, setHistory] = useState(false);
   const store = (next: StudentWallet) => queryClient.setQueryData(key, next);
   const buy = useMutation({
@@ -79,11 +80,14 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
   };
   const openShelf = (next: ShopShelf) => { setShelf(next); setTrying(null); };
   const wearing = shelf === "wear";
+  // On the collection the stage shows who is on screen; elsewhere it is about the PET being raised, with the one beside it.
+  const mine = myPets(pet);
+  const cast = wearing ? mine.slice(0, 1) : mine.filter((p) => p.shown || (shelf !== "pets" && p.id === null)).slice(0, PETS_SHOWN);
   const foodAction: CardAction = pet.fullness >= 100 ? { kind: "short", text: "Đang no" } : cardAction(FOOD, data);
 
   const stage = (
     <PetShopStage pet={pet} wallet={data} mobile={mobile} compact={mobile && (shelf === "eggs" || shelf === "pets")} clip={buy.isPending && confirm === FOOD.key ? "eat" : clip?.name ?? (wearing ? "idle" : undefined)}
-      worn={tried && !data.worn.includes(tried.key) ? toggleWorn(data.worn, tried.key) : data.worn} buddy={!wearing && shown.length > 1 ? { species: shown.find((k) => k !== pet.species) ?? "", stage: pet.restingPet?.stage ?? 1 } : null} sample={wearing && !grown ? model : null}
+      worn={tried && !data.worn.includes(tried.key) ? toggleWorn(data.worn, tried.key) : data.worn} cast={cast} sample={wearing && !grown ? model : null}
       onHistory={() => setHistory(true)} onDoAssignments={onDoAssignments}
       footer={tried ? (
         <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", px: 1.25, py: 1 }}>
@@ -111,7 +115,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
               roaming={grown && pet.stage >= ROAM_FROM_STAGE ? roaming : null} onToggleRoam={() => { setRoamOn(accountId, !roaming); setRoaming(!roaming); }} />
           ) : null}
           {shelf === "eggs" ? <PetEggShelf accountId={accountId} pet={pet} wallet={data} actionOf={(offer) => cardAction(offer, data)} /> : null}
-          {shelf === "pets" ? <PetCollection collected={pet.collected} mine={grown && pet.species ? { species: pet.species, stage: pet.stage } : null} worn={data.worn} shown={shown} onToggleShown={(k) => setShown((now) => (now.includes(k) ? now.filter((x) => x !== k) : [...now, k]))} /> : null}
+          {shelf === "pets" ? <PetCollection collected={pet.collected} pets={mine} worn={data.worn} busy={show.isPending || raise.isPending} onShow={(petId, shown) => show.mutate({ petId, shown })} onRaise={(petId) => raise.mutate(petId)} /> : null}
 
           {wearing ? (
             <>
