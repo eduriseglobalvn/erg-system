@@ -9,7 +9,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { CompanySettingsGate } from "./company-settings-gate";
-import { PerSchool, type SchoolView } from "./per-school-settings";
+import { PerSchool } from "./per-school-settings";
 import { PolicyPanel } from "./policy-panel";
 import { ShiftsPanel } from "./shifts-panel";
 
@@ -19,18 +19,13 @@ const TABS = [
   { id: "sites", label: "Địa điểm & làm từ xa", description: SCHOOL },
   { id: "shifts", label: "Ca làm việc", description: COMPANY },
   { id: "policy", label: "Chính sách công", description: COMPANY },
-  { id: "chains", label: "Loại đơn & quy trình duyệt", description: SCHOOL },
   { id: "days", label: "Ngày nghỉ & thứ 7", description: "Áp dụng toàn hệ thống" },
 ] as const;
 
-/** A04: shifts and policy are one rule for the company; sites, remote work and approval chains stay per school. */
+/** A04: shifts and policy are one rule for the company; sites and remote work stay per school. */
 export function TimekeepingSettingsPage() {
   const [index, setIndex] = useState(0);
   const tab = TABS[index];
-  const view: SchoolView | null = tab.id === "sites" || tab.id === "chains" ? tab.id : null;
-  // The last school tab stays mounted (hidden) so its unsaved values survive a look at another tab.
-  const [schoolView, setSchoolView] = useState<SchoolView>("sites");
-  if (view && view !== schoolView) setSchoolView(view);
 
   return (
     <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
@@ -39,7 +34,8 @@ export function TimekeepingSettingsPage() {
         {TABS.map((item, i) => <Tab id={`tk-settings-tab-${i}`} key={item.id} label={item.label} />)}
       </Tabs>
       <Box aria-labelledby={`tk-settings-tab-${index}`} role="tabpanel" sx={{ maxWidth: 960, minWidth: 0 }}>
-        <Box hidden={!view}><PerSchool view={schoolView} /></Box>
+        {/* Stays mounted (hidden) so its unsaved values survive a look at another tab. */}
+        <Box hidden={tab.id !== "sites"}><PerSchool /></Box>
         {tab.id === "shifts" ? <CompanySettingsGate>{(settings) => <ShiftsPanel shifts={settings.shifts ?? []} />}</CompanySettingsGate> : null}
         <Box hidden={tab.id !== "policy"}>
           <CompanySettingsGate>{(settings) => <PolicyPanel settings={settings} />}</CompanySettingsGate>
