@@ -33,8 +33,8 @@ const stages: CurriculumRoadmapStage[] = [
 ];
 
 describe("roadmap filter", () => {
-  it("normalizes the query with trim and Vietnamese lowercase", () => {
-    expect(normalizeRoadmapQuery("  KHÍ Hậu ")).toBe("khí hậu");
+  it("normalizes the query with trim, lowercase and no marks", () => {
+    expect(normalizeRoadmapQuery("  KHÍ Hậu ")).toBe("khi hau");
   });
 
   it("returns every stage for an empty query", () => {
@@ -46,6 +46,10 @@ describe("roadmap filter", () => {
     expect(result).toHaveLength(1);
     expect(result[0].topics.map((t) => t.id)).toEqual(["t1"]);
     expect(result[0].topics[0].lessons.map((l) => l.folder.id)).toEqual(["b"]);
+  });
+
+  it("finds the same lesson when the marks are left out", () => {
+    expect(filterRoadmapStages(stages, "bao")).toEqual(filterRoadmapStages(stages, "bão"));
   });
 
   it("keeps a topic whose own title matches even with no matching lessons", () => {

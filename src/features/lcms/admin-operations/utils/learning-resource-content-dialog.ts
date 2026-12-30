@@ -1,3 +1,4 @@
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { viCopy } from "@/features/question-bank/components/question-bank-copy";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 
@@ -134,7 +135,7 @@ export function resolveExerciseLibraryItems(
 }
 
 export function filterExerciseLibraryItems(items: ExerciseLibraryItem[], context: ExerciseFilterContext) {
-  const keyword = context.query.trim().toLowerCase();
+  const keyword = foldSearchText(context.query);
   const subjectLabel = context.subjectLabel?.trim().toLowerCase();
   const topicKeyword = context.topicLabel?.trim().toLowerCase();
   const sectionKeyword = context.sectionLabel?.trim().toLowerCase();
@@ -150,7 +151,7 @@ export function filterExerciseLibraryItems(items: ExerciseLibraryItem[], context
     if (topicKeyword && !matchesExerciseText(`${item.topicLabel ?? ""} ${item.title}`, topicKeyword)) return false;
     if (sectionKeyword && !matchesExerciseText(`${item.sectionLabel ?? ""} ${item.title}`, sectionKeyword)) return false;
     if (!keyword) return true;
-    return `${item.title} ${item.topicLabel ?? ""} ${item.sectionLabel ?? ""} ${item.difficulty}`.toLowerCase().includes(keyword);
+    return foldSearchText(`${item.title} ${item.topicLabel ?? ""} ${item.sectionLabel ?? ""} ${item.difficulty}`).includes(keyword);
   });
 }
 

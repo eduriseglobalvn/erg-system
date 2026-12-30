@@ -14,8 +14,10 @@ import { useHomeActivity, useHomeActivityRealtime } from "./home-activity-api";
 import {
   ACTIVITY_RANGES,
   activityDayRows,
+  activityHourRows,
   averageScore,
   hasSubmissions,
+  vietnamHour,
   type ActivityKpi,
   type ActivityRange,
   type ActivityTrend,
@@ -108,7 +110,7 @@ export function ActivityHoursPanel({ hours, live, loading }: { hours: HomeActivi
       subtitle={summary}
       title="Hôm nay theo giờ"
     >
-      <HoursChart hours={list} summary={`Hôm nay theo giờ. ${summary}.`} />
+      <HoursChart rows={activityHourRows(list, vietnamHour())} summary={`Hôm nay theo giờ. ${summary}.`} />
     </ChartPanel>
   );
 }
@@ -129,7 +131,7 @@ const TREND_COLOR = { up: t.color.success, down: t.color.danger, flat: t.color.t
 
 /** "↑ +12% so với cùng ngày tuần trước": arrow and sign carry the direction, colour only repeats it. */
 export function ActivityTrendLine({ label, trend }: { label: string; trend: ActivityTrend | null }) {
-  if (!trend) return <Typography color="text.secondary" component="p" noWrap variant="caption">Chưa có số tuần trước</Typography>;
+  if (!trend) return <Typography color="text.secondary" component="p" noWrap variant="caption">Chưa có số để so sánh</Typography>;
   const Icon = trend.direction === "down" ? ArrowDownwardRoundedIcon : trend.direction === "up" ? ArrowUpwardRoundedIcon : null;
   return (
     <Typography color="text.secondary" component="p" noWrap sx={{ alignItems: "center", display: "flex", gap: 0.5 }} variant="caption">
@@ -174,7 +176,7 @@ export function ActivityKpiStrip({ items, loading }: { items: ActivityStripItem[
             )}
             <Box sx={{ minHeight: 20, mt: 0.25 }}>{loading ? null : item.hint}</Box>
           </Box>
-          <Box sx={{ height: 28, mt: "auto", pt: 1 }}>{!loading && item.spark ? <ActivitySparkline values={item.spark} /> : null}</Box>
+          <Box sx={{ mt: "auto", pt: 1 }}>{!loading && item.spark ? <ActivitySparkline values={item.spark} /> : null}</Box>
         </Box>
       ))}
     </Box>

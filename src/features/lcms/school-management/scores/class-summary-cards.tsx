@@ -3,7 +3,7 @@ import Skeleton from "@mui/material/Skeleton";
 import { useQuery } from "@tanstack/react-query";
 
 import { SchoolPanel, SchoolPanelRow } from "@/features/lcms/school-management/components/school-ui";
-import { MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { formatCount } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { classSummary, GOOD_SCORE, WEAK_SCORE } from "@/features/lcms/school-management/scores/class-summary-model";
 import { classScoreBoardQuery } from "@/features/lms/api/lms-class-score-board-query";
@@ -34,7 +34,7 @@ export function ClassSummaryCards({ classId, className }: { classId: string; cla
       </SchoolPanel>
       {summary.topics.length > 1 ? (
         <SchoolPanel grow={THIRD} title="Điểm trung bình qua từng chủ đề">
-          <MonitorAreaChart
+          <MonitorTrendChart
             domain={[0, 1000]}
             format={formatCount}
             height={210}

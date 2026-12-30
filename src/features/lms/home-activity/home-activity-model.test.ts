@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   activityDayRows,
+  activityHourRows,
   activityKpis,
   applyActivityDelta,
   averageScore,
   percentTrend,
   sparklinePaths,
+  vietnamHour,
   type HomeActivity,
   type HomeActivityDay,
 } from "./home-activity-model";
@@ -64,10 +66,19 @@ describe("activity numbers", () => {
     expect(rows[0].score).toBeNull();
   });
 
-  it("compares today with the same weekday last week", () => {
+  it("leaves the hours still to come empty and keeps a real zero", () => {
+    const hours = [{ hour: 0, today: 19, average: 1 }, { hour: 7, today: 0, average: 2 }, { hour: 8, today: 0, average: 3 }];
+    expect(activityHourRows(hours, 7).map((row) => row.today)).toEqual([19, 0, null]);
+    // Just past midnight, before the new day is read: yesterday's hours stay.
+    expect(activityHourRows([{ hour: 20, today: 5, average: 1 }], 0)[0].today).toBe(5);
+    expect(vietnamHour(new Date("2026-12-30T00:25:00Z"))).toBe(7);
+    expect(vietnamHour(new Date("2026-12-29T17:05:00Z"))).toBe(0);
+  });
+
+  it("compares today with last week up to the same time, not with the whole day", () => {
     const today = { practice: 6, test: 0, activeStudents: 5, scoreSum: 480, scoredCount: 6 };
-    const lastWeek = { practice: 4, test: 0, activeStudents: 10, scoreSum: 280, scoredCount: 4 };
-    const [active, submissions, score] = activityKpis(activity(today, {}, {}, {}, {}, {}, {}, lastWeek));
+    const lastWeek = { practice: 400, test: 0, activeStudents: 300, scoreSum: 28000, scoredCount: 400 };
+    const [active, submissions, score] = activityKpis({ ...activity(today, {}, {}, {}, {}, {}, {}, lastWeek), lastWeekSoFar: { submissions: 4, activeStudents: 10 } });
 
     expect(active).toMatchObject({ value: "5", trend: { direction: "down", text: "-50%" } });
     expect(submissions).toMatchObject({ value: "6", trend: { direction: "up", text: "+50%" } });
@@ -76,7 +87,7 @@ describe("activity numbers", () => {
     expect(score.spark).toEqual([8, 8, 8, 8, 8, 8, 8]);
   });
 
-  it("shows no trend when last week had nothing, and no score before the first graded hand-in", () => {
+  it("shows no trend without a figure for last week, and no score before the first graded hand-in", () => {
     const [active, , score] = activityKpis(activity({ practice: 2, activeStudents: 2 }));
     expect(active.trend).toBeNull();
     expect(score.value).toBeNull();

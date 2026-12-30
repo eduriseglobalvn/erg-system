@@ -34,6 +34,14 @@ describe("timelineSteps", () => {
     expect(timelineSteps(unseen)[1].meta).toContain("đang chờ · chưa xem");
   });
 
+  it("names the admins as a group while an explanation waits, then the one who decided", () => {
+    const step = (approverName: string, status: "WAITING" | "APPROVED" | "SKIPPED") => ({ stepNo: 1, resolver: "ADMIN", approverName, status });
+    const waiting: RequestView = { ...PENDING, type: "EXPLANATION", steps: [step("Trần Minh", "WAITING"), step("Lê Hoa", "WAITING")] };
+    expect(timelineSteps(waiting)[1].title).toBe("Quản trị, phòng đào tạo");
+    const done: RequestView = { ...waiting, status: "APPROVED", steps: [step("Trần Minh", "SKIPPED"), step("Lê Hoa", "APPROVED")] };
+    expect(timelineSteps(done)[1].title).toBe("Lê Hoa");
+  });
+
   it("marks approved and rejected steps and leaves skipped ones out", () => {
     const decided: RequestView = {
       ...PENDING,

@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useLmsTeacherShellController } from "@/features/lms/components/use-lms-teacher-shell-controller";
 
-vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ pathname: "/teacher", searchStr: "" }), useNavigate: () => vi.fn() }));
+const route = vi.hoisted(() => ({ pathname: "/teacher" }));
+vi.mock("@tanstack/react-router", () => ({ useLocation: () => ({ pathname: route.pathname, searchStr: "" }), useNavigate: () => vi.fn() }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ actions: {}, account: { id: "t1" }, session: { permissions: ["*"] } }) }));
 vi.mock("@/platform/auth/hooks/use-student-preview", () => ({ useIsStudentPreview: () => true }));
 // Without an API the shell works on the built-in classes, which are empty.
@@ -29,5 +30,13 @@ describe("teacher shell: «Xem như học sinh»", () => {
     expect(entryPath()).toBe("/student?previewClass=c1");
     act(() => result.current.handleClassChange({ target: { value: "c2" } }));
     expect(entryPath()).toBe("/student?previewClass=c2");
+  });
+});
+
+describe("teacher shell: assignments of the class", () => {
+  it.each([["/teacher", true], ["/teacher/reports", true], ["/teacher/timekeeping", false]])("are loaded on %s: %s", (pathname, loaded) => {
+    route.pathname = pathname;
+    const { result } = renderHook(() => useLmsTeacherShellController(), { wrapper });
+    expect(result.current.shouldLoadHomeworkWorkspace).toBe(loaded);
   });
 });

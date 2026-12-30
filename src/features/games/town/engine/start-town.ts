@@ -2,6 +2,7 @@
 import { startFlatTown } from "@/features/games/town/engine/town-stage-2d";
 import { townSeason } from "@/features/games/town/engine/town-season";
 import { EMPTY_VIEW, type StageView, type TownStage } from "@/features/games/town/engine/town-stage";
+import type { Insets } from "@/features/games/town/engine/town-view";
 
 function hasWebGL(): boolean {
   try {
@@ -17,21 +18,25 @@ function hasWebGL(): boolean {
  * when the graphics context is lost in the middle of a game. `?flat` in the address asks for the flat board.
  */
 export async function startTown(parent: HTMLElement): Promise<TownStage> {
+  const query = new URLSearchParams(window.location.search);
+  const season = townSeason(new Date(), query.get("scene"));
   let view: StageView = EMPTY_VIEW;
-  let stage: TownStage = startFlatTown(parent);
+  let insets: Insets = { left: 0, top: 0, right: 0, bottom: 0 };
+  let stage: TownStage = startFlatTown(parent, season);
   let gone = false;
   const flat = () => {
     stage.destroy();
-    stage = startFlatTown(parent);
+    stage = startFlatTown(parent, season);
+    stage.setInsets(insets);
     stage.setView(view);
   };
 
-  if (!new URLSearchParams(window.location.search).has("flat") && hasWebGL()) {
+  if (!query.has("flat") && hasWebGL()) {
     try {
       const { startTown3d } = await import("@/features/games/town/engine/town-stage-3d");
       if (!gone) {
         stage.destroy();
-        stage = startTown3d(parent, flat, townSeason(new Date(), new URLSearchParams(window.location.search).get("scene")));
+        stage = startTown3d(parent, flat, season);
       }
     } catch {
       // No WebGL after all, or the 3D code did not load: the flat board is already there.
@@ -46,7 +51,12 @@ export async function startTown(parent: HTMLElement): Promise<TownStage> {
       view = next;
       stage.setView(next);
     },
+    setInsets: (next) => {
+      insets = next;
+      stage.setInsets(next);
+    },
     roll: (dice) => stage.roll(dice),
+    pay: (from, to) => stage.pay(from, to),
     destroy: () => {
       gone = true;
       stage.destroy();

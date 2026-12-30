@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   applyTrainingQuestionResult,
   isEventRecord,
+  restoreCheckedAnswers,
   type PlayerLoadState,
   type SubmitDialogMode,
 } from "@/components/quiz/player-shell-runtime-model";
@@ -207,7 +208,8 @@ export function usePlayerActions({
       setDrafts(startedSession.answers);
       setLoadState({
         status: "ready",
-        attempt: { ...activeAttempt, id: startedSession.attemptId },
+        // The server also knows the questions checked in another browser or before the storage was cleared.
+        attempt: restoreCheckedAnswers({ ...activeAttempt, id: startedSession.attemptId }, activePackage, startedSession),
         quizPackage: activePackage,
         restored: Object.keys(startedSession.answers).length > Object.keys(activeSession.answers).length,
         session: startedSession,

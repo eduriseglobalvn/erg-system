@@ -8,14 +8,14 @@ import { useEffect, useRef } from "react";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { useExplanationContext } from "../../api/timekeeping-request-query";
+import { useExplanationContext, useTimingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay } from "../../api/timekeeping-query";
 import type { RequestView } from "../../api/timekeeping-types";
 import { CardRow, IconTile, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { ChipChoice } from "./chip-choice";
 import { ApproverList } from "./leave-preview-summary";
-import { REASON_LABEL } from "./request-model";
+import { REASON_LABEL, explainsTiming, timingText } from "./request-model";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
 import { hasErrors, validateExplanation, type ExplanationFormValues, type ExplanationReason } from "./request-form-schema";
@@ -37,8 +37,8 @@ function PunchTile({ label, time }: { label: string; time: string }) {
 }
 
 /**
- * G09: explanation of a missing punch. `date` comes from `?date=` (link from G04/G05). The proposed OUT starts at the server's
- * suggestion; the proposed IN only at a tap the phone recorded, never at the shift start.
+ * G09: explanation of a missing punch, or of a late arrival / early leave (then only a reason in words is asked).
+ * `date` comes from `?date=` (link from G04/G05). The proposed OUT starts at the server's suggestion; the proposed IN only at a tap the phone recorded, never at the shift start.
  */
 export function ExplanationForm({ date, initial }: { date?: string; initial?: RequestView }) {
   const nav = useRequestsNav();
@@ -71,9 +71,12 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
 
   const editingPending = initial?.status === "PENDING";
   const missingIn = day ? day.missing === "IN" : Boolean(initial?.proposedIn);
-  const errors = validateExplanation(values, missingIn ? "IN" : "OUT");
+  const timing = day?.status ? day.status === "LATE_EARLY" : Boolean(initial && explainsTiming(initial));
+  const explained = useTimingExplanation(values.date || undefined);
+  const minutes = editingPending ? { late: day?.lateMinutes ?? 0, early: day?.earlyMinutes ?? 0 } : explained.openMinutes(day);
+  const errors = validateExplanation(values, timing ? "TIMING" : missingIn ? "IN" : "OUT");
   const shown = submit.attempted ? errors : {};
-  const remaining = ctx?.remaining;
+  const remaining = timing ? undefined : ctx?.remaining; // a late day uses up none of the month's explanations
   const send = () =>
     void submit.run(
       hasErrors(errors)
@@ -81,8 +84,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
         : {
             type: "EXPLANATION",
             workDate: values.date,
-            explanationReason: values.reason,
-            ...(missingIn ? { proposedIn: values.proposedIn } : { proposedOut: values.proposedOut }),
+            ...(timing ? {} : { explanationReason: values.reason, ...(missingIn ? { proposedIn: values.proposedIn } : { proposedOut: values.proposedOut }) }),
             note: values.note.trim() || undefined,
           },
       true,
@@ -110,6 +112,7 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
                 {day?.shift ? <Typography color="text.secondary" variant="caption">{`${day.shift.name ?? "Ca"} ${hhmm(day.shift.start)} – ${hhmm(day.shift.end)}`}</Typography> : null}
               </Box>
               {day?.missing ? <ErgStatusChip label={MISSING_CHIP[day.missing]} tone="error" /> : null}
+              {timing && timingText(minutes) ? <ErgStatusChip label={timingText(minutes)} tone="warning" /> : null}
             </Box>
             {day ? (
               <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "1fr 1fr" }}>
@@ -122,10 +125,12 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
         <form.Field name="date">
           {(field) => <RequestField error={shown.date} label="Ngày giải trình" onChange={field.handleChange} type="date" value={field.state.value} />}
         </form.Field>
-        <form.Field name="reason">
-          {(field) => <ChipChoice checkmark label="Lý do thiếu" onChange={field.handleChange} options={REASON_OPTIONS} value={field.state.value} />}
-        </form.Field>
-        {missingIn ? (
+        {timing ? null : (
+          <form.Field name="reason">
+            {(field) => <ChipChoice checkmark label="Lý do thiếu" onChange={field.handleChange} options={REASON_OPTIONS} value={field.state.value} />}
+          </form.Field>
+        )}
+        {timing ? null : missingIn ? (
           <form.Field name="proposedIn">
             {(field) => (
               <RequestField
@@ -177,9 +182,9 @@ export function ExplanationForm({ date, initial }: { date?: string; initial?: Re
           </PunchCard>
         </Box>
         <form.Field name="note">
-          {(field) => <RequestField label="Ghi chú" multiline onChange={field.handleChange} value={field.state.value} />}
+          {(field) => <RequestField error={shown.note} helper={timing ? "Được duyệt thì không bị trừ số phút này" : undefined} label={timing ? "Lý do" : "Ghi chú"} multiline onChange={field.handleChange} value={field.state.value} />}
         </form.Field>
-        <ApproverList />
+        <ApproverList note="Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong." />
       </Box>
     </RequestFormFrame>
   );

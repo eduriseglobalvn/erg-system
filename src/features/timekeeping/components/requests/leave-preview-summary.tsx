@@ -68,7 +68,7 @@ const initials = nameInitials;
 
 const avatar = { alignItems: "center", bgcolor: statusTint.info.bg, borderRadius: "50%", color: statusTint.info.color, display: "flex", flexShrink: 0, justifyContent: "center", typography: "caption" } as const;
 
-export function ApproverList({ approvers }: { approvers?: LeavePreview["approvers"] }) {
+export function ApproverList({ approvers, note = "Người duyệt tự chọn theo quy trình của trường" }: { approvers?: LeavePreview["approvers"]; note?: string }) {
   return (
     <Box sx={{ display: "grid", gap: 0.75 }}>
       <Typography color="text.secondary" component="h2" variant="subtitle2">Người duyệt</Typography>
@@ -87,7 +87,7 @@ export function ApproverList({ approvers }: { approvers?: LeavePreview["approver
             ))}
           </Box>
         ) : null}
-        <Typography color="text.secondary" variant="caption">Người duyệt tự chọn theo quy trình của trường</Typography>
+        <Typography color="text.secondary" variant="caption">{note}</Typography>
       </PunchCard>
     </Box>
   );

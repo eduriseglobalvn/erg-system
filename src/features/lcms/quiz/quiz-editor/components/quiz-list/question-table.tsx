@@ -12,6 +12,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
 
+import { foldSearchText } from "@/domain/formatters/search-text";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
@@ -52,9 +53,9 @@ export function QuestionTable({ rows, topicLabel, highlightSlideId, topics, onAs
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const assessed = useMemo(() => rows.map((row) => ({ row, readiness: readSlideReadiness(row.slide, t) })), [rows, t]);
-  const needle = search.trim().toLowerCase();
+  const needle = foldSearchText(search);
   const shown = assessed.filter(
-    ({ row, readiness }) => (filter === "all" || !readiness.ready) && (!needle || row.slide.title.toLowerCase().includes(needle)),
+    ({ row, readiness }) => (filter === "all" || !readiness.ready) && (!needle || foldSearchText(row.slide.title).includes(needle)),
   );
   const showTopic = topicLabel === null;
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());

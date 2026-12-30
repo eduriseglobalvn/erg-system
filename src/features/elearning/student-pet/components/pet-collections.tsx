@@ -8,7 +8,7 @@ import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PetPreviewDialog } from "@/features/elearning/student-pet/components/pet-preview-dialog";
 import { Row } from "@/features/elearning/student-pet/components/pet-growth";
 import { cardGrid } from "@/features/elearning/student-pet/components/pet-shop-shelves";
-import { EGG_ODDS, FIRST_PICK_TIER, HAND_IN_EXP_MAX, PET_SPECIES, PRACTICE_EXP_PER_DAY, TIER_LABELS, type ItemRarity, type PetTier } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, HAND_IN_EXP_MAX, PET_SPECIES, PRACTICE_EXP_PER_DAY, TIER_LABELS, type ItemRarity, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 
@@ -17,7 +17,7 @@ const TIER_PAINT: Record<PetTier, ItemRarity> = { C: "common", B: "rare", A: "ep
 
 /** How a species of this tier is got. */
 const howToGet = (tier: PetTier) =>
-  tier === "S" ? "Chỉ có trong trứng ngẫu nhiên" : tier === FIRST_PICK_TIER ? "Thú đầu tiên, Trứng Sử thi hoặc trứng ngẫu nhiên" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
+  tier === "S" ? "Chỉ có trong trứng ngẫu nhiên" : `Trứng ${TIER_LABELS[tier]} hoặc trứng ngẫu nhiên`;
 
 /** One species' chance in a random egg without an event: the rarity's odds shared evenly, "2,5%". */
 const speciesOdds = (tier: PetTier) => `${(EGG_ODDS[tier] / PET_SPECIES.filter((s) => s.tier === tier).length).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;

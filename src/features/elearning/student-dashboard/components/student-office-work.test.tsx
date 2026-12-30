@@ -47,10 +47,12 @@ describe("practical Office exams of a student", () => {
     show([make()]);
     fireEvent.click(screen.getByRole("button", { name: /Làm bài/ }));
     act(() => { vi.advanceTimersByTime(4_100); });
-    expect(screen.getByText("Chưa thấy ERG Exam mở?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Mở lại" }));
+    expect(screen.getByText("Cài ERG Exam để làm bài")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Tải ERG Exam" }).getAttribute("href")).toMatch(/^https:.*\.msi$/);
+    fireEvent.click(screen.getByRole("button", { name: "Đã cài, mở app" }));
+    expect(openInErgExam).toHaveBeenCalledTimes(2);
     act(() => { window.dispatchEvent(new Event("blur")); vi.advanceTimersByTime(4_100); });
-    expect(screen.queryByText("Chưa thấy ERG Exam mở?")).toBeNull();
+    expect(screen.queryByText("Cài ERG Exam để làm bài")).toBeNull();
     expect(screen.getByText(/Nộp xong, quay lại trang này/)).toBeTruthy();
   });
 
@@ -61,7 +63,7 @@ describe("practical Office exams of a student", () => {
     expect(screen.queryByText("Câu đúng")).toBeNull();
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 15_8)");
     show([make({ id: "pa_2" })]);
-    expect(screen.getByText("Làm trên máy tính Windows có cài Office")).toBeTruthy();
+    expect(screen.getByText("Chỉ làm được trên máy tính Windows có cài Office")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Làm bài/ })).toBeNull();
   });
 });

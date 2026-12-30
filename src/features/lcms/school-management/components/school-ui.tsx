@@ -41,6 +41,7 @@ export function SchoolPanelRow({ children }: { children: ReactNode }) {
 }
 export const WIDE = "2 1 min(560px, 100%)";
 export const NARROW = "1 1 min(360px, 100%)";
+export const HALF = "1 1 min(440px, 100%)";
 
 /** Short exclusive choice on a grey track. */
 export function Segments<V extends number | string>({ label, onChange, options, value }: {

@@ -49,7 +49,7 @@ export function useLmsTeacherShellController() {
   const progressAssignmentId = new URLSearchParams(location.searchStr).get("assignmentId");
   const activeSection = resolveSection(pathname);
   const activeMobileSection = resolveLmsMobileSection(pathname);
-  const shouldLoadHomeworkWorkspace = activeSection === "home" || activeSection === "homework";
+  const shouldLoadHomeworkWorkspace = activeSection === "home" || activeSection === "homework" || activeSection === "reports";
   const initialScope = useMemo(() => readTeacherScope(), []);
   const [requestedSchoolId, setSelectedSchoolId] = useState(initialScope.schoolId ?? "");
   const [requestedClassId, setSelectedClassId] = useState(initialScope.classId ?? "");

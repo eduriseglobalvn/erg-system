@@ -9,8 +9,8 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import type { PetEvent, StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { Bar, PetGrowth, Row } from "@/features/elearning/student-pet/components/pet-growth";
 import {
-  eggTier, HAND_IN_EXP_MAX, MOOD_LABELS, petLine, petMood, petName, PRACTICE_EXP_PER_DAY, signed, SLEEP_AFTER_DAYS,
-  STAGE_FROM, streakWeek, TIER_LABELS, viNumber, WAKE_FULLNESS,
+  eggLabel, eggReady, HAND_IN_EXP_MAX, MOOD_LABELS, petLine, petMood, petName, PRACTICE_EXP_PER_DAY, signed, SLEEP_AFTER_DAYS,
+  STAGE_FROM, streakWeek, viNumber, WAKE_FULLNESS,
 } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
@@ -102,7 +102,7 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
   const name = petName(pet);
   const recent = pet.recent.slice(0, 5);
   // A full egg waiting to be opened comes before the one being filled.
-  const incubating = pet.eggs.find((egg) => egg.warmth >= egg.need) ?? pet.eggs.find((egg) => egg.incubating);
+  const incubating = pet.eggs.find(eggReady) ?? pet.eggs.find((egg) => egg.incubating);
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 1.5, alignItems: "start" }}>
       {pet.hatched ? (
@@ -149,7 +149,7 @@ export function PetCare({ pet, feeding, onFeed, onDoAssignments, onShowCollectio
           <Row left="Cho ăn không cộng EXP" right="0" />
           {incubating ? (
             <>
-              <Row left={`Trứng ${TIER_LABELS[eggTier(incubating.rarity)]} đang ấp`} right={incubating.warmth >= incubating.need ? (pet.restingPet ? "Đủ ấm, chờ ô nuôi trống" : "Đủ ấm, mở ở kệ Trứng") : `${incubating.warmth}° / ${incubating.need}°`} strong />
+              <Row left={`Trứng đang ấp: ${eggLabel(incubating)}`} right={eggReady(incubating) ? (pet.restingPet ? "Đủ ấm, chờ ô nuôi trống" : "Đủ ấm, mở ở kệ Trứng") : `${incubating.warmth}° / ${incubating.need}°`} strong />
               <Bar value={(incubating.warmth / incubating.need) * 100} label="Độ ấm của trứng đang ấp" />
             </>
           ) : null}

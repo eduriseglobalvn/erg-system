@@ -11985,12 +11985,19 @@ export interface components {
         readonly HomeActivityResponse: {
             readonly days?: readonly components["schemas"]["HomeActivityDay"][];
             readonly hours?: readonly components["schemas"]["HomeActivityHour"][];
+            readonly lastWeekSoFar?: components["schemas"]["HomeActivitySoFar"];
             readonly schools?: readonly components["schemas"]["HomeActivitySchool"][];
             readonly today?: string;
         };
         readonly HomeActivitySchool: {
             readonly schoolId?: string;
             readonly submissions?: readonly number[];
+        };
+        readonly HomeActivitySoFar: {
+            /** Format: int32 */
+            readonly activeStudents?: number;
+            /** Format: int32 */
+            readonly submissions?: number;
         };
         readonly ImportedAttemptResponse: {
             readonly assignmentId?: string;

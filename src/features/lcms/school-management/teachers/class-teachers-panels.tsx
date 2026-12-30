@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { LegendRow, NARROW, SchoolPager, SchoolPanel, SchoolPanelRow, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
-import { MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { dayMonth, formatCount, niceTop, totalWeeks } from "@/features/lcms/school-management/monitoring/monitor-model";
 import type { TrainingMonitor } from "@/features/lcms/school-management/monitoring/training-monitor-api";
 import type { TeacherGap } from "@/features/lcms/school-management/teachers/class-teachers-model";
@@ -17,7 +17,7 @@ export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: Readonl
   return (
     <SchoolPanelRow>
       <SchoolPanel action={<LegendRow items={[[colors.onTime, "Đúng hạn"], [colors.late, "Trễ hoặc thiếu"]]} />} grow={WIDE} title="Báo giảng mỗi tuần">
-        <MonitorAreaChart
+        <MonitorTrendChart
           domain={[0, niceTop(Math.max(...weeks.map((week) => week.lessons)))]}
           format={formatCount}
           height={200}
@@ -29,7 +29,7 @@ export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: Readonl
             values: { late: week.lessons - week.lessonsOnTime, onTime: week.lessonsOnTime },
           }))}
           series={[{ color: colors.onTime, key: "onTime", label: "Đúng hạn" }, { color: colors.late, key: "late", label: "Trễ hoặc thiếu" }]}
-          stacked
+          sinceFirst
         />
       </SchoolPanel>
       <SchoolPanel grow={NARROW} title={missing ? `${missing} lớp chưa có giáo viên` : "Lớp nào cũng có giáo viên"}>

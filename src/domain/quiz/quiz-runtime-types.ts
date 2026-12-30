@@ -89,6 +89,8 @@ export type StartAttemptResult = {
   startedAt?: string;
   /** Answers the server holds for a resumed attempt (saved drafts), by question id. */
   answers?: Record<string, AnswerPayload>;
+  /** Practice questions already checked in this attempt: their saved answer is final. */
+  checkedQuestionIds?: string[];
   policySnapshot?: {
     assignmentId?: string;
     quizId?: string;
