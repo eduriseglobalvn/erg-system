@@ -67,6 +67,11 @@ describe("schoolPunchState", () => {
     expect(state({}, { online: false })).toMatchObject({ message: "Cần có mạng để chấm tại trường", button: { disabled: true }, wantsGps: false });
   });
 
+  it("marks the check-out missing when the server says its window is over", () => {
+    expect(state({ nextDirection: "OUT", blockCode: "WINDOW_CLOSED" })).toMatchObject({ inText: "Thiếu", outText: "Thiếu", message: "Đã hết giờ chấm ra", button: undefined });
+    expect(state({ nextDirection: "IN", blockCode: "WINDOW_CLOSED" }).outText).toBe("Chưa chấm");
+  });
+
   it("shows what was punched, and never calls a missing check-in complete", () => {
     const punched = { serverTime: at("14:05"), lateMinutes: 5 };
     expect(state({ in: punched, nextDirection: "OUT", blockCode: "NOT_OPEN_YET" }).inText).toBe("Đã vào lúc 14:05 · trễ 5 phút");

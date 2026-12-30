@@ -36,7 +36,7 @@ export function schoolPunchState({ school, geo, geoError, online, maxAccuracyM }
   const inText = checkIn
     ? [`Đã vào lúc ${hhmm(checkIn.serverTime)}`, (checkIn.lateMinutes ?? 0) > 0 ? `trễ ${checkIn.lateMinutes} phút` : ""].filter(Boolean).join(" · ")
     : inPassed ? "Thiếu" : "Chưa chấm";
-  const outText = out ? `Đã ra lúc ${hhmm(out.serverTime)}` : blockCode === "WINDOW_CLOSED" && !nextDirection ? "Thiếu" : "Chưa chấm";
+  const outText = out ? `Đã ra lúc ${hhmm(out.serverTime)}` : blockCode === "WINDOW_CLOSED" && nextDirection !== "IN" ? "Thiếu" : "Chưa chấm";
   const base = { wantsGps: false, retryGps: false, late: "", inText, outText };
   const say = (message: string, tone: TkTone, button?: SchoolPunchState["button"]): SchoolPunchState => ({ ...base, message, tone, button });
 
