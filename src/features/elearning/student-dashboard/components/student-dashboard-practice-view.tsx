@@ -64,7 +64,8 @@ export function PracticeView({ accountId, mobile, onStart }: { accountId: string
       <Box>
         <Typography component="h1" sx={mobile ? undefined : t.type.pageTitle} variant="h1">Tự ôn</Typography>
         <Typography color="text.secondary" sx={{ ...t.type.pageLead, mt: 0.5 }}>
-          {data ? `Ôn theo Module và chủ đề, giữ điểm cao nhất. Mỗi Module có 1.500 XP, chia cho các chủ đề theo số câu; XP = % câu đúng × XP chủ đề, làm lại chỉ cộng phần cao hơn. Từ 28/12/2026, lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Ôn bao nhiêu lần cũng được, mỗi phần ghi rõ còn bao nhiêu XP trong tuần; thứ Hai hằng tuần tính lại từ đầu.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
+          {/* Phones get the short line, so the first part to practise is on the first screen; the full rules are on «Rank». */}
+          {data && !mobile ? `Ôn theo Module và chủ đề, giữ điểm cao nhất. Mỗi Module có 1.500 XP, chia cho các chủ đề theo số câu; XP = % câu đúng × XP chủ đề, làm lại chỉ cộng phần cao hơn. Từ 28/12/2026, lần đầu đúng 100% trong tuần được thưởng thêm trọn XP của phần đó. Ôn bao nhiêu lần cũng được, mỗi phần ghi rõ còn bao nhiêu XP trong tuần; thứ Hai hằng tuần tính lại từ đầu.` : "Ôn theo Module và chủ đề, làm lại bao nhiêu lần cũng được, giữ điểm cao nhất."}
         </Typography>
       </Box>
       {data ? (

@@ -10,6 +10,7 @@ import { useNoelPhase } from "@/themes/use-noel-phase";
 import { useNewYearPhase } from "@/themes/use-new-year-phase";
 import { StudentNewYearGoalSlot, StudentNewYearSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import { NoelGreeting, StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
+import { StudentPracticeCard } from "@/features/elearning/student-dashboard/components/student-work-switch";
 import { OverviewHeroActions } from "@/features/elearning/student-dashboard/components/student-dashboard-overview-shared";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type {
@@ -73,6 +74,7 @@ export function StudentDashboardMobileOverview({
   completedAssignments,
   copy,
   openAssignments,
+  practiceOpen,
   priorityAssignment,
   profile,
   onOpenAssignment,
@@ -86,6 +88,8 @@ export function StudentDashboardMobileOverview({
   copy: DashboardCopy;
   openAssignments: StudentDashboardAssignment[];
   overdueAssignments: StudentDashboardAssignment[];
+  /** Signed-in students only: a guest has no "Tự ôn". */
+  practiceOpen: boolean;
   priorityAssignment?: StudentDashboardAssignment;
   profile: StudentDashboardProfile;
   onOpenAssignment: (assignmentId: string) => void;
@@ -119,6 +123,8 @@ export function StudentDashboardMobileOverview({
       {noelNow ? <StudentNoelTrain {...homework} mobile /> : null}
 
       {newYear ? <StudentNewYearSlot {...homework} mobile /> : null}
+
+      {practiceOpen ? <StudentPracticeCard onOpen={() => onPageChange("practice")} /> : null}
 
       <Stack component="section" aria-labelledby="student-upcoming" spacing={1.5}>
         <Typography className="ny-onground" component="h2" id="student-upcoming" variant="h6">Bài sắp hết hạn</Typography>
