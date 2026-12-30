@@ -25,7 +25,7 @@ import { clampDuration, DURATION_MAX, DURATION_MIN } from "@/features/games/teac
 import { useGameSocket } from "@/features/games/use-game-socket";
 import { studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
-/** The room as the server tells it: the same players as the climb, counted in points; everybody digs alone. */
+/** The room as the server tells it: the same players as the climb, counted in points; everybody plays a board of their own. */
 export function readDigRoom(state: RoomViewState, summary: RoomSummary | undefined): HostRoom {
   const { map: _map, ...room } = readClimbRoom(state, summary);
   return { ...room, mode: "SOLO", copy: DIG_HOST_COPY };
@@ -37,11 +37,11 @@ function DigField({ players, onPick }: { players: readonly RoomClimber[]; onPick
   return (
     <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", alignContent: "start", gap: 1, pt: 1 }}>
       {places.map(({ id, name, best, hearts, status }) => (
-        <ButtonBase key={id} aria-label={`${name}, bãi số ${hearts}, ${best} điểm`} onClick={() => onPick(id)} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, borderRadius: "12px", border: glassLine, bgcolor: "rgba(255,255,255,.1)", textAlign: "left", opacity: status === "offline" ? 0.45 : 1, "&:hover, &.Mui-focusVisible": { outline: "2px solid white" } }}>
+        <ButtonBase key={id} aria-label={`${name}, màn ${hearts}, ${best} điểm`} onClick={() => onPick(id)} sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, borderRadius: "12px", border: glassLine, bgcolor: "rgba(255,255,255,.1)", textAlign: "left", opacity: status === "offline" ? 0.45 : 1, "&:hover, &.Mui-focusVisible": { outline: "2px solid white" } }}>
           <DigAvatar size={36} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" component="p" noWrap>{name}</Typography>
-            <Typography variant="caption" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>Bãi {hearts} · {best} điểm{status === "asked" ? " · đang trả lời" : ""}</Typography>
+            <Typography variant="caption" component="p" sx={{ fontVariantNumeric: "tabular-nums" }}>Màn {hearts} · {best} điểm{status === "asked" ? " · đang trả lời" : ""}</Typography>
           </Box>
         </ButtonBase>
       ))}
@@ -59,12 +59,12 @@ function Minutes({ minutes, onChange }: { minutes: number; onChange: (next: numb
         <MinutesInput variant="h3" value={minutes} onChange={set} />
         <ErgIconButton label="Thêm 1 phút" disabled={minutes >= DURATION_MAX} onClick={() => set(minutes + 1)} sx={glassIconSx}><AddIcon /></ErgIconButton>
       </Box>
-      <Typography variant="caption" component="p">Mỗi bạn xếp cua trên một bãi cát riêng. Hết giờ, trò chơi dừng và hiện top 5 điểm cao nhất.</Typography>
+      <Typography variant="caption" component="p">Cả lớp giải cùng những màn giống nhau, mỗi bạn một bàn. Hết giờ, trò chơi dừng và hiện top 5 điểm cao nhất.</Typography>
     </Box>
   );
 }
 
-/** The teacher's control room of Đảo Ẩn Số: socket state in, commands out. */
+/** The teacher's control room of Dò Mìn Ngược: socket state in, commands out. */
 export default function DigHostRoom({ roomId, room: summary }: { roomId: string; room: RoomSummary }) {
   const { state, send, retryNow } = useGameSocket(roomId);
   const [stopped, setStopped] = useState(false);

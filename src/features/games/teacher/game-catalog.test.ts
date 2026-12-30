@@ -8,9 +8,10 @@ describe("game catalog", () => {
     expect(GAME_TYPES).toContain("SWING");
   });
 
-  it("lists Đảo Ẩn Số, and never calls its crabs mines", () => {
+  it("lists Dò Mìn Ngược with its one rule", () => {
     expect(GAME_TYPES).toContain("DIG");
-    expect(JSON.stringify(GAMES.DIG)).not.toMatch(/mìn/iu);
+    expect(GAMES.DIG.name).toBe("Dò Mìn Ngược");
+    expect(GAMES.DIG.blurb).toContain("mọi con số đều là 1");
   });
 
   it("never says đu about Vượt vách", () => {

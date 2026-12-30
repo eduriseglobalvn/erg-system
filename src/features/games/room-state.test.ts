@@ -11,10 +11,10 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
-  it("keeps the beach of the crab game as the server last told it", () => {
-    const beach = { level: 1, side: 2, cells: [9, -1, 1, -1], moves: 3, matched: 0, numbers: 1, done: false, score: 0 };
-    const state = run([{ type: "dig", seq: 1, data: beach }, { type: "dig", seq: 2, data: { ...beach, cells: [-1, 9, 1, -1], moves: 2, matched: 1, done: true, score: 110 } }]);
-    expect(state.dig).toMatchObject({ cells: [-1, 9, 1, -1], moves: 2, score: 110 });
+  it("keeps the board of the mine game as the server last told it", () => {
+    const board = { level: 1, side: 2, cells: [9, 9, -1, -1], keys: 0, moves: 0, par: 1, wrong: 2, done: false, gained: 0, score: 0, hint: null };
+    const state = run([{ type: "dig", seq: 1, data: board }, { type: "dig", seq: 2, data: { ...board, cells: [9, -1, -1, 9], moves: 1, wrong: 0, done: true, gained: 150, score: 150 } }]);
+    expect(state.dig).toMatchObject({ cells: [9, -1, -1, 9], moves: 1, done: true, score: 150 });
   });
 
   it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {

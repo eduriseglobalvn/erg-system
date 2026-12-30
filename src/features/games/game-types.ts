@@ -23,8 +23,8 @@ export type QuestionSet = "ALL" | "CLASS_WRONG";
 /** How a room is played: the modes, group sizes and option values of a game are in the backend's games/<TYPE>.json. */
 export type GameSettings = { mode: string; /** 0 when everybody plays alone. */ groupSize: number; minutes: number; options: Record<string, string> };
 
-/** DIG: a player's own beach, row by row. `cells`: -1 plain sand, 9 a crab, otherwise the number of crabs that square wants around it. */
-export type DigData = { level: number; side: number; cells: number[]; moves: number; matched: number; numbers: number; done: boolean; score: number };
+/** DIG: a player's own board, row by row. `cells`: -2 no square, -1 a free square, 9 a mine, 10 a mine that cannot be moved; the numbers are counted from them. `hint`: move the mine of the first square to the second. */
+export type DigData = { level: number; side: number; cells: number[]; keys: number; moves: number; par: number; wrong: number; done: boolean; gained: number; score: number; hint: [number, number] | null };
 
 /** A set of questions the client asked for; `marks` holds the answers so far. Games without rounds never get one. */
 export type RoundData = { no: number; kind: string; total: number; marks: boolean[]; open: boolean };
@@ -269,7 +269,7 @@ export type ClientMessage =
   | { type: "sea.pet"; data: { look: string } }
   | { type: "team"; data: unknown }
   | { type: "dig.move"; data: { from: number; to: number } }
-  | { type: "dig.next"; data: Record<string, never> }
+  | { type: "dig.next" | "dig.hint"; data: Record<string, never> }
   /** Đại Chiến Bóng Nước: one step to a square, a water balloon under the player, the PET to be drawn as, the whole table again. */
   | { type: "pop.move"; data: { x: number; y: number } }
   | { type: "pop.pet"; data: { look: string } }

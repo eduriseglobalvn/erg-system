@@ -11,7 +11,7 @@ import { roomProblem } from "@/features/games/room-problem";
 import { GameExit } from "@/features/games/ui/game-exit";
 import { useGameSocket } from "@/features/games/use-game-socket";
 
-/** Đảo Ẩn Số of one student, from the waiting room to the result. Loaded only for this game: the beach brings three.js. */
+/** Dò Mìn Ngược of one student, from the waiting room to the result. Loaded only for this game: the board brings three.js. */
 export default function DigRoom({ roomId, room }: { roomId: string; room: RoomSummary | undefined }) {
   const { state, send, retryNow } = useGameSocket(roomId);
   const { leave, start } = useGameSeat(send);
@@ -39,7 +39,7 @@ export default function DigRoom({ roomId, room }: { roomId: string; room: RoomSu
   } else if (phase === "LOBBY") screen = <DigLobby state={state} room={room} onLeave={leave} onStart={start} />;
   else if (phase === "COUNTDOWN") screen = <DigCountdown state={state} />;
   else if (phase === "ENDING") screen = <DigNotice backdrop title="Hết giờ!" text="Đang chốt kết quả…" />;
-  else if (!lost) screen = <DigNotice backdrop title={DIG_NAME} text={playing ? "Đang dựng bãi cát…" : "Đang vào phòng…"} />;
+  else if (!lost) screen = <DigNotice backdrop title={DIG_NAME} text={playing ? "Đang dựng bàn chơi…" : "Đang vào phòng…"} />;
 
   return (
     <>
@@ -48,7 +48,7 @@ export default function DigRoom({ roomId, room }: { roomId: string; room: RoomSu
         {lost && !ended && phase !== "CANCELLED" && (
           problem
             ? <DigNotice title={problem.title} text={problem.text} action={{ label: "Thử lại", onClick: retryNow }} secondaryAction={toGames} />
-            : <DigNotice title="Mất kết nối" text="Đang nối lại, bãi cát của bạn vẫn còn nguyên." action={{ label: "Thử lại ngay", onClick: retryNow }} secondaryAction={toGames} />
+            : <DigNotice title="Mất kết nối" text="Đang nối lại, bàn chơi của bạn vẫn còn nguyên." action={{ label: "Thử lại ngay", onClick: retryNow }} secondaryAction={toGames} />
         )}
       </Box>
       <GameExit state={state} onLeave={leave} />

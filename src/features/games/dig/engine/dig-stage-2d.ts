@@ -1,13 +1,13 @@
-// The plain beach for machines without WebGL or with a slow one: the same squares, drawn flat, nothing moves.
-import { MET, SAND, STONE, drawCrab, drawFace } from "@/features/games/dig/engine/dig-draw";
+// The plain board for machines without WebGL or with a slow one: the same squares, drawn flat, nothing moves.
+import { GOLD, drawHint, drawLock, drawMine, drawNumber, tone } from "@/features/games/dig/engine/dig-draw";
 import type { DigEvents, DigStage } from "@/features/games/dig/engine/dig-stage";
-import { CRAB, PLAIN, around } from "@/features/games/dig/engine/dig-view";
+import { FREE, HOLE, LOCKED, around, isMine, preview } from "@/features/games/dig/engine/dig-view";
 import type { DigData } from "@/features/games/game-types";
 
 export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  Object.assign(canvas.style, { position: "absolute", inset: "0", margin: "auto", maxWidth: "92%", maxHeight: "74%", aspectRatio: "1", borderRadius: "18px", boxShadow: "0 10px 30px rgba(10,40,60,.35)", cursor: "pointer" });
+  Object.assign(canvas.style, { position: "absolute", inset: "0", margin: "auto", maxWidth: "88%", maxHeight: "66%", aspectRatio: "1", cursor: "pointer" });
   parent.append(canvas);
 
   let view: DigData | null = null;
@@ -15,34 +15,40 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
   let held = -1;
 
   const paint = () => {
-    const size = Math.max(240, Math.round(Math.min(parent.clientWidth * 0.92, parent.clientHeight * 0.74) * Math.min(window.devicePixelRatio, 1.5)));
+    const size = Math.max(240, Math.round(Math.min(parent.clientWidth * 0.88, parent.clientHeight * 0.66) * Math.min(window.devicePixelRatio, 1.5)));
     if (canvas.width !== size) canvas.width = canvas.height = size;
     const pen = canvas.getContext("2d");
     if (!pen || !view) return;
-    const { side, cells } = view;
+    const { side, hint } = view;
+    const cells = preview(view.cells, held, cursor);
+    // With a mine in hand that has somewhere to go, it is drawn there, lifted; else lifted where it was.
+    const lifted = held < 0 ? -1 : cells === view.cells ? held : cursor;
     const cell = size / side;
+    pen.clearRect(0, 0, size, size);
     cells.forEach((value, index) => {
-      const [x, y] = [(index % side) * cell, Math.floor(index / side) * cell];
-      const tone = ((index % side) + Math.floor(index / side)) % 2;
-      const have = value === PLAIN || value === CRAB ? 0 : around(view!, index);
-      pen.fillStyle = value === PLAIN || value === CRAB ? SAND[tone] : have === value ? MET : STONE;
-      pen.fillRect(x, y, cell, cell);
-      // Every square stands out a little: light on top, shade below.
-      pen.fillStyle = "rgba(255,255,255,.45)";
-      pen.fillRect(x, y, cell, cell * 0.06);
-      pen.fillStyle = "rgba(120,80,20,.28)";
-      pen.fillRect(x, y + cell * 0.94, cell, cell * 0.06);
-      if (index !== held) drawFace(pen, value, x + cell / 2, y + cell / 2, cell, have);
+      if (value === HOLE) return;
+      const [x, y, gap] = [(index % side) * cell, Math.floor(index / side) * cell, cell * 0.04];
+      const count = value === FREE ? around(cells, side, index) : 0;
+      pen.fillStyle = "rgba(20,40,70,.28)";
+      pen.beginPath();
+      pen.roundRect(x + gap, y + gap * 2, cell - gap * 2, cell - gap * 2, cell * 0.14);
+      pen.fill();
+      pen.fillStyle = tone(count, value === LOCKED);
+      pen.beginPath();
+      pen.roundRect(x + gap, y + gap, cell - gap * 2, cell - gap * 3, cell * 0.14);
+      pen.fill();
+      const [cx, cy] = [x + cell / 2, y + cell / 2 - gap / 2];
+      if (hint && held < 0 && (index === hint[0] || index === hint[1])) drawHint(pen, index === hint[1], cx, cy, cell);
+      if (value === LOCKED) drawLock(pen, cx, cy, cell);
+      if (isMine(value)) drawMine(pen, cx, index === lifted ? cy - cell * 0.14 : cy, index === lifted ? cell * 1.12 : cell);
+      else drawNumber(pen, count, cx, cy, cell);
     });
-    if (held >= 0) {
-      // The crab in hand floats over the square pointed at.
-      const over = cursor >= 0 ? cursor : held;
-      drawCrab(pen, ((over % side) + 0.5) * cell, (Math.floor(over / side) + 0.38) * cell, cell * 1.15);
-    }
-    if (cursor >= 0) {
-      pen.strokeStyle = "rgb(255,210,31)";
-      pen.lineWidth = Math.max(3, cell * 0.08);
-      pen.strokeRect((cursor % side) * cell + pen.lineWidth / 2, Math.floor(cursor / side) * cell + pen.lineWidth / 2, cell - pen.lineWidth, cell - pen.lineWidth);
+    if (cursor >= 0 && view.cells[cursor] !== HOLE) {
+      pen.strokeStyle = GOLD;
+      pen.lineWidth = Math.max(3, cell * 0.07);
+      pen.beginPath();
+      pen.roundRect((cursor % side) * cell + pen.lineWidth, Math.floor(cursor / side) * cell + pen.lineWidth, cell - pen.lineWidth * 2, cell - pen.lineWidth * 2, cell * 0.14);
+      pen.stroke();
     }
   };
 
@@ -50,12 +56,12 @@ export function startFlatDig(parent: HTMLElement, events: DigEvents): DigStage {
     if (!view) return -1;
     const box = canvas.getBoundingClientRect();
     const [x, y] = [Math.floor(((event.clientX - box.left) / box.width) * view.side), Math.floor(((event.clientY - box.top) / box.height) * view.side)];
-    return x < 0 || y < 0 || x >= view.side || y >= view.side ? -1 : y * view.side + x;
+    return x < 0 || y < 0 || x >= view.side || y >= view.side || view.cells[y * view.side + x] === HOLE ? -1 : y * view.side + x;
   };
   const pick = (back: boolean) => (event: MouseEvent) => {
     event.preventDefault();
     const cell = cellAt(event);
-    if (cell >= 0) events.onPick(cell, back);
+    if (cell >= 0 || back) events.onPick(cell, back);
   };
   const onClick = pick(false);
   const onMenu = pick(true);

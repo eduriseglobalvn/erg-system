@@ -63,12 +63,12 @@ export const GAMES: Record<GameType, CatalogGame> = {
     note: "Bước sau: chọn bài và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ.",
   },
   DIG: {
-    name: "Đảo Ẩn Số",
+    name: "Dò Mìn Ngược",
     logo: digLogo,
     stage: `url("${digBackdrop}") 50% 50% / cover`,
     accent: cyan[900],
-    blurb: "Trả lời đúng để lấy lượt, dời những con cua sao cho mỗi ô số có đúng bấy nhiêu con cua nằm kề. Khớp hết thì sang bãi rộng hơn.",
-    facts: [["Cách chơi", "Mỗi bạn một bãi cát"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bãi cát", "3D, có bản 2D cho máy yếu"]],
+    blurb: "Dò mìn kiểu ngược: mìn nằm lộ sẵn, mỗi ô hiện số mìn sát nó. Dời mìn sao cho mọi con số đều là 1 là xong màn. Trả lời đúng để lấy chìa khoá mở màn kế.",
+    facts: [["Cách chơi", "Mỗi bạn một bàn, cả lớp cùng màn"], ["Kỹ năng", "Trả lời và suy luận"], ["Thời lượng hợp lý", "8-15 phút"], ["Bàn chơi", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn bài và thời lượng. Trò này chơi trên máy tính, bằng chuột hoặc bàn phím.",
   },
   POP: {

@@ -61,7 +61,7 @@ export type RoomViewState = {
   settings: GameSettings | null;
   teams: GameTeam[];
   round: RoundData | null;
-  /** DIG: the player's beach. */
+  /** DIG: the player's board. */
   dig: DigData | null;
   /** Hải Chiến Tri Thức: the player's group; null in every other game. */
   sea: SeaView | null;

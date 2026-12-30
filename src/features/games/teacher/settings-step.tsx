@@ -55,7 +55,7 @@ const ENDING: Record<GameType, string> = {
 const OWN_RULES: Record<GameType, string> = {
   CLIMB: "Chế độ chơi (đơn, đôi, đội), màn đầu tiên và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.",
   SWING: "Chế độ chơi (đơn, đội) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu.",
-  DIG: "Mỗi bạn xếp cua trên một bãi cát riêng, cả lớp thi điểm. Thời lượng còn đổi được ở phòng chờ. Trò này chơi trên máy tính.",
+  DIG: "Cả lớp giải cùng những màn dò mìn ngược, mỗi bạn một bàn, thi điểm. Thời lượng còn đổi được ở phòng chờ. Trò này chơi trên máy tính.",
   POP: "Lớp chơi theo bàn 3-5 bạn; số bạn mỗi bàn và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Trò này chơi trên máy tính, bằng bàn phím.",
   SEA: "Ở phòng chờ, thầy cô chọn mỗi phòng 2, 3, 4 hay 5 bạn, đổi chỗ các bạn và thời lượng trước khi bấm Bắt đầu. Trò này chơi trên máy tính.",
   TOWN: "Số bạn mỗi bàn (4 hoặc 3) và thời lượng còn đổi được ở phòng chờ, trước khi bấm Bắt đầu. Nên chơi 15 phút. Trò này chơi trên máy tính.",
