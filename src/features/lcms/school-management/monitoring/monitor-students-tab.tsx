@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { panelTableSx, SchoolPager, SchoolPanel, SchoolPanelRow, Segments, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
-import { MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { change, formatCount, formatPercent, formatPercent1, niceTop, percent, sumNow } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { MonitorKpis } from "@/features/lcms/school-management/monitoring/monitor-kpis";
 import { MonitorNameButton } from "@/features/lcms/school-management/monitoring/monitor-ranking-panels";
@@ -42,13 +42,14 @@ export function MonitorStudentsTab({ view }: { view: MonitorView }) {
       />
       <SchoolPanelRow>
         <SchoolPanel grow={WIDE} title="Số em cần quan tâm theo tuần">
-          <MonitorAreaChart
+          <MonitorTrendChart
             domain={[0, niceTop(Math.max(...view.weeks.map((w) => w.watch)))]}
             format={(value) => formatCount(value)}
             height={310}
             label="Số học sinh cần quan tâm qua các tuần"
             points={view.weeks.map((w, i) => ({ heading: `Tuần ${view.weekLabels[i]}`, label: view.weekLabels[i], texts: { watch: `${formatCount(w.watch)} em` }, values: { watch: w.watch } }))}
             series={[{ color: t.monitor.weak, key: "watch", label: "Cần quan tâm" }]}
+            sinceFirst
           />
         </SchoolPanel>
         <MonitorTopPanel
