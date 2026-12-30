@@ -100,6 +100,10 @@ describe("assign dialog", () => {
     await screen.findByText("Nguyễn A");
     fireEvent.click(screen.getByRole("button", { name: "Gán người" }));
   };
+  it("says this punch is on top of the usual working day", async () => {
+    await openNew();
+    expect(screen.getByText("Người này vẫn chấm công ngày như thường, và chấm thêm một lần vào/ra tại trường.")).toBeInTheDocument();
+  });
   const pick = async () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Chọn người" }));
     fireEvent.click(await screen.findByRole("option", { name: "Nguyễn A" }));

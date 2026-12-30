@@ -97,6 +97,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
     >
       <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
         <Box sx={{ display: "grid", gap: 2, pt: 1 }}>
+          <Typography color="text.secondary" variant="body2">Người này vẫn chấm công ngày như thường, và chấm thêm một lần vào/ra tại trường.</Typography>
           <ErgSelect disabled={Boolean(assignment)} label="Trường" onChange={(event) => pickSchool(event.target.value)} options={schools.map((s) => ({ label: s.name, value: s.id }))} size="small" value={values.schoolId} />
           <Box>
             <Autocomplete

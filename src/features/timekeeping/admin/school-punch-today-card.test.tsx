@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiClientError } from "@/lib/api-client/errors";
 import type { SchoolPunchRow } from "../api/timekeeping-types";
+import { resultChips } from "./school-punch-rows";
 import { SchoolPunchTodayCard } from "./school-punch-today-card";
 
 const api = vi.hoisted(() => ({ rows: vi.fn() }));
@@ -83,5 +84,18 @@ describe("the tracking of the extra punch at school", () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Tải lại" }));
     expect(await screen.findByText("Đủ Đúng")).toBeInTheDocument();
+  });
+});
+
+describe("resultChips when a direction is not expected (the school has no active site)", () => {
+  it.each([
+    [{}, "Không phải chấm"],
+    [{ inState: "ON_TIME" as const }, "Đã vào"],
+    [{ outState: "DONE" as const }, "Đã ra"],
+    [{ inState: "PENDING" as const }, "Đang chờ"],
+    [{ inState: "LATE" as const, lateMinutes: 4 }, "Trễ 4 phút"],
+    [{ inState: "MISSING" as const }, "Thiếu vào"],
+  ])("%o reads %s", (states, label) => {
+    expect(resultChips({ onLeave: false, ...states }).map((chip) => chip.label)).toEqual([label]);
   });
 });
