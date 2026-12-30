@@ -10,7 +10,7 @@ import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { TIER_KEYS, TIER_NAMES } from "@/domain/student-tier/tiers";
 import { LegendRow, NARROW, panelTableSx, SchoolPager, SchoolPanel, SchoolPanelRow, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
-import { ColumnChart, MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { ColumnChart, MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { attendanceRate, averageScore, didRate, formatCount, formatPercent, formatPercent1, lateRate, meanScore, percent, weakRate } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { MonitorKpis } from "@/features/lcms/school-management/monitoring/monitor-kpis";
 import { MonitorNameButton } from "@/features/lcms/school-management/monitoring/monitor-ranking-panels";
@@ -45,7 +45,7 @@ export function MonitorLearningTab({ view }: { view: MonitorView }) {
       />
       <SchoolPanelRow>
         <SchoolPanel action={<LegendRow items={[[m.good, "Đúng hạn"], [m.weak, "Trễ hạn"], [m.none, "Chưa nộp"]]} />} grow={WIDE} title="Nộp bài đúng hạn theo tuần">
-          <MonitorAreaChart
+          <MonitorTrendChart
             domain={[0, 100]}
             format={formatPercent}
             height={320}
@@ -60,7 +60,7 @@ export function MonitorLearningTab({ view }: { view: MonitorView }) {
               };
             })}
             series={[{ color: m.good, key: "onTime", label: "Đúng hạn" }, { color: m.weak, key: "late", label: "Trễ hạn" }, { color: m.none, key: "none", label: "Chưa nộp" }]}
-            stacked
+            sinceFirst
           />
         </SchoolPanel>
         <TierPanel view={view} />

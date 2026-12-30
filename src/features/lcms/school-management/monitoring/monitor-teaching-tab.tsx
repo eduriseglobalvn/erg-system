@@ -11,7 +11,7 @@ import { formatTimeVi } from "@/domain/formatters/format-date";
 import { useRemindTeachers } from "@/features/class-log/reports/lesson-report-query";
 import { LegendRow, NARROW, panelTableSx, SchoolPager, SchoolPanel, SchoolPanelRow, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
-import { type ChartSeries, MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { type ChartSeries, MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { change, formatCount, formatPercent, formatTenth, lastWeek, lessonLogRate, niceTop, percent, quality, shortSchoolName, sumNow } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { MonitorKpis } from "@/features/lcms/school-management/monitoring/monitor-kpis";
 import { MonitorTopPanel } from "@/features/lcms/school-management/monitoring/monitor-top-panel";
@@ -105,7 +105,7 @@ function QualityPanel({ view }: { view: MonitorView }) {
     return value === null ? [] : [{ unit, value }];
   }).sort((a, b) => b.value - a.value);
   const lines: Array<ChartSeries & { values: Array<number | null> }> = [
-    { color: m.good, key: "own", label: view.school?.name ?? "Tất cả trường", values: view.weeks.map(quality) },
+    { color: m.good, key: "own", kind: "line", label: view.school?.name ?? "Tất cả trường", values: view.weeks.map(quality) },
     ...(view.school
       ? [{ color: m.excused, key: "mean", kind: "line" as const, label: `Trung bình ${view.allSchools.length} trường`, values: view.allWeeks.map(quality) }]
       : ranked.length > 1
@@ -119,7 +119,7 @@ function QualityPanel({ view }: { view: MonitorView }) {
   const floor = Math.max(0, Math.floor(lowest / 20) * 20);
   return (
     <SchoolPanel action={<LegendRow items={lines.map((line) => [line.color, line.label] as const)} />} grow={WIDE} title="Chất lượng dạy theo tuần">
-      <MonitorAreaChart
+      <MonitorTrendChart
         domain={[floor, 100]}
         format={(value) => formatCount(value)}
         height={280}
@@ -131,6 +131,7 @@ function QualityPanel({ view }: { view: MonitorView }) {
           values: Object.fromEntries(lines.map((line) => [line.key, line.values[i]])),
         }))}
         series={lines}
+        sinceFirst
       />
     </SchoolPanel>
   );
@@ -145,7 +146,7 @@ function LivePanel({ view }: { view: MonitorView }) {
         <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", ...t.type.display }}>{formatCount(live.now)}</Box>
         <Box component="span" sx={{ color: "text.secondary" }}>học sinh đang làm bài</Box>
       </Box>
-      <MonitorAreaChart
+      <MonitorTrendChart
         domain={[0, niceTop(Math.max(0, ...hours.map((item) => item.students)))]}
         format={(value) => formatCount(value)}
         height={200}
