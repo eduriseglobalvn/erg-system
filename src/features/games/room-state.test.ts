@@ -11,10 +11,15 @@ function run(messages: ServerMessage[], start: RoomViewState = initialRoomViewSt
 }
 
 describe("room state machine", () => {
-  it("keeps the beach of the crab game as the server last told it", () => {
-    const beach = { level: 1, side: 2, cells: [9, -1, 1, -1], moves: 3, matched: 0, numbers: 1, done: false, score: 0 };
-    const state = run([{ type: "dig", seq: 1, data: beach }, { type: "dig", seq: 2, data: { ...beach, cells: [-1, 9, 1, -1], moves: 2, matched: 1, done: true, score: 110 } }]);
-    expect(state.dig).toMatchObject({ cells: [-1, 9, 1, -1], moves: 2, score: 110 });
+  it("keeps the minefield and the other runners as the server last told them", () => {
+    const field = { level: 1, cols: 2, rows: 2, cells: [-1, -1, 0, 1], at: 3, campEvery: 4, scans: 0, used: 0, blasts: 0, blast: -1, done: false, place: 0, gained: 0, score: 0 };
+    const state = run([
+      { type: "dig", seq: 1, data: field },
+      { type: "dig.crowd", seq: 2, data: { crowd: [{ playerId: "s1", displayName: "An", level: 1, at: 2 }] } },
+      { type: "dig", seq: 3, data: { ...field, cells: [-1, 1, 0, 1], at: 1, done: true, place: 1, gained: 180, score: 185 } },
+    ]);
+    expect(state.dig).toMatchObject({ at: 1, done: true, score: 185 });
+    expect(state.digCrowd).toEqual([{ playerId: "s1", displayName: "An", level: 1, at: 2 }]);
   });
 
   it("walks lobby -> countdown -> question -> boxes -> hack -> next question", () => {

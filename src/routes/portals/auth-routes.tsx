@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createRoute, Navigate, redirect, useLocation } from "@tanstack/react-router";
 
 import { PortalLoginPage } from "@/platform/auth/components/portal-login-page";
@@ -13,6 +13,7 @@ import {
   getDesktopRuntime,
 } from "@/platform/desktop";
 import { RoutePendingSkeleton } from "@/routes/route-feedback";
+import { startHomeAfterSignIn, warmLikelyHome } from "@/routes/portals/home-warmup";
 import { rootRoute } from "@/routes/portals/route-shared";
 
 const AccessDeniedPage = lazy(() =>
@@ -35,6 +36,8 @@ const loginRoute = createRoute({
 
 function DesktopLoginRoute() {
   const location = useLocation();
+  // Read once, at mount: the address already belongs to the destination while this page is still up after sign-in.
+  useEffect(() => (AUTH_BYPASS_ENABLED ? undefined : warmLikelyHome(new URLSearchParams(window.location.search).get("redirect"))), []);
   if (AUTH_BYPASS_ENABLED) {
     const search = new URLSearchParams(location.searchStr);
     const redirectTarget = search.get("redirect") || "/admin";
@@ -47,7 +50,7 @@ function DesktopLoginRoute() {
   const portal = getDesktopRuntime() === "tauri"
     ? desktopLoginPortal(workspace)
     : activePortal ?? "lms";
-  return <PortalLoginPage portal={portal} />;
+  return <PortalLoginPage portal={portal} onSignedIn={startHomeAfterSignIn} />;
 }
 
 const accessDeniedRoute = createRoute({

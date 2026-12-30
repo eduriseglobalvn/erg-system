@@ -25,6 +25,8 @@ import type {
 import { getDefaultTenantId, graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
 import TierDocument from "./student-tier.graphql?raw";
+import { takeEarly } from "@/lib/query-head-start";
+import { getCurrentElearningViewerSession } from "@/platform/auth/api/elearning-viewer-session";
 
 export type MyRank = ElearningMyRankQuery["elearning"]["myRank"];
 export type RankLpChange = MyRank["recentChanges"][number];
@@ -55,7 +57,11 @@ export const studentRankKeys = {
 
 const base = () => ({ portal: "elearning" as const, query: TierDocument, tenantId: getDefaultTenantId() });
 
+export const MY_RANK_HEAD_START = "student-rank";
+
 export async function loadMyRank(signal?: AbortSignal): Promise<MyRank> {
+  const early = takeEarly<MyRank>(MY_RANK_HEAD_START, getCurrentElearningViewerSession()?.id);
+  if (early) return early;
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningMyRankQuery, ElearningMyRankQueryVariables & Record<string, unknown>>({ ...rest, tenantId, operationName: "ElearningMyRank", signal, variables: { tenantId } });
   return validateResponse(response, (v): v is ElearningMyRankQuery => isObject(v) && isObject(v.elearning) && isObject(v.elearning.myRank), "elearning.my-rank").elearning.myRank;

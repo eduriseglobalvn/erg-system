@@ -37,15 +37,17 @@ function currentQueryScopeKey() {
 export default function App() {
   const router = useMemo(() => createAppRouter(), []);
   const showQueryDevtools = import.meta.env.DEV && import.meta.env.MODE !== "test" && import.meta.env.VITE_SHOW_QUERY_DEVTOOLS !== "false";
-  const [scopeKey, setScopeKey] = useState(currentQueryScopeKey);
+  // Scopes this page restored from or saved to. The persister reads the scope on every save (the provider keeps the
+  // first persister for the life of the page), so after sign-in the cache lands under the signed-in account.
+  const [persistedScopes] = useState(() => new Set([currentQueryScopeKey()]));
   const persistOptions = useMemo(() => {
     return {
-      persister: createQueryPersister(scopeKey),
+      persister: createQueryPersister(currentQueryScopeKey, (scope) => persistedScopes.add(scope)),
       maxAge: QUERY_PERSIST_MAX_AGE_MS,
       buster: QUERY_CACHE_BUSTER,
       dehydrateOptions: { shouldDehydrateQuery: shouldDehydratePersistedQuery, shouldDehydrateMutation: shouldDehydratePersistedMutation },
     };
-  }, [scopeKey]);
+  }, [persistedScopes]);
 
   // The app stayed up for 10s, so a later deploy may auto-reload once again (see route-feedback).
   useEffect(() => {
@@ -57,10 +59,10 @@ export default function App() {
 
   useEffect(() => {
     const handleScopeChange = () => {
-      const previousScope = scopeKey;
+      const previousScopes = [...persistedScopes];
+      persistedScopes.clear();
       appQueryClient.clear();
-      setScopeKey(currentQueryScopeKey());
-      void clearPersistedQueryScope(previousScope);
+      for (const scope of previousScopes) void clearPersistedQueryScope(scope);
     };
     window.addEventListener(AUTH_ACCOUNT_CHANGED_EVENT, handleScopeChange);
     window.addEventListener(AUTH_SESSION_INVALID_EVENT, handleScopeChange);
@@ -70,7 +72,7 @@ export default function App() {
       window.removeEventListener(AUTH_SESSION_INVALID_EVENT, handleScopeChange);
       window.removeEventListener(AUTH_SESSION_REPLACED_EVENT, handleScopeChange);
     };
-  }, [scopeKey]);
+  }, [persistedScopes]);
 
   return (
     <PersistQueryClientProvider client={appQueryClient} persistOptions={persistOptions}>

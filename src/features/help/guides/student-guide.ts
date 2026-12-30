@@ -14,6 +14,7 @@ const studentGuide: HelpGuide = {
         { text: "Quên mật khẩu? Em báo thầy cô phụ trách lớp. Thầy cô sẽ cấp lại mật khẩu cho em; mật khẩu mặc định thầy cô sẽ đọc cho em.", warning: "Nhập sai liên tục quá nhiều lần trong vài phút thì phải chờ khoảng 5 phút rồi thử lại." },
         { text: "Không cho bạn khác biết mật khẩu của em." },
         { text: "Trên điện thoại, các mục nằm ở thanh dưới cùng. Trên máy tính, các mục nằm bên trái." },
+        { text: "Muốn tự ôn thêm: trên điện thoại, nhấn thẻ «Tự ôn» ở «Tổng quan», hoặc vào «Bài tập» rồi chọn «Tự ôn» ở trên cùng. Trên máy tính, nhấn «Tự ôn» ở bên trái." },
       ],
     },
     {
