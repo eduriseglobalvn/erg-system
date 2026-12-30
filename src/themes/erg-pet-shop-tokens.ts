@@ -4,13 +4,24 @@ export const ergPetShopTokens = {
   heroInk: "#FFFFFF",
   heroGlassHover: "rgba(255,255,255,.2)",
   // The PET's place on top of the shop: a meadow by day, the same one under the stars when it sleeps. The pills on it keep their own ink in every colour scheme.
-  scene: {
-    day: { sky: "linear-gradient(180deg,#7CC8FF 0%,#BFE6FF 48%,#FFF3D6 78%)", far: "#A9DDA0", near: "#7CC97A", front: "#5DB565", cloud: "rgba(255,255,255,.85)", orb: "#FFE27A", orbGlow: "rgba(255,226,122,.45)" },
-    night: { sky: "linear-gradient(180deg,#1B1F4D 0%,#36429A 55%,#6C79D8 82%)", far: "#3B5A92", near: "#2E4A7D", front: "#243C69", cloud: "rgba(255,255,255,.14)", orb: "#FFF6D0", orbGlow: "rgba(255,246,208,.28)" },
+  rarityLight: { C: "150,205,180", B: "90,165,238", A: "150,110,240", S: "245,175,60" },
+  looks: {
+    dark: {
+      wall: "linear-gradient(180deg,#15161B 0%,#22242D 62%,#2B2E39 100%)", glow: 0.42,
+      beams: "linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 38%,transparent 47%),linear-gradient(80deg,transparent 53%,rgba(255,255,255,.07) 62%,transparent 70%)",
+      floor: "linear-gradient(180deg,#1A1B22 0%,#101116 100%)", plate: "linear-gradient(180deg,#3A3D4A,#23252E)", plateSide: "#0C0D11",
+    },
+    light: {
+      wall: "linear-gradient(180deg,#E9EBF0 0%,#F8F9FB 60%,#FFFFFF 100%)", glow: 0.34,
+      beams: "none",
+      floor: "linear-gradient(180deg,#E3E6EC 0%,#F1F3F6 100%)", plate: "linear-gradient(180deg,#FFFFFF,#EEF0F4)", plateSide: "#C5CAD4",
+    },
+    room: {
+      wall: "linear-gradient(180deg,#3B2A24 0%,#5A3D30 60%,#6D4A38 100%)", glow: 0.22,
+      beams: "radial-gradient(60% 70% at 50% 0%,rgba(255,214,150,.42),transparent),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 1px,transparent 1px 64px)",
+      floor: "linear-gradient(180deg,#8A5B3C 0%,#5C3A26 100%)", plate: "linear-gradient(180deg,#F3E3CB,#D9BE98)", plateSide: "#7A5232",
+    },
   },
-  stars: "radial-gradient(1.5px 1.5px at 18% 22%,rgba(255,255,255,.9),transparent),radial-gradient(1px 1px at 62% 34%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 88% 52%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 36% 46%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 48% 16%,rgba(255,255,255,.8),transparent)",
-  stageTop: "linear-gradient(180deg,#FFFFFF,#E4ECFA)",
-  stageSide: "linear-gradient(180deg,#B9C8E6,#8FA3CC)",
   pill: "rgba(255,255,255,.92)",
   pillInk: "#1D1D1F",
   pillMuted: "#5B6474",

@@ -82,7 +82,7 @@ export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }:
   const foodAction: CardAction = pet.fullness >= 100 ? { kind: "short", text: "Đang no" } : cardAction(FOOD, data);
 
   const stage = (
-    <PetShopStage pet={pet} wallet={data} mobile={mobile} compact={mobile && (shelf === "eggs" || shelf === "pets")} talking={shelf === "pet"} clip={buy.isPending && confirm === FOOD.key ? "eat" : clip?.name ?? (wearing ? "idle" : undefined)}
+    <PetShopStage pet={pet} wallet={data} mobile={mobile} compact={mobile && (shelf === "eggs" || shelf === "pets")} clip={buy.isPending && confirm === FOOD.key ? "eat" : clip?.name ?? (wearing ? "idle" : undefined)}
       worn={tried && !data.worn.includes(tried.key) ? toggleWorn(data.worn, tried.key) : data.worn} buddy={!wearing && shown.length > 1 ? { species: shown.find((k) => k !== pet.species) ?? "", stage: pet.restingPet?.stage ?? 1 } : null} sample={wearing && !grown ? model : null}
       onHistory={() => setHistory(true)} onDoAssignments={onDoAssignments}
       footer={tried ? (
