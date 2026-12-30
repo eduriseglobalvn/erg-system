@@ -14,7 +14,7 @@ const event = (assignmentId: string, at: string, growthDelta: number): StudentPe
 const pet: StudentPet = {
   warmth: 30, hatchWarmth: 30, firstPick: false, paused: false, hatched: true, hatchedAt: START, species: "cu", name: "Bông", growth: 30, stage: 1, stageFrom: 0, nextStageAt: 50,
   bonusPct: 3, seeds: 0, fullness: 80, sad: false, hatchStats: null, recent: [], streak: 0, streakDays: [], hungryDays: 0, leftPet: null,
-  eggElement: null, eggRarity: null, eggs: [], restingPet: null, answerBank: 0, collected: [],
+  eggElement: null, eggRarity: null, eggs: [], shown: true, kept: [], answerBank: 0, collected: [],
 };
 
 const show = (data: Partial<StudentPet>, assignmentId: string | null) => {

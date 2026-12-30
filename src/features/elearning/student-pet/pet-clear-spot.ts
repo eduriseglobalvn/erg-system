@@ -31,17 +31,21 @@ export function hiddenControls(spot: Spot, size: { width: number; height: number
   }, 0);
 }
 
+/** The bodies of the other PETs on screen, whatever their height. */
+const otherPets = (own: HTMLElement): Rect[] =>
+  [...document.querySelectorAll<HTMLElement>("[data-pet-body]")].filter((el) => !own.contains(el)).map((el) => el.getBoundingClientRect());
+
 /** The first of the spots that hides the least. */
 export function clearest(spots: readonly Spot[], size: { width: number; height: number }, controls: readonly Rect[]): Spot {
   return spots.reduce((best, spot) => (hiddenControls(spot, size, controls) < hiddenControls(best, size, controls) ? spot : best));
 }
 
 /**
- * Where a PET that nobody has placed waits: bottom right, or the nearest place along the lower half of the screen that
- * hides no button. Looked at again after a scroll, a resize, or whenever the page's content changes. While not `enabled` it keeps its
+ * Where a PET that nobody has placed waits: the bottom corner on `side`, or the nearest place along the lower half of the screen that
+ * hides no button; the one on the left also keeps off the other PET. Looked at again after a scroll, a resize, or whenever the page's content changes. While not `enabled` it keeps its
  * last place; null until there is one.
  */
-export function usePetClearSpot(enabled: boolean, box: RefObject<HTMLElement | null>, bottomGap: number, edge: number): Spot | null {
+export function usePetClearSpot(enabled: boolean, box: RefObject<HTMLElement | null>, bottomGap: number, edge: number, side: "left" | "right" = "right"): Spot | null {
   const [spot, setSpot] = useState<Spot | null>(null);
 
   useEffect(() => {
@@ -53,9 +57,9 @@ export function usePetClearSpot(enabled: boolean, box: RefObject<HTMLElement | n
       const size = { width: el.offsetWidth, height: el.offsetHeight };
       const maxX = window.innerWidth - size.width - edge;
       const maxY = window.innerHeight - size.height - bottomGap;
-      const xs = [1, 0, 0.75, 0.5, 0.25].map((share) => Math.round(edge + (maxX - edge) * share));
+      const xs = (side === "right" ? [1, 0, 0.75, 0.5, 0.25] : [0, 1, 0.25, 0.5, 0.75]).map((share) => Math.round(edge + (maxX - edge) * share));
       const spots = [0, 0.5, 1].flatMap((up) => xs.map((x) => ({ x, y: Math.round(Math.max(0, maxY - up * size.height)) })));
-      const next = clearest(spots, size, visibleControls(el));
+      const next = clearest(spots, size, side === "right" ? visibleControls(el) : [...visibleControls(el), ...otherPets(el)]);
       setSpot((now) => (now?.x === next.x && now.y === next.y ? now : next));
     };
     const later = () => {
@@ -73,7 +77,7 @@ export function usePetClearSpot(enabled: boolean, box: RefObject<HTMLElement | n
       window.clearTimeout(timer);
       events.forEach((name) => window.removeEventListener(name, later, { capture: true }));
     };
-  }, [enabled, box, bottomGap, edge]);
+  }, [enabled, box, bottomGap, edge, side]);
 
   return spot;
 }
