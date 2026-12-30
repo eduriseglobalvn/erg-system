@@ -122,7 +122,8 @@ describe("the «Tại trường» block", () => {
     expect(await school.findByText("Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng.")).toBeInTheDocument();
     await waitFor(() => expect(school.getByRole("button", { name: "Chấm vào tại trường" })).toBeEnabled());
     press();
-    expect(await school.findByText("Ngoài vùng, cách 200 m")).toBeInTheDocument();
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith("Ngoài vùng, cách 200 m"));
+    expect(school.queryByText("Ngoài vùng, cách 200 m")).not.toBeInTheDocument();
     await waitFor(() => expect(school.getByRole("button", { name: "Chấm vào tại trường" })).toBeEnabled());
     press();
     await waitFor(() => expect(h.api.schoolPunch).toHaveBeenCalledTimes(3));
@@ -187,6 +188,29 @@ describe("the «Tại trường» block", () => {
     await waitFor(() => expect(h.api.today.mock.calls.length).toBeGreaterThan(1));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(school.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("still says why when the refusal takes the block away", async () => {
+    h.api.today.mockResolvedValueOnce({ ...COMPANY_TODAY, schoolPunches: [SCHOOL] }).mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [] });
+    h.api.schoolPunch.mockRejectedValue(new ApiClientError("Bạn không còn được gán chấm tại trường này", "ASSIGNMENT_NOT_FOUND", 404));
+    open();
+    fireEvent.click((await block()).getByRole("button", { name: "Chấm vào tại trường" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Tại trường Cơ sở A" })).not.toBeInTheDocument());
+    expect(h.toast.error).toHaveBeenCalledWith("Bạn không còn được gán chấm tại trường này");
+  });
+
+  it("shows the server's sentence when the timetable cannot be read, and keeps the key", async () => {
+    h.api.schoolPunch.mockRejectedValue(new ApiClientError("Chưa đọc được lịch dạy, thử lại sau ít phút", "SCHEDULE_UNAVAILABLE", 503));
+    open();
+    const school = await block();
+    const press = () => fireEvent.click(school.getByRole("button", { name: "Chấm vào tại trường" }));
+    press();
+    expect(await school.findByRole("alert")).toHaveTextContent("Chưa đọc được lịch dạy, thử lại sau ít phút");
+    expect(h.toast.error).not.toHaveBeenCalled();
+    await waitFor(() => expect(school.getByRole("button", { name: "Chấm vào tại trường" })).toBeEnabled());
+    press();
+    await waitFor(() => expect(h.api.schoolPunch).toHaveBeenCalledTimes(2));
+    expect(h.api.schoolPunch.mock.calls[1][1]).toBe(h.api.schoolPunch.mock.calls[0][1]);
   });
 
   it("never holds a punch back to send it later", async () => {

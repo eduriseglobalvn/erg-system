@@ -91,6 +91,15 @@ describe("sites that do not load", () => {
 });
 
 describe("stopping", () => {
+  it("says an upcoming assignment will not be applied, not that today's punch is gone", async () => {
+    h.api.assignments.mockResolvedValue([{ ...ACTIVE, status: "UPCOMING" }]);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Dừng Nguyễn A" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Lượt gán này sẽ không được áp dụng.")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Từ lúc này/)).not.toBeInTheDocument();
+  });
+
   it("reads the list again after a refusal, so a row stopped elsewhere stops looking active", async () => {
     h.api.stop.mockRejectedValue(apiError(409, "Lượt gán đã dừng"));
     open();
@@ -175,7 +184,7 @@ describe("assign dialog", () => {
     h.api.periodOptions.mockResolvedValue({ hasSite: true, slots: [] });
     await openNew();
     await pick();
-    expect(await screen.findByText("Người này chưa có tiết dạy đã công bố ở trường này.")).toBeInTheDocument();
+    expect(await screen.findByText("Người này chưa có tiết dạy đã công bố ở trường này từ ngày đã chọn.")).toBeInTheDocument();
   });
 
   it("keeps the dialog and shows the server's refusal", async () => {

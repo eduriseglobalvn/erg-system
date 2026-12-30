@@ -91,7 +91,7 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
       {stopping ? (
         <ErgConfirmDialog
           confirmLabel="Dừng"
-          description="Từ lúc này người này không còn lượt chấm tại trường. Lịch sử đã chấm vẫn giữ nguyên."
+          description={stopping.status === "UPCOMING" ? "Lượt gán này sẽ không được áp dụng." : "Từ lúc này người này không còn lượt chấm tại trường. Lịch sử đã chấm vẫn giữ nguyên."}
           destructive
           loading={stop.isPending}
           onCancel={() => { stop.reset(); setStopping(null); }}

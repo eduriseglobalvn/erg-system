@@ -71,6 +71,11 @@ describe("the tracking of the extra punch at school", () => {
     expect(screen.getByText("Đi Trễ")).toBeInTheDocument();
   });
 
+  it("shows nothing while the first load runs", () => {
+    api.rows.mockReturnValue(new Promise(() => {}));
+    expect(open().container).toBeEmptyDOMElement();
+  });
+
   it.each([["no rows", () => api.rows.mockResolvedValue({ rows: [] })], ["no such API", () => api.rows.mockRejectedValue(new ApiClientError("x", "NOT_FOUND", 404))]])(
     "is not there with %s", async (_, arrange) => {
       arrange();

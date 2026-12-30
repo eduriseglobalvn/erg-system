@@ -11,7 +11,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgErrorState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
 import { ergChipTabsSx, ErgTabCount } from "@/components/erg-mui/erg-tabs";
@@ -40,7 +40,8 @@ export function SchoolPunchTodayCard({ date, isToday, schoolId }: { date: string
   if (isError && !data) {
     return <ErgErrorState action={<ErgButton onClick={() => void refetch()} variant="outlined">Tải lại</ErgButton>} description="Không tải được dữ liệu chấm tại trường." title="Có lỗi xảy ra" />;
   }
-  if (isLoading) return <ErgSkeleton height={160} />;
+  // Nothing while it loads: most companies have nobody assigned, and a skeleton would only flash.
+  if (isLoading) return null;
   const rows = data?.rows ?? [];
   if (rows.length === 0) return null;
 

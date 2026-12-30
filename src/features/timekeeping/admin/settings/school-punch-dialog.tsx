@@ -54,17 +54,18 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
   const save = useSaveSchoolAssignment();
 
   const offered = options.data?.slots ?? [];
-  // A lesson that left the timetable is not offered any more but may stay on the assignment.
-  const lost = (assignment?.slots ?? []).filter((slot) => slot.missing && !offered.some((o) => o.slotId === slot.slotId));
+  // Saved lessons not offered any more may stay: the server takes the ids a started assignment already holds
+  // (two periods published as one block since), and a lesson that left the timetable.
+  const lost = (assignment?.slots ?? []).filter((slot) => (started || slot.missing) && !offered.some((o) => o.slotId === slot.slotId));
   const slots = [...offered, ...lost];
   // Never send a lesson that is not on screen (the dates moved the list).
   const slotIds = options.data ? values.slotIds.filter((id) => slots.some((slot) => slot.slotId === id)) : values.slotIds;
-  const problems = validateAssignment({ ...values, slotIds }, started ? "" : today);
   const noSite = options.data?.hasSite === false;
   const dropped = [...(assignment?.slots ?? []), ...picked]
     .filter((slot, i, all) => values.slotIds.includes(slot.slotId) && !slotIds.includes(slot.slotId) && all.findIndex((s) => s.slotId === slot.slotId) === i);
   // A started assignment keeps today as it is: new lessons begin tomorrow (the server splits it).
   const lessonsChange = started && [...slotIds].sort().join() !== (assignment?.slots ?? []).map((slot) => slot.slotId).sort().join();
+  const problems = validateAssignment({ ...values, slotIds }, { today, started, lessonsChange });
   const person = assignment
     ? { userId: assignment.userId, userName: assignment.userName }
     : candidates.data?.find((c) => c.userId === values.userId) ?? null;
@@ -86,6 +87,8 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
   const pickUser = (id: string) => {
     form.setFieldValue("userId", id);
     form.setFieldValue("slotIds", []);
+    // Lesson ids are not unique across people: never name the previous person's lesson.
+    setPicked([]);
   };
   const pickSchool = (next: string) => {
     form.setFieldValue("schoolId", next);
@@ -137,14 +140,14 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
             ) : noSite ? (
               <Problem text="Trường này chưa có địa điểm chấm công." />
             ) : slots.length === 0 ? (
-              <Typography color="text.secondary" variant="body2">Người này chưa có tiết dạy đã công bố ở trường này.</Typography>
+              <Typography color="text.secondary" variant="body2">Người này chưa có tiết dạy đã công bố ở trường này từ ngày đã chọn.</Typography>
             ) : (
               <Box sx={{ display: "grid" }}>
                 {slots.map((slot) => (
                   <FormControlLabel
                     control={<Checkbox checked={values.slotIds.includes(slot.slotId)} onChange={() => toggle(slot)} />}
                     key={slot.slotId}
-                    label={lost.includes(slot) ? `${slotText(slot)} (${MISSING_SLOT})` : slotText(slot)}
+                    label={slot.missing && lost.includes(slot) ? `${slotText(slot)} (${MISSING_SLOT})` : slotText(slot)}
                   />
                 ))}
               </Box>

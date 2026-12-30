@@ -15,11 +15,21 @@ export const ASSIGNMENT_STATUS: Record<SchoolAssignmentStatus, { label: string; 
 
 export type AssignmentForm = { userId: string; schoolId: string; slotIds: string[]; from: string; to: string };
 
-/** `today`: the earliest start allowed; "" once the assignment has started (its date is locked). */
-export function validateAssignment(form: AssignmentForm, today: string) {
+type Dates = { today: string; started: boolean; lessonsChange: boolean };
+
+function dateProblem({ from, to }: AssignmentForm, { today, started, lessonsChange }: Dates) {
+  if (!from || !to) return "Chọn từ ngày và đến ngày";
+  // A started assignment's first day is locked, so only its end can be wrong.
+  if (!started && from < today) return "Ngày bắt đầu phải từ hôm nay";
+  if (started && to < today) return "Đến ngày phải từ hôm nay";
+  if (lessonsChange && to <= today) return "Đổi tiết áp dụng từ ngày mai, nên Đến ngày phải từ ngày mai";
+  return to < from ? "Đến ngày phải sau hoặc bằng Từ ngày" : "";
+}
+
+export function validateAssignment(form: AssignmentForm, dates: Dates) {
   return {
     userId: form.userId ? "" : "Chọn một người",
     slotIds: form.slotIds.length ? "" : "Chọn ít nhất một tiết",
-    dates: !form.from || !form.to ? "Chọn từ ngày và đến ngày" : form.from < today ? "Ngày bắt đầu phải từ hôm nay" : form.to < form.from ? "Đến ngày phải sau hoặc bằng Từ ngày" : "",
+    dates: dateProblem(form, dates),
   };
 }

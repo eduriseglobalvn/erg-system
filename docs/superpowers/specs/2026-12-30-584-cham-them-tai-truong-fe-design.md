@@ -43,13 +43,13 @@ Từ ngày [01/01/2027]   Đến ngày [31/03/2027]
 | Trống | «Chưa gán ai» / «Người được gán sẽ chấm thêm vào/ra tại trường. Ngày công không đổi.» |
 | Trường chưa có địa điểm | «Trường này chưa có địa điểm chấm công.» + nút «Thêm địa điểm» (mở tab «Địa điểm & làm từ xa»); khoá «Gán người» |
 | Đổi tiết của lượt đã bắt đầu | «Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.»; khoá «Từ ngày» |
-| Người không có tiết | «Người này chưa có tiết dạy đã công bố ở trường này.» |
+| Người không có tiết | «Người này chưa có tiết dạy đã công bố ở trường này từ ngày đã chọn.» |
 | Người không có quyền chấm công | hiện nguyên câu BE trả về |
-| Thiếu dữ liệu | «Chọn một người» · «Chọn ít nhất một tiết» · «Ngày bắt đầu phải từ hôm nay» · «Đến ngày phải sau hoặc bằng Từ ngày» |
+| Thiếu dữ liệu | «Chọn một người» · «Chọn ít nhất một tiết» · «Ngày bắt đầu phải từ hôm nay» · «Đến ngày phải từ hôm nay» · «Đổi tiết áp dụng từ ngày mai, nên Đến ngày phải từ ngày mai» · «Đến ngày phải sau hoặc bằng Từ ngày» |
 | Tiết không còn trong lịch | «Tiết này không còn trong lịch» |
 | Trạng thái lượt gán | «Đang áp dụng» · «Sắp áp dụng» · «Đã hết hạn» · «Đã dừng» |
 | Lưu / dừng xong | toast «Đã lưu lượt gán» · «Đã dừng lượt gán» |
-| Xác nhận dừng | «Dừng lượt gán của {tên}?» / «Từ lúc này người này không còn lượt chấm tại trường. Lịch sử đã chấm vẫn giữ nguyên.» — nút «Dừng» |
+| Xác nhận dừng | «Dừng lượt gán của {tên}?» / «Từ lúc này người này không còn lượt chấm tại trường. Lịch sử đã chấm vẫn giữ nguyên.» — nút «Dừng». Lượt «Sắp áp dụng»: «Lượt gán này sẽ không được áp dụng.» |
 | Đổi «Từ ngày» làm rơi tiết đã chọn | «Không có trong lịch từ ngày đã chọn nên sẽ không được lưu: {các tiết}» |
 | Không tải được địa điểm của trường | «Không tải được địa điểm của trường.» + «Tải lại» |
 | BE chưa có API | ẩn tab |
@@ -100,7 +100,8 @@ Hôm nay …  Công của tôi …  [Tạo đơn]
 | Đang gửi | — | `loading` |
 | Gửi xong | toast «Đã chấm vào tại trường» / «… trễ 5 phút» / «Đã chấm ra tại trường» | — |
 | Không rõ đã gửi được chưa | «Không kết nối được máy chủ. Bấm lại để thử lại, lượt chấm sẽ không bị trùng.» (giữ nguyên `Idempotency-Key`) | bấm lại |
-| Máy chủ từ chối | hiện câu của máy chủ, tải lại `today` | theo trạng thái mới |
+| Máy chủ từ chối | toast câu của máy chủ (khối có thể biến mất), tải lại `today` | theo trạng thái mới |
+| Máy chủ không đọc được lịch dạy (503 `SCHEDULE_UNAVAILABLE`) | hiện câu của máy chủ trong khối, giữ `Idempotency-Key` | bấm lại |
 
 ## 3. Popup nhắc
 
@@ -147,7 +148,7 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 |---|---|
 | Kết quả | «Không phải chấm» (cả hai lượt không bắt buộc) · «Đã vào» / «Đã ra» (lượt kia không bắt buộc) · «Đã vào, chờ giờ ra» · «Đã vào, chưa ra» · «Đủ» · «Trễ {n} phút» · «Thiếu vào» · «Thiếu ra» · «Thiếu vào và ra» · «Chưa tới giờ» · «Đang chờ» · «Nghỉ có phép». Vừa trễ vừa thiếu ra: hai chip |
 | Lọc «Thiếu» / «Trễ» | một người có thể nằm cả hai; chỉ tính «Thiếu» khi đã hết hạn lượt đó |
-| Đang tải / lỗi | khung xương · «Không tải được dữ liệu chấm tại trường.» + «Tải lại» (lỗi thẻ này không làm hỏng cả trang) |
+| Đang tải / lỗi | đang tải: không hiện gì · «Không tải được dữ liệu chấm tại trường.» + «Tải lại» (lỗi thẻ này không làm hỏng cả trang) |
 | Lọc không ra ai | «Không có nhân sự phù hợp.» |
 
 ## 5. Dùng lại

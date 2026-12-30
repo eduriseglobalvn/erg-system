@@ -34,7 +34,12 @@ export function useSchoolPunch() {
     onError: (failure, { body, date, slot }) => {
       const unknown = outcomeUnknown(failure);
       if (!unknown) client.removeQueries({ queryKey: slot });
-      setError({ date, direction: body.direction, message: unknown || !(failure instanceof Error) ? RETRY_MESSAGE : failure.message });
+      const said = failure instanceof Error ? failure.message : "";
+      // A refusal may take the block away (the assignment was stopped), so it is said outside the block.
+      if (!unknown) return void toast.error(said || RETRY_MESSAGE);
+      // The server answered that it cannot read the timetable: its sentence, not «no connection». The key stays.
+      const known = (failure as { code?: string }).code === "SCHEDULE_UNAVAILABLE" && said;
+      setError({ date, direction: body.direction, message: known || RETRY_MESSAGE });
     },
     // Success or refusal, what may be pressed next is the server's to say.
     onSettled: () => {
