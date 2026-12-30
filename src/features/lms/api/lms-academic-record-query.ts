@@ -101,7 +101,9 @@ export function gradebookQueryOptions(scope: AcademicRecordScope) {
       tenantId: normalized.tenantId,
     }, signal),
     queryKey: lmsAcademicRecordQueryKeys.gradebook(normalized),
-    staleTime: QUERY_POLICIES.transactional.staleTime,
+    // Always stale: the copy on disk can miss the last save (it is written up to 1 s later), so opening the sheet asks the
+    // server again. `refetchOnMount: "always"` is not enough, the subject is only known after the mount.
+    staleTime: 0,
   };
 }
 
@@ -228,6 +230,7 @@ export function useUpsertGradebookStudentNoteMutation(scope: AcademicRecordScope
   return useMutation({
     mutationFn: (input: UpsertGradebookStudentNoteInput) => upsertGradebookStudentNote(input),
     mutationKey: ["lms", "mutation", "gradebook-note-upsert"] as const,
+    meta: { silent: true }, // the score sheet says itself what was not saved
     onSuccess: (note) => {
       queryClient.setQueryData<GradebookWorkspace>(queryKey, (current) => current ? {
         ...current,

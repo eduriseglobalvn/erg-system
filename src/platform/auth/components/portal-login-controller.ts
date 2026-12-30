@@ -33,6 +33,9 @@ export async function safely(auth: AuthSession, run: () => unknown | Promise<unk
   }
 }
 
+/** Keeps the login form locked while the next page loads; the limit frees it if that page never opens. */
+const leavingPage = () => new Promise<void>((resolve) => window.setTimeout(resolve, 5_000));
+
 export function handleLoginSubmit(
   event: FormEvent<HTMLFormElement>,
   auth: AuthSession,
@@ -42,9 +45,10 @@ export function handleLoginSubmit(
   options?: LoginRedirectOptions,
 ) {
   event.preventDefault();
-  void safely(auth, async () => {
+  return safely(auth, async () => {
     const account = await auth.actions.login(portal);
     redirectAfterAuth(account ?? getCurrentAccount(portal), portal, redirect, navigateTo, options);
+    await leavingPage();
   });
 }
 
@@ -57,23 +61,23 @@ export function handleRegisterSubmit(
   options?: LoginRedirectOptions,
 ) {
   event.preventDefault();
-  void safely(auth, async () => {
+  return safely(auth, async () => {
     const account = await auth.actions.register(portal);
     redirectAfterAuth(account ?? getCurrentAccount(portal), portal, redirect, navigateTo, options);
+    await leavingPage();
   });
 }
 
-export function handleStudentLoginSubmit(event: FormEvent<HTMLFormElement>, auth: AuthSession, redirect: string, navigateTo: (path: string) => void, setNotice: (notice: AuthSession["notice"]) => void) {
+export async function handleStudentLoginSubmit(event: FormEvent<HTMLFormElement>, auth: AuthSession, redirect: string, navigateTo: (path: string) => void, setNotice: (notice: AuthSession["notice"]) => void) {
   event.preventDefault();
-  void (async () => {
-    try {
-      const session = await loginStudent({ email: auth.loginForm.email, password: auth.loginForm.password, rememberMe: auth.rememberMe });
-      setNotice({ tone: "success", message: `Chào ${session.name}, đang chuyển vào trang học sinh.` });
-      navigateTo(redirect);
-    } catch (error) {
-      setNotice({ tone: "error", message: getFriendlyAuthErrorMessage(error, "Không thể đăng nhập tài khoản học sinh này.") });
-    }
-  })();
+  try {
+    const session = await loginStudent({ email: auth.loginForm.email, password: auth.loginForm.password, rememberMe: auth.rememberMe });
+    setNotice({ tone: "success", message: `Chào ${session.name}, đang chuyển vào trang học sinh.` });
+    navigateTo(redirect);
+    await leavingPage();
+  } catch (error) {
+    setNotice({ tone: "error", message: getFriendlyAuthErrorMessage(error, "Không thể đăng nhập tài khoản học sinh này.") });
+  }
 }
 
 export type LoginRedirectOptions = {

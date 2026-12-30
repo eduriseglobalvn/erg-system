@@ -10,6 +10,19 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "«Điểm danh»: không còn nút lưu. Cả lớp mặc định «Có mặt», thầy cô chỉ bấm vào em vắng hoặc muộn là hệ thống tự lưu. Dạy nhiều tiết liền thì các tiết sau tự đổi theo tiết đầu. Tiết thực tế và nhận xét nay chỉ ghi ở «Sổ đầu bài». Tên học sinh hiện đủ trên mọi cỡ màn hình.",
+    },
+    {
+      text: "PET mùa Tết: Trứng Tết giá 600 xu, bán từ 18/01 đến 14/02/2027, là trứng duy nhất nở ra 5 PET mới: Cóc Tài Lộc, Cá Chép Đỏ, Én Xuân, Công Ngũ Sắc, Niên Thú. Tỷ lệ từng hạng như trứng ngẫu nhiên. Các trứng khác không ra 5 loài này.",
+      note: "Nói với học sinh: «Hết 14/02 là ngừng bán, nhưng trứng đã mua vẫn ấp tiếp và PET giữ mãi.»",
+    },
+    {
+      text: "Bảng điểm, «Sổ điểm nhập tay»: đổi xếp loại học sinh nay lưu được cả xếp loại và nhận xét. Máy tự lấy môn theo lịch dạy của thầy cô ở lớp đó; chỉ khi lớp nhiều môn mà thầy cô chưa có lịch thì mới cần chọn. Bấm biểu tượng ghi chú cạnh xếp loại để xem hoặc sửa nhận xét. Ở «Theo dõi học sinh», xếp loại tính theo điểm trung bình và chỉ để xem.",
+    },
+    {
+      text: "Đơn nghỉ phép, công tác và làm việc tại nhà nay duyệt giống giải trình: gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong, không còn chờ hai bước.",
+    },
+    {
       text: "Biểu đồ dễ đọc hơn. «Báo cáo lớp» ghi đủ tên và hạn của từng bài, bài mới nhất ở trên. Tiến độ bài tập giữ điểm lẻ: 9,5/10 không còn hiện thành 10/10. «Bài nộp các lớp tôi dạy» và «Điểm trung bình theo ngày» bắt đầu từ ngày đầu tiên có bài nộp. Trong Thi đua, «Bậc xếp hạng» và «Chi tiết XP» không còn báo lỗi khi lớp có em chưa xếp bậc.",
     },
     {

@@ -36,7 +36,7 @@ fragment PetEggFields on PetEgg {
   warmth
   need
   incubating
-  climbs
+  climbs tet
 }
 
 query ElearningMyPet($tenantId: String) {

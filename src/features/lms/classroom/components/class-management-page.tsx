@@ -1,7 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useQueries } from "@tanstack/react-query";
 import { foldSearchText } from "@/domain/formatters/search-text";
-import { QUERY_POLICIES } from "@/lib/query-policy";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
 import { StudentLoginUnlock } from "@/features/lms/student-credentials/student-login-unlock";
@@ -12,7 +10,6 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import NativeSelect from "@mui/material/NativeSelect";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
@@ -26,8 +23,9 @@ import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback"
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { lmsAssignmentReadQueryKeys, lmsReadPersistMeta, useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
-import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
+import { useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
+import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
+import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
 import { gradeBandFor, type GradeBand } from "@/domain/school/grade-band";
 import { sortByStudentName } from "@/domain/school/student-name-order";
@@ -62,15 +60,6 @@ const scopeModeOptions: Array<{ label: string; value: ScopeMode }> = [
   { label: "Theo nhóm", value: "group" },
 ];
 
-// Module-level and structurally shared by TanStack, so `rosterQueries` only changes when a roster really changes.
-function combineRosterQueries(results: Array<{ data?: unknown; isError: boolean; isLoading: boolean }>) {
-  return {
-    data: results.map((query) => query.data) as Array<Parameters<typeof mapClassWorkspaceToStudents>[0] | undefined>,
-    isError: results.some((query) => query.isError),
-    isLoading: results.some((query) => query.isLoading),
-  };
-}
-
 export function resolveClassManagementStudents(
   workspaceStudents: ClassroomStudent[] | undefined,
   fallbackStudents: ClassroomStudent[],
@@ -87,7 +76,6 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   const [classificationFilter, setClassificationFilter] = useState<Classification | "all">("all");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
-  const [manualClassifications, setManualClassifications] = useState<Record<string, Classification>>({});
   const debouncedSearchValue = useDebouncedValue(searchValue);
   const apiBacked = hasApiBase();
   // Render one layout only: both used to mount (one hidden by CSS), doubling the cost of a whole grade roster.
@@ -113,7 +101,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
   // Fall back to the header's class (or its grade), never the school's first class: that one may not be the teacher's.
   const defaultScopeId = scopeMode === "class" ? selectedClass?.id : scopeMode === "grade" ? selectedClass?.gradeLabel : undefined;
   const resolvedScopeId = [scopeId, defaultScopeId].find((id) => id && scopeOptions.some((option) => option.value === id)) ?? scopeOptions[0]?.value ?? "";
-  // One roster source (same loadLmsClassWorkspace as the assign page): load every class in the current scope.
+  // Every class in the current scope, with scores and newest attempts.
   const rosterClasses = useMemo(() => {
     if (scopeMode === "grade") return schoolClasses.filter((classroom) => classroom.gradeLabel === resolvedScopeId);
     if (scopeMode === "class") return schoolClasses.filter((classroom) => classroom.id === resolvedScopeId);
@@ -122,38 +110,20 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     const groupClass = schoolClasses.find((classroom) => classroom.id === groupClassId) ?? selectedClass;
     return groupClass ? [groupClass] : [];
   }, [resolvedScopeId, schoolClasses, scopeGroups, scopeMode, selectedClass]);
-  const rosterQueries = useQueries({
-    combine: combineRosterQueries,
-    queries: rosterClasses.map((classroom) => ({
-      enabled: apiBacked && Boolean(classroom.id),
-      gcTime: QUERY_POLICIES.offlineCore.gcTime,
-      meta: lmsReadPersistMeta(),
-      queryFn: ({ signal }) =>
-        loadLmsClassWorkspace({
-          assignmentPage: 0,
-          assignmentSize: 20,
-          assignmentStatus: "active",
-          classId: classroom.id,
-          page: 0,
-          schoolId: classroom.schoolId,
-          size: 200,
-          studentStatus: "active",
-        }, signal),
-      queryKey: lmsAssignmentReadQueryKeys.classWorkspace({ classId: classroom.id, schoolId: classroom.schoolId, usage: "class-management" }),
-      refetchOnWindowFocus: false,
-      staleTime: QUERY_POLICIES.transactional.staleTime,
-    })),
-  });
+  const rosterQueries = useLmsClassRosters(
+    useMemo(() => rosterClasses.map((classroom) => classroom.id).filter(Boolean), [rosterClasses]),
+    { enabled: apiBacked },
+  );
   const rosterLoading = apiBacked && rosterQueries.isLoading;
   const rosterError = apiBacked && rosterQueries.isError;
   const students = useMemo(() => {
-    const workspaceStudents = rosterClasses.flatMap((classroom, index) => {
-      const workspace = rosterQueries.data[index];
+    const workspaceStudents = rosterClasses.flatMap((classroom) => {
+      const workspace = rosterQueries.data?.get(classroom.id);
       // Stamp the requested class id so scope filters match what the assign page shows.
       return workspace ? mapClassWorkspaceToStudents(workspace, classroom).map((student) => ({ ...student, classId: classroom.id })) : [];
     });
     return sortByStudentName(resolveClassManagementStudents(workspaceStudents, fallbackStudents, apiBacked), (student) => student.name);
-  }, [apiBacked, fallbackStudents, rosterClasses, rosterQueries]);
+  }, [apiBacked, fallbackStudents, rosterClasses, rosterQueries.data]);
   const scopeStudents = useMemo(() => {
     if (scopeMode === "grade") {
       const classIds = new Set(schoolClasses.filter((classroom) => classroom.gradeLabel === resolvedScopeId).map((classroom) => classroom.id));
@@ -171,7 +141,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     const keyword = foldSearchText(debouncedSearchValue);
 
     return scopeStudents.filter((student) => {
-      const classification = getStudentClassification(student, manualClassifications);
+      const classification = getStudentClassification(student);
       const matchesKeyword =
         !keyword ||
         foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`).includes(keyword);
@@ -184,7 +154,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
       return matchesKeyword && matchesClassification && matchesProgress;
     });
-  }, [classificationFilter, debouncedSearchValue, manualClassifications, progressFilter, scopeStudents]);
+  }, [classificationFilter, debouncedSearchValue, progressFilter, scopeStudents]);
 
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
   const detailStudent = students.find((student) => student.id === detailStudentId) ?? null;
@@ -194,26 +164,22 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     setDetailStudentId(student.id);
   }
 
-  // Same control in the table (≥1200px) and in the list rows below it.
-  const classificationSelect = (student: (typeof visibleStudents)[number]) => {
-    const classification = getStudentClassification(student, manualClassifications);
+  // Read-only: this band follows the average score. A teacher's own classification is kept per subject, in Bảng điểm › Sổ điểm nhập tay;
+  // a select here looked saved but was lost on reload (#671).
+  const classificationTag = (student: (typeof visibleStudents)[number]) => {
+    const classification = getStudentClassification(student);
     return (
-      <NativeSelect
-        disableUnderline
-        value={classification}
-        onChange={(event) => setManualClassifications((current) => ({ ...current, [student.id]: event.target.value as Classification }))}
-        inputProps={{ "aria-label": `Xếp loại ${student.name}`, "data-classification-select": "true", "data-classification": classification } as object}
+      <Box
+        component="span"
+        aria-label={`Xếp loại ${student.name}: ${classification}`}
+        role="img"
         sx={[
           classificationSx(classification),
-          { border: 1, borderRadius: 999, fontWeight: "fontWeightBold", height: 32, typography: "caption", width: "100%", "& select": { pr: "20px !important", textAlign: "center", textAlignLast: "center" } },
+          { alignItems: "center", border: 1, borderRadius: 999, display: "flex", fontWeight: "fontWeightBold", height: 32, justifyContent: "center", typography: "caption", width: "100%" },
         ]}
       >
-        {classificationOptions.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </NativeSelect>
+        {classification}
+      </Box>
     );
   };
 
@@ -315,7 +281,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                   {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
                 </Typography>
               </ButtonBase>
-              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationSelect(student)}</Box>
+              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationTag(student)}</Box>
             </ListItem>
           ))}
           {visibleStudents.length === 0 ? (
@@ -366,7 +332,7 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
                     <TableCell sx={[stickyBodySx(304, 96), { color: "text.secondary", fontWeight: "fontWeightMedium" }]}>
                       {student.className}
                     </TableCell>
-                    <TableCell sx={stickyBodySx(400, 112)}>{classificationSelect(student)}</TableCell>
+                    <TableCell sx={stickyBodySx(400, 112)}>{classificationTag(student)}</TableCell>
                     <TableCell sx={{ textAlign: "left !important", width: 340 }}>
                       <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{student.currentAssignment}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.5 }}>{student.currentStage}</Typography>
@@ -478,8 +444,7 @@ function toneSx(tone: Tone) {
   return { bgcolor: SOFT_FILL[tone], borderColor: `${tone}.main`, color: `${tone}.main` } as const;
 }
 
-function getStudentClassification(student: ClassroomStudent, manual: Record<string, Classification>): Classification {
-  if (manual[student.id]) return manual[student.id];
+function getStudentClassification(student: ClassroomStudent): Classification {
   return gradeBandFor(student.averageScore, student.status === "support");
 }
 

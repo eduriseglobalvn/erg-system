@@ -15,7 +15,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { formatDateVi, formatTimeVi, isIsoDate, todayInput } from "@/domain/formatters/format-date";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { useAdminToday, usePunchReview, useRemind, useTimekeepingSchools } from "../api/timekeeping-admin-query";
+import { useAdminToday, usePunchReview, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { useApprovalDecision, useApprovals } from "../api/timekeeping-approval-query";
 import type { ActionItem } from "../api/timekeeping-types";
 import { ALL_SCHOOLS_LABEL } from "./school-filter";
@@ -23,10 +23,13 @@ import { PunchCard } from "../components/punch/punch-card";
 import { dayMonth } from "../components/my-timesheet/timesheet-summary";
 import { requestErrorText } from "../components/requests/request-model";
 import { ApprovalCard, MissingCard, OutOfZoneCard, Punches } from "./admin-mobile-cards";
+import { mayRemind, reminderSummary } from "./punch-reminders";
 import { PunchReviewDialog } from "./punch-review-dialog";
+import { RemindedTodayCard } from "./reminded-today-card";
 import { RejectReasonDialog } from "./reject-reason-dialog";
 import { TodayPeopleCard } from "./today-people-card";
 import { useAdminSearch } from "./use-admin-search";
+import { usePunchRemind, useReminderNow } from "./use-punch-remind";
 
 const APPROVALS = "/employees/teacher-absence";
 type Tab = "pending" | "missing" | "outside";
@@ -69,13 +72,14 @@ export function AdminTimekeepingMobile() {
   const approvals = useApprovals({ box: "MINE", siteId: schoolId || undefined });
   const decision = useApprovalDecision();
   const punchReview = usePunchReview();
-  const remind = useRemind();
+  const { remind, isPending: isReminding } = usePunchRemind();
+  const now = useReminderNow();
   const [tab, setTab] = useState<Tab>("pending");
   const [rejecting, setRejecting] = useState<Rejecting | null>(null);
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const [schoolMenu, setSchoolMenu] = useState<HTMLElement | null>(null);
   const go = (href: string) => void navigate({ href: adminPath(href) });
-  const busy = decision.isPending || punchReview.isPending || remind.isPending;
+  const busy = decision.isPending || punchReview.isPending;
 
   // The hooks keep the previous day's or school's answer while the next one loads: never show (or act on) it here.
   const data = today.isPlaceholderData ? undefined : today.data;
@@ -93,8 +97,6 @@ export function AdminTimekeepingMobile() {
     if (rejecting.kind === "request") decision.mutate({ id: rejecting.id, decision: "reject", comment: reason }, done);
     else punchReview.mutate({ id: rejecting.id, decision: "REJECT", comment: reason }, done);
   };
-  const remindUser = (item: ActionItem) =>
-    remind.mutate([item.userId as string], { onSuccess: (r) => toast.success(`Đã nhắc ${r.sent ?? 0} người`), onError });
 
   const schoolQuery = schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : "";
   const fullList = data?.people ? "ở danh sách bên trên" : "ở bảng chấm công";
@@ -112,7 +114,7 @@ export function AdminTimekeepingMobile() {
   } else if (tab === "missing") {
     // Reminding only means something today.
     body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={busy} item={item} key={item.targetId} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={() => remindUser(item)} />
+      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={mayRemind(data?.people, item.userId ?? "") ? () => remind(item.userId as string, item.userName) : undefined} />
     ));
   } else {
     body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
@@ -158,7 +160,7 @@ export function AdminTimekeepingMobile() {
             <Count label="Chưa chấm" tone="error" value={data.notPunched} />
             <Count label="Nghỉ" value={data.leave} />
           </PunchCard>
-          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
+          <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} isToday={isToday} schools={schools.data ?? []} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
             <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
             <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
@@ -169,8 +171,9 @@ export function AdminTimekeepingMobile() {
             <ErgButton onClick={() => go(`${APPROVALS}${schoolQuery}`)} sx={{ minHeight: 44 }} variant="text">Xem tất cả {approvals.data.total} đơn</ErgButton>
           ) : null}
           {tab === "missing" && isToday && missing.length < (data.notPunched ?? 0) ? (
-            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm {fullList}.</Typography>
+            <Typography color="text.secondary" variant="caption">Chỉ hiện người có tiết trong 30 phút tới. {data.people?.some((p) => p.canRemind) ? "Người còn lại nhắc được ở danh sách bên trên." : `Xem đủ người chưa chấm ${fullList}.`}</Typography>
           ) : null}
+          {tab === "missing" && isToday ? <RemindedTodayCard key={`reminded:${schoolId}`} reminders={data.reminders} /> : null}
           <Punches key={`punches:${schoolId}:${date}`} punches={data.recentPunches ?? []} schools={schoolId ? undefined : schools.data ?? []} />
         </>
       )}

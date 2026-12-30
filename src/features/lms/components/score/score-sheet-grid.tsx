@@ -1,9 +1,11 @@
 import { useRef, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import CommentOutlined from "@mui/icons-material/CommentOutlined";
 import FilterList from "@mui/icons-material/FilterList";
 import Box from "@mui/material/Box";
 import InputBase from "@mui/material/InputBase";
+import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
-import { ErgSelect } from "@/components/erg-mui";
+import { ErgIconButton, ErgSelect } from "@/components/erg-mui";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 import { nextScoreCell } from "./score-paste";
@@ -75,7 +77,7 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
             <Box component="th" sx={{ ...thSx, width: 48 }}>STT</Box>
             <Box component="th" sx={{ ...thSx, width: 200 }}>Học sinh</Box>
             <Box component="th" sx={{ ...thSx, width: 80 }}>Điểm +/-</Box>
-            <Box component="th" sx={{ ...thSx, width: 100 }}>
+            <Box component="th" sx={{ ...thSx, width: 132 }}>
               Xếp loại <FilterList fontSize="inherit" sx={{ verticalAlign: "middle" }} />
             </Box>
             {controller.scoreColumns.map((column) => (
@@ -97,6 +99,7 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
             const student = controller.filteredStudents[rowIndex];
             if (!student) return null;
             const classification = controller.getClassification(student);
+            const classificationComment = controller.getClassificationComment(student);
             const isDisabled = controller.getStudentState(student) === "disabled";
             const studentName = student.name;
 
@@ -125,21 +128,33 @@ export function ScoreSheetGrid({ controller }: { controller: ScoreSheetControlle
                     value={controller.bonusScores[student.id] ?? ""}
                   />
                 </Box>
-                <Box component="td" sx={{ ...tdSx, width: 100 }}>
-                  <ErgSelect
-                    size="small"
-                    fullWidth={false}
-                    value={classification}
-                    onChange={(event) => controller.requestClassificationChange(student, event.target.value as Classification)}
-                    options={classificationOptions.map((option) => ({ value: option, label: option }))}
-                    slotProps={{ select: { SelectDisplayProps: { "aria-label": `Xếp loại ${studentName}` } } }}
-                    sx={{
-                      minWidth: 72,
-                      "& .MuiOutlinedInput-root": { bgcolor: getClassificationBg(classification) },
-                      "& .MuiOutlinedInput-root fieldset": { borderColor: getClassificationBorder(classification) },
-                      "& .MuiSelect-select": { color: getClassificationColor(classification), py: 0.5, typography: "caption", fontWeight: "fontWeightMedium" },
-                    }}
-                  />
+                <Box component="td" sx={{ ...tdSx, width: 132 }}>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                    <ErgSelect
+                      size="small"
+                      fullWidth={false}
+                      value={classification}
+                      onChange={(event) => controller.requestClassificationChange(student, event.target.value as Classification)}
+                      options={classificationOptions.map((option) => ({ value: option, label: option }))}
+                      slotProps={{ select: { SelectDisplayProps: { "aria-label": `Xếp loại ${studentName}` } } }}
+                      sx={{
+                        minWidth: 72,
+                        "& .MuiOutlinedInput-root": { bgcolor: getClassificationBg(classification) },
+                        "& .MuiOutlinedInput-root fieldset": { borderColor: getClassificationBorder(classification) },
+                        "& .MuiSelect-select": { color: getClassificationColor(classification), py: 0.5, typography: "caption", fontWeight: "fontWeightMedium" },
+                      }}
+                    />
+                    {classificationComment ? (
+                      <ErgIconButton
+                        label={`Sửa nhận xét xếp loại của ${studentName}`}
+                        onClick={() => controller.editClassificationComment(student)}
+                        size="small"
+                        tooltip={classificationComment}
+                      >
+                        <CommentOutlined fontSize="small" />
+                      </ErgIconButton>
+                    ) : null}
+                  </Stack>
                 </Box>
                 {controller.scoreColumns.map((column, columnIndex) => {
                   const attempts = controller.attemptsFor(student, column, rowIndex, columnIndex);

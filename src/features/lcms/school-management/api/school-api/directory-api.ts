@@ -1,7 +1,7 @@
 import { graphQlRequest } from "@/lib/graphql-client";
 import { isObject, validateResponse } from "@/lib/validate-response";
-import { mapDirectorySchool, mapOperations, mapSchoolStudent } from "@/features/lcms/school-management/api/school-api/mappers";
-import type { DirectoryWorkspace, OperationsWorkspace, SchoolStudentFilters, SchoolStudentPageResponse, SchoolStudentRow } from "@/features/lcms/school-management/api/school-api/types";
+import { gradeCode, mapDirectorySchool, mapOperations, mapSchoolStudent } from "@/features/lcms/school-management/api/school-api/mappers";
+import type { DirectoryWorkspace, OperationsWorkspace, SchoolOverview, SchoolStudentFilters, SchoolStudentPageResponse, SchoolStudentRow } from "@/features/lcms/school-management/api/school-api/types";
 import type { CredentialRow } from "@/features/lcms/school-management/utils/student-account-credentials";
 
 const STUDENT_ACCOUNTS_PAGE_SIZE = 200; // the server's maximum page size
@@ -61,6 +61,35 @@ export async function getSchoolDirectory(search = "", signal?: AbortSignal) {
     ...directory,
     items: directory.items.map(mapDirectorySchool),
   };
+}
+
+const OVERVIEWS_QUERY = `
+  query LcmsSchoolOverviews {
+    lcms {
+      schoolOverviews { id studentCount assignedStudentCount grades classes { id name grade homeroomTeacher } }
+    }
+  }
+`;
+
+type OverviewRow = Omit<SchoolOverview, "classes"> & { classes: Array<{ id: string; name: string; grade?: string | null; homeroomTeacher?: string | null }> };
+
+/** Classes and student counts of every school in the user's scope. */
+export async function getSchoolOverviews(signal?: AbortSignal): Promise<SchoolOverview[]> {
+  const data = await graphQlRequest<{ lcms: { schoolOverviews: OverviewRow[] } }>({
+    operationName: "LcmsSchoolOverviews",
+    portal: "lcms",
+    query: OVERVIEWS_QUERY,
+    signal,
+  });
+  return validateResponse(data, isSchoolOverviewsResponse, "lcms.school-overviews").lcms.schoolOverviews.map((school) => ({
+    ...school,
+    grades: school.grades.map(gradeCode),
+    classes: school.classes.map((item) => ({ ...item, grade: item.grade ?? "", homeroomTeacher: item.homeroomTeacher ?? "" })),
+  }));
+}
+
+function isSchoolOverviewsResponse(value: unknown): value is { lcms: { schoolOverviews: OverviewRow[] } } {
+  return isObject(value) && isObject(value.lcms) && Array.isArray(value.lcms.schoolOverviews);
 }
 
 export async function getSchoolOperations(schoolId: string, signal?: AbortSignal) {

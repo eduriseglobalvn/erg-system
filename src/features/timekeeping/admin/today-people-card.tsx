@@ -12,7 +12,9 @@ import { ergChipTabsSx, ErgTabCount } from "@/components/erg-mui/erg-tabs";
 import { matchesStudentName } from "@/domain/school/student-name-order";
 import type { TodayDashboard, TodayPerson } from "../api/timekeeping-types";
 import type { SchoolOption } from "./school-filter";
-import { PeopleCards, PeopleTable } from "./today-people-list";
+import { reminderSummary } from "./punch-reminders";
+import { PeopleCards, PeopleTable, type Reminding } from "./today-people-list";
+import { usePunchRemind, useReminderNow } from "./use-punch-remind";
 
 const FILTERS = [
   { key: "all", label: "Tất cả", matches: () => true },
@@ -32,7 +34,11 @@ const filterTabsSx = {
   "& .MuiTab-root": { ...ergChipTabsSx["& .MuiTab-root"], height: 44, minHeight: 44, px: { xs: 1, md: 1.75 }, flexBasis: { xs: "calc(50% - 4px)", md: "auto" } },
 } as const;
 
-export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schools: readonly SchoolOption[] }) {
+type Props = { data: TodayDashboard; schools: readonly SchoolOption[]; /** Reminding only means something today. */ isToday: boolean };
+
+export function TodayPeopleCard({ data, schools, isToday }: Props) {
+  const { remind, isPending } = usePunchRemind();
+  const now = useReminderNow();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [extra, setExtra] = useState(0);
@@ -46,6 +52,12 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
   const shown = visible.slice(0, limit);
   const place = (p: TodayPerson) => data.bySite?.find((s) => s.schoolId === p.schoolId)?.name
     || schools.find((s) => s.id === p.schoolId)?.name || "—";
+  const reminding: Reminding = {
+    summary: (p) => (isToday && p.status === "NOT_PUNCHED" ? reminderSummary(data.reminders, p.userId ?? "", now) : null),
+    can: (p) => isToday && p.status === "NOT_PUNCHED" && Boolean(p.canRemind && p.userId),
+    pending: (p) => isPending(p.userId),
+    send: (p) => remind(p.userId as string, p.name),
+  };
   return <ErgDataTableShell toolbar={<>
     <ErgTableToolbar title="Danh sách chấm công" />
     <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, p: 2, minWidth: 0 }}>
@@ -78,7 +90,7 @@ export function TodayPeopleCard({ data, schools }: { data: TodayDashboard; schoo
   </>}>
     {visible.length === 0
       ? <Typography sx={{ p: 2 }}>Không có nhân sự phù hợp.</Typography>
-      : phone ? <PeopleCards people={shown} place={place} /> : <PeopleTable people={shown} place={place} />}
+      : phone ? <PeopleCards people={shown} place={place} reminding={reminding} /> : <PeopleTable people={shown} place={place} reminding={reminding} />}
     {visible.length > limit && (
       <ErgButton variant="text" onClick={() => setExtra(extra + step)} sx={{ minHeight: 44, m: 2 }}>
         Xem thêm {Math.min(step, visible.length - limit)} người

@@ -7,14 +7,14 @@ import { useAudienceDirectory } from "./use-audience-directory";
 
 const api = vi.hoisted(() => ({
   directory: vi.fn(),
-  operations: vi.fn(),
+  overviews: vi.fn(),
   homework: vi.fn(),
   groups: vi.fn(),
 }));
 vi.mock("@/features/lcms/school-management/api/school-management-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/lcms/school-management/api/school-management-api")>()),
   getSchoolDirectory: api.directory,
-  getSchoolOperations: api.operations,
+  getSchoolOverviews: api.overviews,
 }));
 vi.mock("@/features/lms/api/lms-teacher-homework-api", () => ({ loadLmsTeacherHomeworkWorkspace: api.homework }));
 vi.mock("@/features/lms/api/lms-assignment-command-api", async (importOriginal) => ({
@@ -39,12 +39,13 @@ beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
   auth.session = { tenantId: "erg" };
   api.directory.mockResolvedValue({ items: [...closedSchools, ...schools] });
-  api.operations.mockImplementation(async (id: string) => ({
+  api.overviews.mockResolvedValue([...closedSchools, ...schools].map(({ id }) => ({
     id,
-    name: `Trường ${id}`,
+    studentCount: 0,
+    assignedStudentCount: 0,
     grades: id === "s0" ? ["7", "10"] : ["6"],
-    classes: id === "s1" ? [{ id: "c1", name: "8A", grade: "8" }, { id: "c2", name: "6A", grade: "6" }] : [],
-  }));
+    classes: id === "s1" ? [{ id: "c1", name: "8A", grade: "8" }, { id: "c2", name: "6A", grade: "6" }] : id === "x1" ? [{ id: "old", name: "9A", grade: "9" }] : [],
+  })));
   api.homework.mockResolvedValue({ classOptions: [{ id: "k7b", name: "7B" }, { id: "k7a", name: "7A" }] });
   api.groups.mockResolvedValue({
     groups: [
@@ -66,10 +67,10 @@ test("admin grades are grade codes: union of school grades and class grades, de-
   expect(result.current.classes.map((c) => c.id)).toEqual(["c2", "c1"]);
 });
 
-test("admin reads operations for at most 20 schools", async () => {
+test("admin reads every school in one request", async () => {
   const { result } = renderHook(() => useAudienceDirectory("admin", "CLASS"), { wrapper });
   await waitFor(() => expect(result.current.loading).toBe(false));
-  expect(api.operations).toHaveBeenCalledTimes(20);
+  expect(api.overviews).toHaveBeenCalledTimes(1);
 });
 
 test("admin groups load on the lcms session", async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { buildReconnectSignature, offlineAttemptScope } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
@@ -16,11 +16,16 @@ import type { AnswerPayload, QuizPackage } from "@/domain/quiz/types";
 
 const DRAFT_SAVE_DEBOUNCE_MS = 5000;
 
+/** A checked practice answer on its way to the server through `saveAnswer`; `save` is true once stored. */
+export type CheckedAnswerSave = { answer: AnswerPayload; attemptId: string; questionId: string; save: Promise<boolean> };
+
 export type UsePlayerSyncEffectsArgs = {
   activePackage: QuizPackage | null;
   activeSession: LocalQuizAttemptSession | null;
   attemptCompleted: boolean;
   attemptScope: { accountId?: string; portal: QuizRuntimePortal; tenantId: string };
+  /** Filled by the practice check: the draft waits for these and does not send them a second time. */
+  checkedAnswersRef?: RefObject<CheckedAnswerSave[]>;
   /** Moving to another question saves the draft right away. */
   currentIndex: number;
   drafts: Record<string, AnswerPayload>;
@@ -77,6 +82,8 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
 
   const saveDraftNow = useCallback(() => {
     saveChainRef.current = saveChainRef.current.then(async () => {
+      const checked = latestArgsRef.current.checkedAnswersRef?.current.splice(0) ?? [];
+      const stored = await Promise.all(checked.map((item) => item.save));
       const latest = latestArgsRef.current;
       const session = latest.activeSession;
       const quizPackage = latest.activePackage;
@@ -85,8 +92,13 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
         savedDraftRef.current = { attemptId: session.attemptId, answers: {} };
       }
       const saved = savedDraftRef.current;
+      const confirmed = checked.filter((item, index) => stored[index] && item.attemptId === session.attemptId);
+      for (const item of confirmed) saved.answers[item.questionId] = item.answer;
       const changes = changedDraftAnswers(saved.answers, latest.drafts);
-      if (Object.keys(changes).length === 0) return;
+      if (Object.keys(changes).length === 0) {
+        if (confirmed.length) latest.setDraftSync({ status: "saved", savedAt: Date.now() });
+        return;
+      }
 
       latest.setDraftSync({ status: "saving" });
       try {

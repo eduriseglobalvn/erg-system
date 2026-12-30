@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
 
 import { allGroupSourcesFilterValue, assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import {
@@ -10,13 +9,9 @@ import {
   resolveAssignHomeworkGroups,
 } from "@/features/lms/components/assign-homework-student-utils";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
-import {
-  lmsAssignmentReadQueryKeys,
-  lmsReadPersistMeta,
-  useLmsStudentGroupsQuery,
-} from "@/features/lms/api/lms-assignment-command-query";
-import { loadLmsClassWorkspace, mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
-import { QUERY_POLICIES } from "@/lib/query-policy";
+import { useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
+import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
+import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 
 export function useGroupTargeting({
   apiBacked,
@@ -40,39 +35,14 @@ export function useGroupTargeting({
   const groupTargeting = apiBacked && targetType === "group";
   // No class filter: the server already limits groups to ones the teacher owns or whose class they can see.
   const studentGroupsQuery = useLmsStudentGroupsQuery(undefined, undefined, { enabled: groupTargeting });
-  // shortcut: loads every visible class roster to name cross-class members; add a students-by-ids read if this gets slow.
-  const rosterQueries = useQueries({
-    queries: classes.map((classroom) => ({
-      enabled: groupTargeting && Boolean(classroom.id),
-      gcTime: QUERY_POLICIES.offlineCore.gcTime,
-      meta: lmsReadPersistMeta(),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        loadLmsClassWorkspace({
-          assignmentPage: 0,
-          assignmentSize: 20,
-          assignmentStatus: "active",
-          classId: classroom.id,
-          page: 0,
-          schoolId: classroom.schoolId,
-          size: 200,
-          studentStatus: "active",
-        }, signal),
-      // Same key and request as the groups page roster, so both screens share the cache.
-      queryKey: lmsAssignmentReadQueryKeys.classWorkspace({
-        classId: classroom.id,
-        schoolId: classroom.schoolId,
-        usage: "student-groups-roster",
-      }),
-      refetchOnWindowFocus: false,
-      staleTime: QUERY_POLICIES.transactional.staleTime,
-    })),
-  });
+  // Every visible class in one request, to name cross-class members; the groups page reads the same cache entry.
+  const rosters = useLmsClassRosters(useMemo(() => classes.map((classroom) => classroom.id).filter(Boolean), [classes]), { enabled: groupTargeting }).data;
   const rosterStudents = useMemo(
-    () => classes.flatMap((classroom, index) => {
-      const workspace = rosterQueries[index]?.data;
-      return workspace ? mapClassWorkspaceToStudents(workspace, classroom) : [];
+    () => classes.flatMap((classroom) => {
+      const roster = rosters?.get(classroom.id);
+      return roster ? mapClassWorkspaceToStudents(roster, classroom) : [];
     }),
-    [classes, rosterQueries],
+    [classes, rosters],
   );
   const groupStudentPool = apiBacked ? rosterStudents : fallbackStudents;
   const apiAssignmentGroups = useMemo(

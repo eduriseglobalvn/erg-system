@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 import { loadLmsStudentGroups } from "@/features/lms/api/lms-assignment-command-api";
+import { loadLmsClassRosters } from "@/features/lms/api/lms-class-rosters-api";
 import { useGroupTargeting } from "@/features/lms/components/assign-homework-controller/use-group-targeting";
 import { buildAssignmentRecipientInput } from "@/features/lms/components/assign-homework-recipient";
 
@@ -20,22 +21,18 @@ vi.mock("@/features/lms/api/lms-assignment-command-api", async (importOriginal) 
   }),
 }));
 
-vi.mock("@/features/lms/api/lms-classroom-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/lms/api/lms-classroom-api")>();
+vi.mock("@/features/lms/api/lms-class-rosters-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/lms/api/lms-class-rosters-api")>();
   const rosters: Record<string, { name: string; students: string[][] }> = {
     "class-x": { name: "Lớp X", students: [["st-1", "Học Sinh Một"], ["st-2", "Học Sinh Hai"]] },
     "class-y": { name: "Lớp Y", students: [["st-3", "Học Sinh Ba"]] },
   };
   return {
     ...actual,
-    loadLmsClassWorkspace: vi.fn(async ({ classId }: { classId: string }) => ({
+    loadLmsClassRosters: vi.fn(async (classIds: string[]) => classIds.map((classId) => ({
       classInfo: { id: classId, name: rosters[classId].name, grade: "9", schoolId: "school-a" },
-      students: {
-        items: rosters[classId].students.map(([id, fullName]) => ({ id, fullName, status: "ACTIVE" })),
-        page: 0, size: 200, totalItems: rosters[classId].students.length, totalPages: 1,
-      },
-      assignments: { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 },
-    })),
+      students: { items: rosters[classId].students.map(([id, fullName]) => ({ id, fullName, status: "ACTIVE" })) },
+    }))),
   };
 });
 
@@ -58,6 +55,8 @@ describe("useGroupTargeting cross-class groups", () => {
 
     await waitFor(() => expect(result.current.activeAssignmentGroups.find((group) => group.id === "g-hsg")?.crossClass).toBe(true));
     expect(vi.mocked(loadLmsStudentGroups).mock.calls[0][0]).toMatchObject({ classId: undefined });
+    // One request for every class, never one per class (#642).
+    expect(vi.mocked(loadLmsClassRosters).mock.calls.map(([classIds, includeProgress]) => [classIds, includeProgress])).toEqual([[["class-x", "class-y"], true]]);
     expect(result.current.activeAssignmentGroups.map((group) => group.id)).toEqual(["g-hsg", "g-one"]);
     expect(result.current.activeAssignmentGroups.find((group) => group.id === "g-one")?.crossClass).toBe(false);
 

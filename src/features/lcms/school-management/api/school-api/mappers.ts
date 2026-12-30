@@ -40,6 +40,8 @@ export function studentDisplayStatus(status: string): "studying" | "at-risk" | "
   return value === "AT_RISK" ? "at-risk" : value === "ACTIVE" || value === "ENROLLED" ? "studying" : "inactive";
 }
 
+export const gradeCode = (code: string) => code.replace(/^GRADE[-_]?/i, "");
+
 export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
   const currentYear = workspace.academicYears.find((year) => year.id === workspace.school.currentAcademicYearId)
     ?? workspace.academicYears.find((year) => year.status.toUpperCase() === "CURRENT")
@@ -68,7 +70,7 @@ export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
       status: classroom.status ?? "",
       version: classroom.version != null ? Number(classroom.version) : undefined,
     })).sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true })),
-    grades: workspace.grades.map((grade) => grade.gradeCode.replace(/^GRADE[-_]?/i, "")),
+    grades: workspace.grades.map((grade) => gradeCode(grade.gradeCode)),
     subjects: workspace.subjects.map((subject) => ({
       id: subject.id,
       name: subject.name,

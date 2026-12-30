@@ -23,11 +23,15 @@ function useClassAllocations(schoolId?: string | null, classId?: string | null) 
   return { isLoading: query.isLoading, rows: query.data?.allocations.filter((item) => item.classId === classId) ?? [] };
 }
 
-/** Subjects the school assigned to this class (KCT ids and names). */
+/**
+ * Subjects the school assigned to this class (KCT ids and names). A class without assigned subjects may study any
+ * (the server reads it the same way for assignments), so it gets every active subject instead of an empty list.
+ */
 export function useClassSubjectOptions(schoolId?: string | null, classId?: string | null) {
   const tree = useCurriculumTreeQuery();
   const allocations = useClassAllocations(schoolId, classId);
-  const ids = new Set(allocations.rows.flatMap((item) => item.subjectIds));
+  const assigned = new Set(allocations.rows.flatMap((item) => item.subjectIds));
+  const ids = assigned.size || allocations.isLoading ? assigned : (tree.data?.subjects ?? []).map((item) => item.subject.id);
   const options: ClassSubjectOption[] = [...ids].map((id) => ({
     id,
     name: tree.data?.subjects.find((item) => item.subject.id === id)?.subject.name ?? id,

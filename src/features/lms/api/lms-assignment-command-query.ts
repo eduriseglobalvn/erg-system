@@ -64,6 +64,9 @@ export const lmsAssignmentReadQueryKeys = {
     tenantId?: string;
     usage: string;
   }) => [...lmsAssignmentReadQueryKeys.classWorkspaceAccountRoot(tenantId, accountId ?? "anonymous"), usage, schoolId ?? "", classId ?? ""] as const,
+  // Under the class workspace root, so roster and assignment writes refresh it. Same classes in another order: same entry.
+  classRosters: (classIds: string[], includeProgress: boolean, tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>
+    [...lmsAssignmentReadQueryKeys.classWorkspaceAccountRoot(tenantId, accountId), "rosters", includeProgress, [...classIds].sort().join(",")] as const,
   // Under the class workspace root, so an assignment write refreshes it.
   reassignPreview: (classId: string, quizId: string, tenantId: string = getDefaultTenantId(), accountId: string = resolveLmsAssignmentReadAccountId()) =>
     [...lmsAssignmentReadQueryKeys.classWorkspaceAccountRoot(tenantId, accountId), "reassign-preview", classId, quizId] as const,

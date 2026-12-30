@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "@/platform/i18n";
@@ -61,6 +61,37 @@ describe("AuthFormPanel", () => {
     fireEvent.keyUp(password, { key: "a", modifierCapsLock: true });
     fireEvent.blur(password);
     expect(screen.queryByText("Caps Lock đang bật.")).toBeNull();
+  });
+});
+
+describe("sending the login", () => {
+  it("sends one login however often the form is submitted before the answer, then opens again", async () => {
+    let answer = () => {};
+    const onLoginSubmit = vi.fn(() => new Promise<void>((resolve) => { answer = resolve; }));
+    render(
+      <I18nProvider><AuthFormPanel
+        loginForm={{ email: "hs1", password: "matkhau1" }}
+        onForgotPassword={vi.fn()}
+        onLoginFormChange={vi.fn()}
+        onLoginSubmit={onLoginSubmit}
+        onRememberMeChange={vi.fn()}
+        onShowPasswordToggle={vi.fn()}
+        rememberMe={false}
+        showPassword={false}
+      /></I18nProvider>,
+    );
+    const form = document.querySelector("form")!;
+    const button = document.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+    for (let press = 0; press < 10; press += 1) fireEvent.submit(form);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    for (let press = 0; press < 10; press += 1) fireEvent.submit(form);
+    expect(onLoginSubmit).toHaveBeenCalledTimes(1);
+
+    answer();
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.submit(form);
+    await waitFor(() => expect(onLoginSubmit).toHaveBeenCalledTimes(2));
   });
 });
 

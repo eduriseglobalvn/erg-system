@@ -138,10 +138,7 @@ test("GV: diem danh theo tiet roi luu vao so dau bai (1440)", async ({ page }) =
   await mockCurriculum(page);
   const calls = await mockGraphQl(page, {
     ClassLogTeacherDayPeriods: ({ variables }) => ({ lms: { teacherDayPeriods: [period({ date: String(variables.date) }), period({ date: String(variables.date), periodNo: 2, actualPeriod: 11 })] } }),
-    LmsClassWorkspace: () => ({ lms: { classWorkspace: {
-      tenantId: "erg", classInfo: { id: "c4", name: "6A4" }, students: { items: students, page: 0, size: 100, totalItems: 3, totalPages: 1, hasNext: false, hasPrevious: false },
-      assignments: { items: [], page: 0, size: 1, totalItems: 0, totalPages: 0, hasNext: false, hasPrevious: false },
-    } } }),
+    LmsClassRosters: () => ({ lms: { classRosters: [{ id: "c4", name: "6A4", students }] } }),
     ClassLogLessonCurriculum: () => ({ lms: { lessonLogCurriculum: curriculumRows } }),
     ClassLogSaveAttendanceAndLog: ({ variables }) => ({ saveAttendanceAndLog: period({ absentees: [{ studentId: "s2", shortName: "Bảo", excused: false }], version: (variables.input as { expectedVersion?: number }).expectedVersion ?? 0 }) }),
   });
@@ -152,8 +149,9 @@ test("GV: diem danh theo tiet roi luu vao so dau bai (1440)", async ({ page }) =
   await expect(page.getByRole("group", { name: "Danh sách học sinh" })).toContainText("Trần Bảo", { timeout: 15_000 });
 
   await page.getByRole("radio", { name: "Trần Bảo: Vắng K" }).click();
-  await page.getByRole("button", { name: "Lưu điểm danh & ghi sổ" }).click();
-  await expect.poll(() => calls.ClassLogSaveAttendanceAndLog?.length).toBe(1);
+  // No save button: the click saves period 1 by itself, then period 2 of the same double lesson.
+  await expect.poll(() => calls.ClassLogSaveAttendanceAndLog?.length ?? 0).toBeGreaterThan(0);
+  await expect(page.getByText(/^Đã lưu/)).toBeVisible();
   const input = calls.ClassLogSaveAttendanceAndLog?.[0]?.variables.input as { records: { studentId: string; status: string }[]; eventId: string; actualPeriod: number };
   expect(input.eventId).toBe("e1");
   expect(input.records).toHaveLength(3);

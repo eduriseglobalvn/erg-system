@@ -13,9 +13,6 @@ import type {
   HolidayImportResult,
   HolidayImportRow,
   PeriodLockView,
-  PolicyCommand,
-  PolicyConfig,
-  PolicyVersions,
   PunchReviewCommand,
   RecentPunch,
   RemindResult,
@@ -47,8 +44,9 @@ export const timekeepingAdminApi = {
   /** Read-only merge of every school the caller may read. */
   timesheetAll: (params: AdminTimesheetAllParams, signal?: AbortSignal) =>
     client().request<TimesheetAll>(withQuery(endpoints.timesheetAll, params), { signal, cache: "no-store" }),
-  remind: (userIds: string[]) =>
-    client().request<RemindResult>(endpoints.remind, { method: "POST", body: JSON.stringify({ userIds }) }),
+  /** One key per press: a resent request is not a second reminder. */
+  remind: (userIds: string[], idempotencyKey: string) =>
+    client().request<RemindResult>(endpoints.remind, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ userIds }) }),
   /** `force` locks while teachers may still send explanations; without it the server answers 409 EXPLANATION_WINDOW_OPEN. */
   lockPeriod: (period: string, schoolId: string, force: boolean) =>
     client().request<PeriodLockView>(endpoints.periodLock(period), { method: "POST", body: JSON.stringify({ schoolId, force }) }),
@@ -71,9 +69,6 @@ export const timekeepingAdminApi = {
   companySettings: (signal?: AbortSignal) => client().request<CompanySettings>(endpoints.companySettings, { signal, cache: "no-store" }),
   saveCompanySettings: (body: CompanySettingsCommand) =>
     client().request<CompanySettings>(endpoints.companySettings, { method: "PUT", body: JSON.stringify(body) }),
-  policy: (schoolId: string, signal?: AbortSignal) => client().request<PolicyVersions>(endpoints.policy(schoolId), { signal, cache: "no-store" }),
-  savePolicy: (schoolId: string, body: PolicyCommand) =>
-    client().request<PolicyConfig>(endpoints.policy(schoolId), { method: "PUT", body: JSON.stringify(body) }),
   // Days off apply to the whole system: no schoolId.
   holidays: (year: number, signal?: AbortSignal) =>
     client().request<HolidayConfig[]>(withQuery(endpoints.holidays, { year }), { signal, cache: "no-store" }),

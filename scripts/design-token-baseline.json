@@ -736,8 +736,8 @@
     "font": 2
   },
   "src/features/lms/components/score/score-sheet-overlays.tsx": {
-    "hex": 9,
-    "font": 11
+    "hex": 3,
+    "font": 6
   },
   "src/features/lms/components/student-attendance-context-menu.tsx": {
     "hex": 0,

@@ -97,19 +97,21 @@ export default function AdminErgPortalShell() {
   const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput(), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
   // Same cache key as the header bell (admin inbox = lcms), so this adds no request.
   const unreadNotifications = useUnreadNotificationCount("lcms", !AUTH_BYPASS_ENABLED && hasApiBase());
+  // Requests wait on top of the inbox, so its number counts them with the unread messages.
+  const inboxCount = (unreadNotifications ?? 0) + (pendingApprovals ?? 0);
   const menuGroups = useMemo(
     // Same pruning as the mobile sheet: an item the role cannot open is not listed (BUG-X-002).
     () =>
       withNotificationBadge(
         withTimekeepingMenuState(filterAdminMenuGroups(ADMIN_MENU_GROUPS, canAccess), canAccess, pendingApprovals, unconfirmedTeachers),
-        unreadNotifications,
+        inboxCount,
       ),
-    [canAccess, pendingApprovals, unconfirmedTeachers, unreadNotifications],
+    [canAccess, inboxCount, pendingApprovals, unconfirmedTeachers],
   );
 
   const { mobileDock, searchSheet } = useMemo(() => {
     const items = visibleAdminDockItems(canAccess).map((item) => {
-      if (item.id === "inbox") return { ...item, badgeCount: unreadNotifications };
+      if (item.id === "inbox") return { ...item, badgeCount: inboxCount, badgeNoun: "mục mới" };
       if (item.id === "timekeeping") return { ...item, badgeCount: pendingApprovals, badgeNoun: "đơn chờ duyệt" };
       return item;
     });
@@ -143,7 +145,7 @@ export default function AdminErgPortalShell() {
         renderSheet: (sheet: Parameters<typeof renderAll>[0]) => renderAll(sheet, dockPaths),
       },
     };
-  }, [canAccess, menuGroups, pathname, pendingApprovals, portalInfo.userEmail, portalInfo.userName, session?.workspaces, unreadNotifications]);
+  }, [canAccess, menuGroups, pathname, pendingApprovals, portalInfo.userEmail, portalInfo.userName, session?.workspaces, inboxCount]);
 
   function openLeaf(leafId: string) {
     if (leafId === "admin-learning-structure") {

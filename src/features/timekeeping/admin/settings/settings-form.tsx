@@ -3,9 +3,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import { useMemo } from "react";
 
-import type { PolicyVersions, SiteConfig } from "../../api/timekeeping-types";
-import { ApprovalChainsPanel } from "./approval-chains-panel";
-import { parseChains, validateChains, type Chains } from "./chains-model";
+import type { SiteConfig } from "../../api/timekeeping-types";
 import { LocationsTab } from "./locations-tab";
 import { siteSignature, siteToForm, validateSite, type SiteForm } from "./settings-model";
 import { SaveBar, UnsavedGuard } from "./unsaved-changes";
@@ -13,9 +11,6 @@ import { useSettingsSave } from "./use-settings-save";
 
 type SettingsFormProps = {
   schoolId: string;
-  /** Which of the school's two tabs is shown; the draft of the other one is kept. */
-  view: "sites" | "chains";
-  versions: PolicyVersions;
   sites: readonly SiteConfig[];
   /** Id of the site being edited, undefined for "Thêm" (a new one). Kept by the page so it survives reloads. */
   selectedId: string | undefined;
@@ -23,25 +18,18 @@ type SettingsFormProps = {
 };
 
 /**
- * The per-school settings. One form holds the selected site and the approval chains; "Lưu thay đổi" / "Huỷ" act on it
+ * The per-school settings. One form holds the selected site; "Lưu thay đổi" / "Huỷ" act on it
  * (disabled while nothing changed). Remote rules save themselves in their own dialogs.
  */
-export function SettingsForm({ onSelect, schoolId, selectedId, sites, versions, view }: SettingsFormProps) {
-  const inForce = versions.next ?? versions.current;
-  const baseline = useMemo(() => ({ chains: parseChains(inForce?.approvalChains), site: siteToForm(sites.find((s) => s.id === selectedId)) }), [inForce, selectedId, sites]);
+export function SettingsForm({ onSelect, schoolId, selectedId, sites }: SettingsFormProps) {
+  const baseline = useMemo(() => ({ site: siteToForm(sites.find((s) => s.id === selectedId)) }), [selectedId, sites]);
   const form = useForm({ defaultValues: baseline });
   const values = useStore(form.store, (state) => state.values);
   const save = useSettingsSave((id) => onSelect(id));
 
-  const siteDirty = siteSignature(values.site) !== siteSignature(baseline.site);
-  // Chains are keyed in edit order, the server's copy in a fixed order: compare them in one order (BUG-109).
-  const chainsDirty = JSON.stringify(parseChains(values.chains)) !== JSON.stringify(baseline.chains);
-  const dirty = siteDirty || chainsDirty;
-  const chainErrors = validateChains(values.chains);
-  const chainsInvalid = Object.keys(chainErrors).length > 0;
-  const invalid = chainsInvalid || (siteDirty && Object.keys(validateSite(values.site)).length > 0);
+  const dirty = siteSignature(values.site) !== siteSignature(baseline.site);
+  const invalid = dirty && Object.keys(validateSite(values.site)).length > 0;
 
-  const setChains = (chains: Chains) => form.setFieldValue("chains", chains);
   const setSite = (patch: Partial<SiteForm>) => form.setFieldValue("site", { ...values.site, ...patch });
   const pick = (id: string | undefined, list: readonly SiteConfig[] = sites) => {
     onSelect(id);
@@ -54,25 +42,21 @@ export function SettingsForm({ onSelect, schoolId, selectedId, sites, versions, 
         dirty={dirty}
         invalid={invalid}
         onCancel={() => form.reset(baseline)}
-        onSave={() => void save.run({ schoolId, site: siteDirty ? { id: selectedId, form: values.site } : undefined, chains: chainsDirty ? values.chains : undefined })}
+        onSave={() => save.run({ schoolId, id: selectedId, form: values.site })}
         pending={save.pending}
       />
       {save.error ? <Alert severity="error">{save.error}</Alert> : null}
-      {invalid && dirty ? <Alert severity="warning">Còn trường chưa hợp lệ, kiểm tra các tab cấu hình.</Alert> : null}
-      {view === "sites" ? (
-        <LocationsTab
-          onDeleted={(id) => { const rest = sites.filter((s) => s.id !== id); pick(rest[0]?.id, rest); }}
-          onSelect={(id) => pick(id)}
-          onSiteChange={setSite}
-          schoolId={schoolId}
-          selectedId={selectedId}
-          site={values.site}
-          siteDirty={siteDirty}
-          sites={sites}
-        />
-      ) : (
-        <ApprovalChainsPanel chains={values.chains} errors={chainErrors} onChange={setChains} />
-      )}
+      {invalid ? <Alert severity="warning">Còn trường chưa hợp lệ, kiểm tra lại địa điểm.</Alert> : null}
+      <LocationsTab
+        onDeleted={(id) => { const rest = sites.filter((s) => s.id !== id); pick(rest[0]?.id, rest); }}
+        onSelect={(id) => pick(id)}
+        onSiteChange={setSite}
+        schoolId={schoolId}
+        selectedId={selectedId}
+        site={values.site}
+        siteDirty={dirty}
+        sites={sites}
+      />
       <UnsavedGuard dirty={dirty} />
     </Box>
   );

@@ -8,7 +8,7 @@ import { useLeavePreview } from "../../api/timekeeping-request-query";
 import type { RequestCommand, RequestView } from "../../api/timekeeping-types";
 import { ChipChoice } from "./chip-choice";
 import { LeaveFormFile } from "./leave-form-file";
-import { AffectedPeriods, ApproverList, LeaveBalanceLine } from "./leave-preview-summary";
+import { AffectedPeriods, ApproverNote, LeaveBalanceLine } from "./leave-preview-summary";
 import { LEAVE_KIND_LABEL, PART_LABEL, requestErrorText } from "./request-model";
 import { RequestField } from "./request-field";
 import { RequestFormFrame } from "./request-form-frame";
@@ -125,7 +125,7 @@ export function LeaveRequestForm({ date, initial }: { date?: string; initial?: R
           onChange={(file, error) => setFormFile((current) => ({ file: file ?? current.file, error }))}
           storedName={storedForm}
         />
-        <ApproverList approvers={preview.data?.approvers} />
+        <ApproverNote />
       </Box>
     </RequestFormFrame>
   );

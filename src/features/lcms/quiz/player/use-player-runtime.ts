@@ -7,7 +7,7 @@ import { usePlayerDerivedState } from "@/components/quiz/player-shell-runtime/us
 import { usePlayerActions } from "@/features/lcms/quiz/player/player-shell-runtime/use-player-actions";
 import { usePlayerKeyboard } from "@/components/quiz/player-shell-runtime/use-player-keyboard";
 import { usePlayerLoadEffect } from "@/features/lcms/quiz/player/player-shell-runtime/use-player-load-effect";
-import { usePlayerSyncEffects } from "@/features/lcms/quiz/player/player-shell-runtime/use-player-sync-effects";
+import { usePlayerSyncEffects, type CheckedAnswerSave } from "@/features/lcms/quiz/player/player-shell-runtime/use-player-sync-effects";
 import { useTimeUpSubmit } from "@/features/lcms/quiz/player/player-shell-runtime/use-time-up-submit";
 import { useTrainingAdvanceEffects } from "@/components/quiz/player-shell-runtime/use-training-advance-effects";
 import {
@@ -100,6 +100,7 @@ export function usePlayerRuntime({
   // Filled by the ready view each render: option picking, flag and go-to need the current question and session.
   const shortcutsRef = useRef<PlayerShortcuts>({});
   const paceStateUpdate = usePacedStateBatch();
+  const checkedAnswersRef = useRef<CheckedAnswerSave[]>([]);
   const { mutateAsync: saveAttemptAnswerAsync } = useSaveAttemptAnswerMutation();
   const { mutateAsync: saveAttemptDraftAsync } = useSaveAttemptDraftMutation();
   const { mutateAsync: syncAttemptAsync } = useSyncAttemptMutation();
@@ -134,14 +135,14 @@ export function usePlayerRuntime({
 
   const { beginAttempt, finalizeAttempt, requestSubmit, startLocalRetry, submitCurrentTrainingQuestion, submitReadyAttempt } = usePlayerActions({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,
-    attemptExpired, attemptScope, drafts, isTrainingMode, portableOffline, queryClient, questions, runtimePortal,
+    attemptExpired, attemptScope, checkedAnswersRef, drafts, isTrainingMode, portableOffline, queryClient, questions, runtimePortal,
     saveAttemptAnswerAsync, submitEvents, submitFailed, submitting, onAttemptsExhausted,
     setCurrentIndex, setDrafts, setLoadState, setLocalRetryIndices, setReviewingSubmittedAttempt,
     setStarted, setSubmitDialogMode, setSubmitError, setSubmitting, setTimeUp,
   });
 
   usePlayerSyncEffects({
-    activePackage, activeSession, attemptCompleted, attemptScope, currentIndex, drafts, networkOnline: network.online,
+    activePackage, activeSession, attemptCompleted, attemptScope, checkedAnswersRef, currentIndex, drafts, networkOnline: network.online,
     queryClient, runtimePortal, saveAttemptDraftAsync, started, syncAttemptAsync, setDraftSync,
   });
 

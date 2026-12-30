@@ -26,7 +26,7 @@ export function AuthWorkspace() {
 
   function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void safely(auth.actions.login);
+    return safely(auth.actions.login);
   }
 
   function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {

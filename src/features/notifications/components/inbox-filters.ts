@@ -1,9 +1,10 @@
 import type { NotificationFeedItem } from "../api/notification-types";
 
 export type InboxItem = NotificationFeedItem;
-export type InboxFilter = "ALL" | "ACTION" | "SCHOOL" | "SYSTEM" | "UNREAD";
-export type InboxWorkspace = "ADMIN" | "TEACHER" | "STUDENT";
-export type InboxTab = { id: string; label: string };
+export type InboxFilter = "ALL" | "SCHOOL" | "SYSTEM" | "UNREAD";
+/** The admin inbox has its own list (CompactInboxList). */
+export type InboxWorkspace = "TEACHER" | "STUDENT";
+export type InboxTab = { id: InboxFilter; label: string };
 
 /** Needs the recipient to press "Đã nắm thông tin". */
 export const needsAck = (item: InboxItem) => item.requireReadAck && !item.ackedAt;
@@ -17,7 +18,6 @@ export const isSchoolMessage = (item: InboxItem) => Boolean(item.campaignId) || 
 
 const MATCHES: Record<InboxFilter, (item: InboxItem) => boolean> = {
   ALL: () => true,
-  ACTION: needsAck,
   SCHOOL: isSchoolMessage,
   SYSTEM: (item) => !isSchoolMessage(item),
   UNREAD: (item) => item.unread,
@@ -30,13 +30,6 @@ export function filterInbox(items: InboxItem[], f: InboxFilter): InboxItem[] {
 }
 
 const TABS: Record<InboxWorkspace, InboxTab[]> = {
-  // Admin boxes: received inbox, campaigns sent (BE box SENT = sending/sent/failed), scheduled, drafts.
-  ADMIN: [
-    { id: "INBOX", label: "Nhận" },
-    { id: "SENT", label: "Đã gửi" },
-    { id: "SCHEDULED", label: "Lên lịch" },
-    { id: "DRAFT", label: "Nháp" },
-  ],
   TEACHER: [
     { id: "ALL", label: "Tất cả" },
     { id: "SCHOOL", label: "Trung tâm" },
@@ -48,21 +41,8 @@ const TABS: Record<InboxWorkspace, InboxTab[]> = {
   ],
 };
 
-export function inboxTabsFor(workspace: InboxWorkspace): Array<{ id: string; label: string }> {
+export function inboxFiltersFor(workspace: InboxWorkspace): InboxTab[] {
   return TABS[workspace];
-}
-
-/** Filters shown inside a workspace's received inbox (the admin's "Nhận" box has its own set). */
-export function inboxFiltersFor(workspace: InboxWorkspace): Array<{ id: InboxFilter; label: string }> {
-  if (workspace === "ADMIN") {
-    return [
-      { id: "ALL", label: "Tất cả" },
-      { id: "ACTION", label: "Cần xử lý" },
-      { id: "SCHOOL", label: "Từ trường" },
-      { id: "SYSTEM", label: "Hệ thống" },
-    ];
-  }
-  return TABS[workspace] as Array<{ id: InboxFilter; label: string }>;
 }
 
 export function inboxSourceLabel(item: InboxItem) {

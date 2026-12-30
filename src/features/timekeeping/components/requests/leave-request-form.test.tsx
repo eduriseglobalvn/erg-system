@@ -43,8 +43,7 @@ describe("LeaveRequestForm (G08)", () => {
     expect(screen.getByText("Thiếu 1")).toBeInTheDocument();
     expect(screen.getByText("Chưa có người dạy thay")).toBeInTheDocument();
     expect(screen.getByText("Lý do chỉ người duyệt nhìn thấy")).toBeInTheDocument();
-    expect(screen.getByLabelText("Bước 1")).toBeInTheDocument();
-    expect(screen.getByText("Trần Minh")).toBeInTheDocument();
+    expect(screen.getByText("Gửi đến tất cả quản trị và phòng đào tạo. Một người duyệt là xong.")).toBeInTheDocument();
     expect(screen.queryByText(/Mời|Nghỉ bù|Trao đổi/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tải mẫu đơn" })).toHaveAttribute("href", "/forms/don-xin-nghi-phep.docx");
     expect(screen.getByRole("button", { name: "Chọn file đã điền" })).toBeInTheDocument();
