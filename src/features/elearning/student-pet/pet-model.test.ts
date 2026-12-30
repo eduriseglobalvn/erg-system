@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { EGG_ODDS, eggOdds, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText } from "@/features/elearning/student-pet/pet-model";
+import { EGG_ODDS, eggOdds, eventMotion, itemRarity, moodMotion, PET_SPECIES, petMood, signed, stageProgress, stageSpan, streakWeek, stageUnlock, toggleWorn, warmthText, TET_SPECIES, tetOnSale, YEAR_SPECIES, speciesShare } from "@/features/elearning/student-pet/pet-model";
+import { SPECIES_TALK } from "@/features/elearning/student-pet/pet-lines";
 import { chatAct, fedAct, givenName, idleAct, talkLines, tapAct, tapLines } from "@/features/elearning/student-pet/pet-talk";
 import { petMeshShown, petModelUrl } from "@/features/elearning/student-pet/pet-stage-3d";
 import { newTrack, nextReaction, REACTION_EVENT } from "@/features/elearning/student-pet/quiz-pet-reactions";
@@ -70,7 +71,7 @@ describe("pet model", () => {
   });
 
   it("moves by tier: the rarer the PET, the richer the reaction", () => {
-    expect(PET_SPECIES.map((s) => s.tier).join("")).toBe("C".repeat(8) + "B".repeat(9) + "A".repeat(7) + "S".repeat(8));
+    expect(PET_SPECIES.map((s) => s.tier).join("")).toBe("C".repeat(9) + "B".repeat(11) + "A".repeat(8) + "S".repeat(9));
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("cu", e))).toEqual(["nod", "sad", "nod", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("soi", e))).toEqual(["happy", "shake", "fast", "yawn", "happy"]);
     expect((["correct", "wrong", "fast", "slow", "combo"] as const).map((e) => eventMotion("ronglua", e))).toEqual(["happy", "shake", "fast", "yawn", "combo"]);
@@ -84,10 +85,21 @@ describe("pet model", () => {
     // Every element and rarity that has a species (PetEngine.ELEMENTS on the backend).
     const eggs = ["gio_C", "dat_C", "lua_C", "gio_B", "dat_B", "lua_B", "nuoc_B", "gio_A", "lua_A", "sam_A", "lua_S", "nuoc_S", "sam_S", "anhsang_S"];
     const files = ["pets/egg/idle.webp", "pets/egg/random/idle.webp", ...eggs.flatMap((e) => [`pets/egg/${e}/idle.webp`, `pets/egg/${e}/hatch.webp`]), ...PET_SPECIES.flatMap((s) => [`pets3d/${s.key}.glb`, `pets3d/${s.key}.webp`, `pets3d/${s.key}.loop.webp`])];
-    expect(files).toHaveLength(2 + 14 * 2 + 32 * 3);
+    expect(files).toHaveLength(2 + 14 * 2 + 37 * 3);
     expect(files.filter((f) => !existsSync(`public/${f}`))).toEqual([]);
     // Models are cached for a year: each address carries its file's hash.
     expect(PET_SPECIES.filter((s) => !/\.glb\?v=[0-9a-f]{8}$/.test(petModelUrl(s.key)))).toEqual([]);
+  });
+
+  it("keeps the Tết species out of the other eggs and sells their egg on its days only", () => {
+    expect(TET_SPECIES.map((s) => s.tier).join("")).toBe("CBBAS");
+    expect(YEAR_SPECIES).toHaveLength(32);
+    expect([speciesShare("nien"), speciesShare("lacdieu")]).toEqual([null, 12.5]);
+    expect(["2027-01-17", "2027-01-18", "2027-02-14", "2027-02-15"].map(tetOnSale)).toEqual([false, true, true, false]);
+  });
+
+  it("gives every species its own words", () => {
+    expect(PET_SPECIES.filter((s) => !SPECIES_TALK[s.key])).toEqual([]);
   });
 
   it("shows only the worn items, and a legendary's effects by level", () => {

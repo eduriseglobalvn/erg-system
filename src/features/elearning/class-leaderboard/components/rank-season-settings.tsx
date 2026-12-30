@@ -28,7 +28,7 @@ import {
   saveRankReset,
   setRankPause,
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
-import { eggOdds, PET_SPECIES, speciesName, speciesShare } from "@/features/elearning/student-pet/pet-model";
+import { eggOdds, speciesName, speciesShare, YEAR_SPECIES } from "@/features/elearning/student-pet/pet-model";
 import { useMinuteClock } from "@/features/elearning/student-tier/components/student-game-banner";
 import type { RankEventKind } from "@/lib/api/generated/graphql";
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -44,7 +44,7 @@ export const EVENT_KINDS: Record<RankEventKind, { label: string; factor: string;
   EGG_SPECIES: { label: "Trứng: tuần lễ một loài", factor: "Hệ số ưu tiên loài", hint: "Trứng mua trong sự kiện dễ có loài được chọn hơn theo hệ số, so với các loài cùng độ hiếm. Trứng mua trước đó không đổi." },
 };
 const KIND_OPTIONS = (Object.keys(EVENT_KINDS) as RankEventKind[]).map((value) => ({ value, label: EVENT_KINDS[value].label }));
-const SPECIES_OPTIONS = PET_SPECIES.map((s) => ({ value: s.key, label: s.name }));
+const SPECIES_OPTIONS = YEAR_SPECIES.map((s) => ({ value: s.key, label: s.name }));
 const NEW_EVENT = { title: "", note: "", startsAt: "", endsAt: "", multiplier: "1.5", kind: "XP" as RankEventKind, species: "" };
 
 const MAX_FACTOR = 3;
