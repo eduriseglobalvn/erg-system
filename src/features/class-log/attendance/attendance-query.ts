@@ -1,11 +1,12 @@
 import { useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useCurriculumTreeQuery } from "@/features/lms/api/curriculum-tree-api";
 import { loadLmsClassRosters } from "@/features/lms/api/lms-class-rosters-api";
 import { resolveAcademicRecordIdentity } from "@/features/lms/api/lms-academic-record-query";
 import type { OfflineTeachingCommandResult } from "@/features/lms/offline-teaching";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { todayInput } from "@/domain/formatters/format-date";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 
 import { loadLessonCurriculum, loadTeacherDayPeriods, saveAttendanceAndLog } from "./attendance-api";
@@ -19,13 +20,19 @@ export const attendanceQueryKeys = {
   roster: (classId: string) => ["class-log", "roster", classId] as const,
 };
 
+export const dayPeriodsOptions = (accountId: string, date: string) => queryOptions({
+  gcTime: QUERY_POLICIES.offlineCore.gcTime,
+  queryFn: ({ signal }) => loadTeacherDayPeriods(date, signal),
+  queryKey: attendanceQueryKeys.day(accountId, date),
+  staleTime: QUERY_POLICIES.transactional.staleTime,
+});
+
 export function useDayPeriodsQuery(date: string) {
   const { accountId } = resolveAcademicRecordIdentity();
   return useQuery({
-    gcTime: QUERY_POLICIES.offlineCore.gcTime,
-    queryFn: ({ signal }) => loadTeacherDayPeriods(date, signal),
-    queryKey: attendanceQueryKeys.day(accountId, date),
-    staleTime: QUERY_POLICIES.transactional.staleTime,
+    ...dayPeriodsOptions(accountId, date),
+    // A page opened before the lesson has to unlock by itself when it begins.
+    refetchInterval: ({ state }) => (date === todayInput() && state.data?.some((item) => item.started === false) ? 60_000 : false),
   });
 }
 
@@ -61,6 +68,8 @@ export function useCurriculumRows(classId: string | undefined, subjectName: stri
 
 export type SaveResult = OfflineTeachingCommandResult<LessonLogPeriod>;
 
+const NONE: string[] = [];
+
 /** Saves kept on this device: how many wait for the network and which ones the server refused. */
 export function useAttendanceQueue() {
   const scope = resolveAcademicRecordIdentity();
@@ -75,11 +84,11 @@ export function useAttendanceQueue() {
     await attendanceOutbox(scope)?.discard(id);
     await queryClient.invalidateQueries({ queryKey: attendanceOutboxKey(scope.accountId) });
   };
-  return { discard, refused: query.data?.refused ?? [], waiting: query.data?.waiting ?? 0 };
+  return { discard, refused: query.data?.refused ?? [], waiting: query.data?.waiting ?? NONE };
 }
 
 /** Save through the offline outbox. The shell (`TeacherOfflineSync`) replays the queue once the device is back online. */
-export function useSaveAttendanceAndLog(date: string) {
+export function useSaveAttendanceAndLog() {
   const queryClient = useQueryClient();
   const scope = resolveAcademicRecordIdentity();
   const { accountId } = scope;
@@ -98,7 +107,13 @@ export function useSaveAttendanceAndLog(date: string) {
     },
     mutationKey: ["class-log", "mutation", "attendance-save"] as const,
     networkMode: "always", // offline the library would hold the save in memory instead of letting the outbox keep it
-    onSettled: async (result) => {
+    onSuccess: (result, { date }) => {
+      if (result.status !== "confirmed") return;
+      // Shown even when the reload below fails: the page must not fall back to the marks from before the save.
+      const { value } = result;
+      queryClient.setQueryData<LessonLogPeriod[]>(attendanceQueryKeys.day(accountId, date), (day) => day?.map((item) => (item.eventId === value.eventId && item.periodNo === value.periodNo ? value : item)));
+    },
+    onSettled: async (result, _error, { date }) => {
       await queryClient.invalidateQueries({ queryKey: attendanceOutboxKey(accountId) });
       if (result?.status !== "pending") await queryClient.invalidateQueries({ queryKey: ["class-log", "day-periods", accountId, date] });
     },

@@ -32,7 +32,7 @@ describe("attendance outbox", () => {
     expect(await q.replay()).toBe(1);
     expect(h.save).toHaveBeenCalledTimes(2);
     const { refused, waiting } = await q.read();
-    expect(waiting).toBe(0);
+    expect(waiting).toEqual([]);
     expect(refused.map((r) => r.input.periodNo)).toEqual([1]);
     expect(refused[0]?.input.records).toEqual(input(1).records);
   });
@@ -41,6 +41,6 @@ describe("attendance outbox", () => {
     const q = await queue(1);
     h.save.mockRejectedValue(new TypeError("Failed to fetch"));
     expect(await q.replay()).toBe(0);
-    expect(await q.read()).toMatchObject({ refused: [], waiting: 1 });
+    expect(await q.read()).toMatchObject({ refused: [], waiting: ["e1:2026-11-09:1"] });
   });
 });
