@@ -1,4 +1,6 @@
-import { createElement, useMemo, type ComponentType } from "react";
+import GlobalStyles from "@mui/material/GlobalStyles";
+import { ThemeProvider, useTheme, type Theme } from "@mui/material/styles";
+import { createElement, useCallback, useMemo, type ComponentType, type ReactNode } from "react";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
 
 import type { MenuGroup } from "@/components/portal/ErgPortalLayout";
@@ -43,4 +45,16 @@ export function useStaffSeasonIcons(pathname = window.location.pathname) {
   }, [chrome, time]);
   if (noel) return NOEL;
   return isStaffPath(pathname) ? season : null;
+}
+
+/** Around a staff shell: the season's text colours for the pages inside (dialogs too). Always mounted, so nothing remounts. */
+export function SeasonPageTheme({ children, text }: { children: ReactNode; text?: { error: string; secondary: string } }) {
+  const filled = useTheme().palette.error.main;
+  const patch = useCallback((outer: Theme): Theme => text
+    ? { ...outer, palette: { ...outer.palette, error: { ...outer.palette.error, main: text.error }, text: { ...outer.palette.text, secondary: text.secondary } } }
+    : outer, [text]);
+  // The deeper red is for words; a filled danger button keeps the theme's own.
+  return createElement(ThemeProvider, { theme: patch, children: text
+    ? [createElement(GlobalStyles, { key: "filled", styles: { ".MuiButton-contained.MuiButton-colorError": { "--variant-containedBg": filled, backgroundColor: filled } } }), children]
+    : children });
 }

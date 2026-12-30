@@ -91,6 +91,8 @@ export type LeaveProps = { time: SeasonTime; year: number };
 
 export type ChromeSx = SystemStyleObject<Theme>;
 export type ChromeLook = {
+  /** Text that sits straight on that ground: MUI palette colours are real values, so CSS variables cannot darken them. */
+  pageText?: { error: string; secondary: string };
   /** Staff shell behind and above the pages. */
   pageSx?: ChromeSx;
   /** Sidebar card (also collapsed, and the phone drawer). Staff: ".erg-nav-bottom", ".erg-nav-badge", ".erg-brand-tile", "[aria-current='page']". */

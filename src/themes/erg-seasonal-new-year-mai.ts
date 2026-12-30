@@ -76,7 +76,8 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
     ...(staff
       ? {
           "& .MuiListItemButton-root:not([aria-current]).Mui-focusVisible": { ...staffPoint(eve), ...staffRing(eve) },
-          "& [aria-current='page'].Mui-focusVisible": staffRing(eve),
+          // A dark ring is lost on the solid red of the open page: gold at any hour.
+          "& [aria-current='page'].Mui-focusVisible": staffRing(true),
           "& .erg-nav-bottom .MuiIconButton-root.Mui-focusVisible": staffRing(eve),
           "& .erg-nav-bottom .MuiIconButton-root:hover": staffPoint(eve),
           "& [aria-current='page']:not([aria-label])::after": flowerMark,
@@ -121,8 +122,9 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
   };
 }
 
-const tiles = (time: NoelTime): ChromeLook["tileSx"] => ({
-  icon: time === "evening" ? { bgcolor: C.wine, color: C.wineText, ...licNight } : { bgcolor: C.chip, color: C.redDeep, ...licDay },
+/* The function sheet is white at any hour and draws no tile: the day's inks, never the light ones. */
+const tiles = (): ChromeLook["tileSx"] => ({
+  icon: { color: C.redDeep, ...licDay },
   badge: { bgcolor: C.red, color: C.cream },
 });
 const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licOn, ...(ring ? { boxShadow: "inset 0 0 0 1px rgba(255,221,122,.7)" } : null), "& .MuiTypography-root": { color: C.cream }, ...hover({ bgcolor: C.redDeep }) });
@@ -140,24 +142,30 @@ function page(time: NoelTime): ChromeSx {
     "--erg-color-surfaceSubtle": ground,
     "--erg-color-surfaceMuted": "#F8EEE0",
     "--erg-color-border": edge,
-    "--erg-color-divider": "#EFE2D2",
+    "--erg-color-divider": edge,
     "--erg-color-textMuted": "#5F473A",
     "--erg-color-textSoft": "#6E5647",
     "--erg-color-success": "#12692F",
-    "& main, & header": { backgroundColor: ground },
+    // The shell's own two only: pages have main and header elements of their own.
+    "& [data-erg-page='main'], & [data-erg-page='header']": { backgroundColor: ground },
     "& [data-testid='erg-mobile-dock-backdrop']": { background: `linear-gradient(to top, ${ground} 70%, transparent)` },
     // Icons and outlined buttons that sit on the paper get a white seat; the sidebar is left as it is.
-    "& header .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
+    "& [data-erg-page='header'] .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
     // Not the wish button, which sits on the banner's lacquer.
     "& main .MuiButton-outlined:not(.erg-on-art)": { backgroundColor: "#FFFDFA" },
+    // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
+    "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.MuiPaper-root *)": { color: "#0058B0" },
+    "& [data-erg-page='main'] .MuiToggleButton-root.Mui-selected": { color: "#004F9E" },
+    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#5F473A" },
     "@media (hover: hover)": {
-      "& header .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
+      "& [data-erg-page='header'] .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
     },
   };
 }
 
 export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
   pageSx: page(time),
+  pageText: { error: "#B42318", secondary: "#5F473A" },
   sidebarSx: side(time, true),
   dockSx: {
     ...(time === "evening"
@@ -165,16 +173,16 @@ export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> =
       : { ...licDay, "& > button": { color: C.brown }, "& > button[data-selected]": activeDock(false), ...avatar }),
     "@media (hover: hover)": { "& > button:not([data-selected]):hover": staffPoint(time === "evening") },
     "& > button:not([data-selected]):focus-visible": { ...staffPoint(time === "evening"), ...staffRing(time === "evening") },
-    "& > button[data-selected]:focus-visible": staffRing(time === "evening"),
+    "& > button[data-selected]:focus-visible": staffRing(true),
   },
-  tileSx: tiles(time),
+  tileSx: tiles(),
 });
 
 /** The student dock stays white in the evening, as approved. It is wrapped by a box, hence "nav". */
 export const maiStudentLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
   sidebarSx: side(time, false),
   dockSx: { ...licDay, "& nav > button[data-selected]": activeDock(false), ...avatar },
-  tileSx: tiles(time),
+  tileSx: tiles(),
 });
 
 const swatch = (page: string, surface: string, border: string, text: string, textMuted: string): ThemeSwatch => ({
@@ -242,7 +250,7 @@ export const maiStaff = (eve: boolean, phone: boolean) => ({
     ? { p: "6px 0 0 14px", position: "relative", width: "66%" }
     : { p: "5px 0 0 28px", position: "relative", width: "46%", minWidth: 370, "@media (min-width:1101px)": { pt: "22px" } }) as ChromeSx,
   greeting: { color: C.gold, fontSize: phone ? 18 : 24, lineHeight: 1.26, ...(phone ? null : { "@media (min-width:1101px)": { whiteSpace: "nowrap" } }) },
-  sub: { fontSize: phone ? 12 : 14, m: 0 },
+  sub: { fontSize: 14, m: 0 },
   wish: { bgcolor: "rgba(80,10,8,.25)", border: "1px solid #FFE9C8", borderRadius: "10px", color: C.cream, fontWeight: 700, minHeight: 44, mt: phone ? "4px" : "10px", px: 2.25, "&:hover": { bgcolor: "rgba(80,10,8,.45)", borderColor: C.gold }, "&.Mui-focusVisible": { outline: "3px solid #FFDD7A", outlineOffset: "2px" } },
 } as const);
 

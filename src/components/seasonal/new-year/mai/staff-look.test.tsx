@@ -1,3 +1,4 @@
+import { maiArt, maiStaffLook } from "@/themes/erg-seasonal-new-year-mai";
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -29,4 +30,14 @@ it("speaks of Tết Đinh Mùi at the lunar new year, never of 2027", () => {
   expect(screen.getByRole("heading").textContent).toBe("Chúc mừng Tết Đinh Mùi");
   expect(screen.getByText("Năm năm xuân như ý, tuổi tuổi ngày bình an.")).toBeTruthy();
   expect(document.body.textContent).not.toContain("2027");
+});
+
+// The function sheet is white: the evening's cream inks vanish on it.
+it("draws the function sheet in the day's inks at any hour", () => {
+  expect(maiStaffLook("evening").tileSx.icon).toEqual(maiStaffLook("day").tileSx.icon);
+  expect(JSON.stringify(maiStaffLook("evening").tileSx.icon)).not.toContain(maiArt.wineText);
+});
+
+it("repaints only the shell's own main and header", () => {
+  expect(JSON.stringify(maiStaffLook("day").pageSx)).not.toContain('"& main, & header"');
 });

@@ -23,7 +23,7 @@ const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }
 });
 
 // A preview's day, else the date (the CSS only reads its day/evening ending; newYearTheme stays out of the shell).
-const wallDay = () => activeStaffPhase() && (activePreview?.date ?? new Date().getDate());
+const wallDay = () => (activeStaffPhase() ? (activePreview?.date ?? new Date().getDate()) : null);
 
 /** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
 export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
@@ -32,7 +32,7 @@ export function AuthPageBackdrop({ children, signIn = false }: { children: React
   const time = useNoelTime();
   const noel = useNoelPhase() !== null;
   return (
-    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : null} newYear={day ? day + time : null} noel={noel} signIn={signIn}>
+    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : null} newYear={day === null ? null : day + time} noel={noel} signIn={signIn}>
       {/* Always here, so the form is not remounted when the season starts or ends on an open screen. */}
       <ThemeProvider theme={(outer: Theme) => (phase ? createErgTheme("new-year") : outer)}>{children}</ThemeProvider>
     </NoelAuthBackdrop>

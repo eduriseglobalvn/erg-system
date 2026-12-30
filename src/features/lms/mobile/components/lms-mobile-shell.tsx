@@ -22,6 +22,7 @@ import { useServiceWorkerUpdate } from "@/hooks/use-service-worker-update";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { SeasonPageTheme, useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 
 const { radius, size } = ergEnterpriseTokens;
 
@@ -40,6 +41,7 @@ export function LmsMobileShell<TSection extends string>({
   onClassChange: (classId: string) => void; onNavigate: (path: string) => void;
   onSchoolChange: (schoolId: string) => void; onSignOut: () => void;
 }) {
+  const season = useStaffSeasonIcons();
   const network = useOfflineShellStatus();
   const installPrompt = useInstallPrompt();
   const notifications = usePwaNotifications();
@@ -60,7 +62,8 @@ export function LmsMobileShell<TSection extends string>({
   }
 
   return (
-    <Box sx={{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }}>
+    <SeasonPageTheme text={season && "pageText" in season ? season.pageText : undefined}>
+    <Box sx={[{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }, season && "pageSx" in season ? season.pageSx ?? null : null]}>
       <LmsMobileTopBar
         activeLabel={activeLabel} canInstall={installPrompt.canInstall} selectedClassName={selectedClassName}
         installed={installPrompt.installed} online={network.online}
@@ -74,7 +77,7 @@ export function LmsMobileShell<TSection extends string>({
 
       <OfflineShellStatus network={network} />
 
-      <Box component="main" data-testid="lms-mobile-scroll-region" sx={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", pb: ergMobileDockClearance() }}>{children}</Box>
+      <Box data-erg-page="main" component="main" data-testid="lms-mobile-scroll-region" sx={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", pb: ergMobileDockClearance() }}>{children}</Box>
       <ErgMobileDock
         activeId={activeSection}
         ariaLabel="Điều hướng giáo viên"
@@ -115,6 +118,7 @@ export function LmsMobileShell<TSection extends string>({
 
       <LmsPwaSetupSheet installPrompt={installPrompt} notifications={notifications} onOpenChange={setPwaOpen} open={pwaOpen} />
     </Box>
+    </SeasonPageTheme>
   );
 }
 
