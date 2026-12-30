@@ -5,6 +5,7 @@ import {
   feedEvents,
   handedInByScore,
   scoreTone,
+  scoreOnScale,
   wrongStreak,
 } from "@/features/lms/components/live-progress/class-overview-model";
 import type { StudentProgressRow } from "@/features/lms/components/live-progress/progress-row";
@@ -32,6 +33,12 @@ describe("class overview model", () => {
     ];
     expect(handedInByScore(rows).map((r) => r.id)).toEqual(["b", "a"]);
     expect(averageScoreLabel(rows)).toBe("600/1000");
+  });
+
+  it("keeps the half point of a small scale", () => {
+    expect(scoreOnScale({ score: 9.5, scoreMax: 10 })).toBe("9,5/10");
+    expect(scoreOnScale({ score: 812.4, scoreMax: 1000 })).toBe("812/1000");
+    expect(scoreOnScale({ score: 85 })).toBe("85/100");
   });
 
   it("turns row changes into feed lines", () => {

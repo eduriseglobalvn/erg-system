@@ -17,13 +17,17 @@ const toMinutes = (time: string) => timeToMinutes(hhmm(time));
 /** The 15-minute bucket a time falls in: the chart's axis only has these. */
 export const bucketOf = (time: string) => minutesToTime(Math.floor(toMinutes(time) / 15) * 15);
 
-/** The backend sends only the 15-minute buckets that have punches: fill the gaps with 0 over 06:00..09:30, widened to the first / last bucket and to `include`. */
+/** Buckets left free on either side of the punches. */
+const PADDING = 2 * 15;
+
+/** The backend sends only the 15-minute buckets that have punches: fill the gaps with 0 from half an hour before the first of them (or `include`) to half an hour after the last. */
 export function denseBuckets(buckets: readonly Bucket[], include?: string): Bucket[] {
   const counts = new Map(buckets.map((bucket) => [bucket.time, bucket.in]));
   const times = buckets.map((bucket) => toMinutes(bucket.time));
   if (include) times.push(toMinutes(bucketOf(include)));
-  const start = Math.min(toMinutes("06:00"), ...times);
-  const end = Math.max(toMinutes("09:30"), ...times);
+  if (times.length === 0) return [];
+  const start = Math.max(0, Math.min(...times) - PADDING);
+  const end = Math.min(24 * 60 - 15, Math.max(...times) + PADDING);
   const out: Bucket[] = [];
   for (let minutes = start; minutes <= end; minutes += 15) out.push({ time: minutesToTime(minutes), in: counts.get(minutesToTime(minutes)) ?? 0 });
   return out;
@@ -55,13 +59,15 @@ export function PunchInHistogram({ buckets, shiftStart }: { buckets: NonNullable
             <CartesianGrid vertical={false} />
             <XAxis axisLine={false} dataKey="time" interval="preserveStartEnd" minTickGap={16} tickLine={false} />
             <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={32} />
-            <ErgChartTooltip content={<ErgChartTooltipContent hideIndicator />} cursor={false} />
+            <ErgChartTooltip content={<ErgChartTooltipContent hideIndicator labelFormatter={(time) => `${String(time)} – ${minutesToTime(toMinutes(String(time)) + 15)}`} />} cursor={false} />
             <Bar dataKey="in" fill="var(--color-in)" maxBarSize={20} name="Lượt vào" radius={[4, 4, 0, 0]} />
             {shiftStart ? (
               <ReferenceLine
                 label={{ fill: ergLightColor.textSecondary, position: "top", value: `${shiftStart} vào ca` }}
                 stroke={ergLightColor.textSecondary}
                 strokeDasharray="4 3"
+                // The shift starts where its bucket starts, not in the middle of the column.
+                position="start"
                 x={bucketOf(shiftStart)}
               />
             ) : null}

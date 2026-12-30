@@ -72,9 +72,14 @@ export function averageScore(days: readonly HomeActivityDay[]): number | null {
 
 export type ActivityDayRow = { date: string; label: string; practice: number; test: number; score: number | null };
 
-/** The last `range` days as chart rows. */
+/** Fewest days a chart keeps: with less, a new school's first hand-ins would be one lone column. */
+const MIN_DAYS = 7;
+
+/** The last `range` days as chart rows, from the first day with a hand-in: the days before it would only be an empty stretch. */
 export function activityDayRows(days: readonly HomeActivityDay[], range: number): ActivityDayRow[] {
-  return days.slice(-range).map((day) => ({ date: day.date, label: dayLabel(day.date), practice: day.practice, test: day.test, score: averageScore([day]) }));
+  const window = days.slice(-range);
+  const first = window.findIndex((day) => day.practice + day.test > 0);
+  return window.slice(Math.min(Math.max(0, first), Math.max(0, window.length - MIN_DAYS))).map((day) => ({ date: day.date, label: dayLabel(day.date), practice: day.practice, test: day.test, score: averageScore([day]) }));
 }
 
 export type ActivityHourRow = { label: string; today: number | null; average: number };
@@ -82,9 +87,13 @@ export type ActivityHourRow = { label: string; today: number | null; average: nu
 /** The current hour in Vietnam, whatever the device's time zone. */
 export const vietnamHour = (now = new Date()) => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Ho_Chi_Minh" }).format(now));
 
-/** Chart rows of the day by hour; an hour still to come has no value, which is not the same as zero hand-ins. */
+/** The hours before this one are drawn only when they have hand-ins. */
+const DAY_START = 6;
+
+/** Chart rows of the day by hour, without the quiet night before it; an hour still to come has no value, which is not the same as zero hand-ins. */
 export function activityHourRows(hours: readonly HomeActivityHour[], currentHour: number): ActivityHourRow[] {
-  return hours.map(({ hour, today, average }) => ({ label: `${hour}h`, today: hour > currentHour && today === 0 ? null : today, average }));
+  const busy = hours.findIndex(({ hour, today, average }) => hour >= DAY_START || today > 0 || average >= 0.5);
+  return hours.slice(Math.max(0, busy)).map(({ hour, today, average }) => ({ label: `${hour}h`, today: hour > currentHour && today === 0 ? null : today, average }));
 }
 
 export type ActivityTrend = { direction: "up" | "down" | "flat"; text: string };
@@ -106,8 +115,8 @@ export type ActivityKpi = {
   trend: ActivityTrend | null;
   /** What the trend compares with. */
   trendLabel: string;
-  /** Last 7 days, oldest first. */
-  spark: number[];
+  /** Counts of the last 7 days, oldest first; the score has none, its columns would all look alike. */
+  spark?: number[];
 };
 
 /** The three activity numbers of the home page: today so far against last week up to the same time, the score against the 7 days before. */
@@ -124,7 +133,7 @@ export function activityKpis(data: HomeActivity): ActivityKpi[] {
     {
       id: "active",
       label: "Học sinh hoạt động hôm nay",
-      value: today ? String(today.activeStudents ?? 0) : null,
+      value: today ? (today.activeStudents ?? 0).toLocaleString("vi-VN") : null,
       trend: percentTrend(today?.activeStudents ?? 0, lastWeek?.activeStudents ?? null),
       trendLabel: "so với cùng giờ tuần trước",
       spark: week.map((day) => day.activeStudents ?? 0),
@@ -132,7 +141,7 @@ export function activityKpis(data: HomeActivity): ActivityKpi[] {
     {
       id: "submissions",
       label: "Bài nộp hôm nay",
-      value: today ? String(total(today)) : null,
+      value: today ? total(today).toLocaleString("vi-VN") : null,
       trend: percentTrend(total(today), lastWeek?.submissions ?? null),
       trendLabel: "so với cùng giờ tuần trước",
       spark: week.map(total),
@@ -143,8 +152,6 @@ export function activityKpis(data: HomeActivity): ActivityKpi[] {
       value: score === null ? null : scoreText(score),
       trend: scoreDiff === null ? null : { direction: scoreDiff > 0 ? "up" : scoreDiff < 0 ? "down" : "flat", text: `${scoreDiff > 0 ? "+" : ""}${scoreText(scoreDiff)}` },
       trendLabel: "so với 7 ngày trước",
-      // A day without scores keeps the last known average so the line does not dive to zero.
-      spark: week.reduce<number[]>((points, day) => [...points, averageScore([day]) ?? points[points.length - 1] ?? score ?? 0], []),
     },
   ];
 }
@@ -152,17 +159,14 @@ export function activityKpis(data: HomeActivity): ActivityKpi[] {
 /** True when the shown range has at least one hand-in. */
 export const hasSubmissions = (rows: readonly ActivityDayRow[]) => rows.some((row) => row.practice + row.test > 0);
 
-/** SVG path data of a sparkline inside a `width` x `height` box: the line, and the same line closed down to the baseline. */
-export function sparklinePaths(values: readonly number[], width: number, height: number): { line: string; area: string } | null {
-  if (values.length < 2) return null;
+export type SparkBar = { height: number; width: number; x: number; y: number };
+
+/** Columns of a small chart inside a `width` x `height` box, all from the baseline; a day above zero is always visible. */
+export function sparkBars(values: readonly number[], width: number, height: number): SparkBar[] {
   const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const step = width / (values.length - 1);
-  const points = values.map((value, index) => {
-    // 1px inset keeps the stroke inside the box at both extremes.
-    const y = height - 1 - ((value - min) / (max - min)) * (height - 2);
-    return `${(index * step).toFixed(1)},${y.toFixed(1)}`;
+  const step = width / values.length;
+  return values.map((value, index) => {
+    const tall = value > 0 ? Math.max(1.5, (value / max) * height) : 0;
+    return { height: tall, width: step * 0.7, x: index * step + step * 0.15, y: height - tall };
   });
-  const line = `M${points.join("L")}`;
-  return { line, area: `${line}L${width},${height}L0,${height}Z` };
 }
