@@ -23,6 +23,7 @@ import { exportTodayPunches } from "./export-timesheet";
 import { PunchInHistogram } from "./punch-in-histogram";
 import { PunchReviewDialog } from "./punch-review-dialog";
 import { RecentPunchesTable } from "./recent-punches-table";
+import { RemindedTodayCard } from "./reminded-today-card";
 import { SchoolFilter } from "./school-filter";
 import { TodayPeopleCard } from "./today-people-card";
 import { TodayKpiRow } from "./today-kpi-row";
@@ -38,7 +39,9 @@ export function AdminTodayPage() {
   const schoolId = search.schoolId ?? "";
   const today = todayInput();
   const date = search.date && isIsoDate(search.date) ? search.date : today;
-  const { data, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
+  const { data: answer, isPlaceholderData, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
+  // The hook keeps the previous day's or school's answer while the next one loads: never show, act on or export it here.
+  const data = isPlaceholderData ? undefined : answer;
   // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a single school's manager (403).
   const weekday = new Date(`${date}T00:00:00`).getDay() || 7;
   const shifts = useCompanySettings().data?.shifts;
@@ -82,11 +85,15 @@ export function AdminTodayPage() {
       ) : (
         <>
           <TodayKpiRow data={data} />
-          <TodayPeopleCard key={`${schoolId}:${date}`} data={data} schools={schools.data ?? []} />
+          <TodayPeopleCard key={`${schoolId}:${date}`} data={data} isToday={date === today} schools={schools.data ?? []} />
+          {date === today ? <RemindedTodayCard key={`reminded:${schoolId}`} reminders={data.reminders} /> : null}
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" } }}>
             <PunchInHistogram buckets={data.inBuckets ?? []} shiftStart={hhmm(shift?.startTime) || undefined} />
             <ActionItemsCard
               items={data.actionItems ?? []}
+              reminders={data.reminders}
+              people={data.people}
+              isToday={date === today}
               onReview={setReviewing}
               onOpen={(item) => go(`${APPROVALS}?id=${encodeURIComponent(item.targetId ?? "")}`)}
               onView={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)}

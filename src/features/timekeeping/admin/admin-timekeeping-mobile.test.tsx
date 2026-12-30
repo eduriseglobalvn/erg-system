@@ -243,3 +243,46 @@ describe("AdminTimekeepingMobile while the next board is loading", () => {
     expect(screen.queryByRole("button", { name: "Duyệt đơn DT-2026-0001" })).not.toBeInTheDocument();
   });
 });
+
+describe("AdminTimekeepingMobile reminders", () => {
+  it("shows when a person was last reminded and offers Nhắc lại", async () => {
+    renderMobile({ ...TODAY, reminders: [{ userId: "u2", at: new Date(Date.now() - 5 * 60_000).toISOString() }] });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(await screen.findByText("Đã nhắc 1 lần · 5 phút trước")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nhắc lại Trần C" })).toBeInTheDocument();
+  });
+
+  it("points to the list above for the other people not punched", async () => {
+    renderMobile({ ...TODAY, people: [{ userId: "x", name: "Mai", status: "NOT_PUNCHED", canRemind: true }] });
+    expect(await screen.findByRole("button", { name: "Nhắc Mai" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(screen.getByText("Chỉ hiện người có tiết trong 30 phút tới. Người còn lại nhắc được ở danh sách bên trên.")).toBeInTheDocument();
+  });
+});
+
+describe("AdminTimekeepingMobile canRemind", () => {
+  it("has no button on a card whose person cannot be reminded, and does not promise reminding from the list above", async () => {
+    renderMobile({ ...TODAY, people: [{ userId: "u2", name: "Trần C", status: "NOT_PUNCHED", canRemind: false }] });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(screen.getByText("Trần C chưa chấm, có tiết lúc 07:30")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nhắc Trần C" })).not.toBeInTheDocument();
+    expect(screen.getByText("Chỉ hiện người có tiết trong 30 phút tới. Xem đủ người chưa chấm ở danh sách bên trên.")).toBeInTheDocument();
+  });
+});
+
+describe("AdminTimekeepingMobile reminded today", () => {
+  const reminders = [{ userId: "u2", name: "Trần C", at: new Date().toISOString(), remindedBy: "Admin A" }];
+
+  it("closes the Cần nhắc tab with the day's reminders", async () => {
+    renderMobile({ ...TODAY, reminders });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (1)" }));
+    expect(screen.getByRole("heading", { name: "Đã nhắc hôm nay (1 người)" })).toBeInTheDocument();
+  });
+
+  it("is not shown for a past day", async () => {
+    h.search = { date: "2026-11-06" };
+    renderMobile({ ...TODAY, reminders });
+    fireEvent.click(await screen.findByRole("tab", { name: "Cần nhắc (0)" }));
+    expect(screen.queryByRole("heading", { name: /Đã nhắc hôm nay/ })).not.toBeInTheDocument();
+  });
+});
