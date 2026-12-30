@@ -16,10 +16,11 @@ export const ASSIGNMENT_STATUS: Record<SchoolAssignmentStatus, { label: string; 
 
 export type AssignmentForm = { userId: string; schoolId: string; slotIds: string[]; from: string; to: string };
 
-export function validateAssignment(form: AssignmentForm) {
+/** `today`: the earliest start allowed; "" once the assignment has started (its date is locked). */
+export function validateAssignment(form: AssignmentForm, today: string) {
   return {
     userId: form.userId ? "" : "Chọn một người",
     slotIds: form.slotIds.length ? "" : "Chọn ít nhất một tiết",
-    dates: !form.from || !form.to ? "Chọn từ ngày và đến ngày" : form.to < form.from ? "Đến ngày phải sau hoặc bằng Từ ngày" : "",
+    dates: !form.from || !form.to ? "Chọn từ ngày và đến ngày" : form.from < today ? "Ngày bắt đầu phải từ hôm nay" : form.to < form.from ? "Đến ngày phải sau hoặc bằng Từ ngày" : "",
   };
 }

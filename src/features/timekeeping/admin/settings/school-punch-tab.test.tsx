@@ -129,6 +129,17 @@ describe("assign dialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("refuses a typed start date before today without asking the server", async () => {
+    await openNew();
+    await pick();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Thứ 2 · 14:00–15:30 · 6A1 · Tin học" }));
+    date("Từ ngày", "2020-01-06");
+    date("Đến ngày", "2099-05-31");
+    save();
+    expect(screen.getByText("Ngày bắt đầu phải từ hôm nay")).toBeInTheDocument();
+    expect(h.api.save).not.toHaveBeenCalled();
+  });
+
   it("says when the person has no published lesson here", async () => {
     h.api.periodOptions.mockResolvedValue({ hasSite: true, slots: [] });
     await openNew();

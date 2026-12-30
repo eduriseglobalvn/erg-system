@@ -59,7 +59,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
   const slots = [...offered, ...lost];
   // Never send a lesson that is not on screen (the dates moved the list).
   const slotIds = options.data ? values.slotIds.filter((id) => slots.some((slot) => slot.slotId === id)) : values.slotIds;
-  const problems = validateAssignment({ ...values, slotIds });
+  const problems = validateAssignment({ ...values, slotIds }, started ? "" : today);
   const noSite = options.data?.hasSite === false;
   // A started assignment keeps today as it is: new lessons begin tomorrow (the server splits it).
   const lessonsChange = started && [...slotIds].sort().join() !== (assignment?.slots ?? []).map((slot) => slot.slotId).sort().join();
@@ -145,7 +145,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
           </Box>
           <Box>
             <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-              <DatePicker disabled={started} format="DD/MM/YYYY" label="Từ ngày" onChange={(value) => form.setFieldValue("from", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.from)} />
+              <DatePicker disabled={started} format="DD/MM/YYYY" label="Từ ngày" minDate={started ? undefined : dayjs(today)} onChange={(value) => form.setFieldValue("from", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.from)} />
               <DatePicker format="DD/MM/YYYY" label="Đến ngày" minDate={toPicker(values.from) ?? undefined} onChange={(value) => form.setFieldValue("to", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.to)} />
             </Box>
             {attempted ? <Problem text={problems.dates} /> : null}
