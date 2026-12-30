@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 // The student portal and quiz player are the cold path for whole school labs behind a slow international link
 // (the FE and API both sit in Hong Kong). Precaching them lets a machine fetch the exam JS once, off-peak.
-const LAB_COLD_PATH_ROOTS = [/^assets\/student-page-/, /^assets\/player-shell-runtime-/];
+const LAB_COLD_PATH_ROOTS = [/^assets\/student-page-/, /^assets\/prefetch-student-home-/, /^assets\/player-shell-runtime-/];
 // Static imports only; dynamic import("./x.js") stays lazy.
 const STATIC_IMPORT_PATTERN = /(?:import|from)\s*["']\.\/([\w.-]+\.js)["']/g;
 
