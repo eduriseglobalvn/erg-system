@@ -320,7 +320,7 @@
     "font": 0
   },
   "src/features/games/pop/engine/pop-model.ts": {
-    "hex": 6,
+    "hex": 7,
     "font": 0
   },
   "src/features/games/pop/engine/pop-sheet.ts": {
@@ -328,11 +328,11 @@
     "font": 0
   },
   "src/features/games/pop/engine/pop-theme.ts": {
-    "hex": 55,
+    "hex": 57,
     "font": 0
   },
   "src/features/games/pop/engine/pop-view-2d.ts": {
-    "hex": 10,
+    "hex": 8,
     "font": 0
   },
   "src/features/games/pop/engine/pop-view-3d.ts": {

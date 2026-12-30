@@ -1,7 +1,7 @@
 // The only door between the LMS and the maze: keys in, pictures out. three.js is fetched here, and only where the
 // machine can draw it; a machine that cannot, or draws it too slowly, plays on the flat board.
 import type { ClientMessage } from "@/features/games/game-types";
-import { readEvents, readTable, type PopPawn, type PopTable } from "@/features/games/pop/engine/pop-model";
+import { readEvents, readTable, type PopNote, type PopPawn, type PopTable } from "@/features/games/pop/engine/pop-model";
 import { PopPlay, type Dir } from "@/features/games/pop/engine/pop-play";
 import { buddySheet, petSheet, type PopSheet } from "@/features/games/pop/engine/pop-sheet";
 import type { PopView } from "@/features/games/pop/engine/pop-view";
@@ -23,8 +23,10 @@ export type PopSetup = {
   /** The shared game clock in ms. */
   clock: () => number;
   send: (message: ClientMessage) => boolean;
-  /** The table changed in a way the HUD shows: scores, levels, somebody caught. */
+  /** The table changed in a way the HUD shows: scores, levels, somebody trapped. */
   onChange: (table: PopTable) => void;
+  /** Somebody was trapped, got free, was soaked or opened a chest. */
+  onNote: (note: PopNote, table: PopTable) => void;
 };
 
 const KEYS: Record<string, Dir> = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
@@ -53,6 +55,8 @@ export function startPop(parent: HTMLElement, setup: PopSetup): PopGame {
   const play = new PopPlay(setup.me, (type, data) => void setup.send({ type, data } as ClientMessage));
   const looks = new Map<string, PopSheet | null>();
   const held: Dir[] = [];
+  /** A key let go before a frame saw it held, or pressed during a step: it still walks one square. */
+  let tapped: Dir | null = null;
   let view: PopView = startPopFlat(parent);
   let controlled = false;
   let paused = false;
@@ -97,7 +101,7 @@ export function startPop(parent: HTMLElement, setup: PopSetup): PopGame {
     if (!paused) t = setup.clock();
     const { table } = play;
     if (!table) return;
-    if (controlled && !paused) play.step(held.at(-1) ?? null, t, ms);
+    if (controlled && !paused && play.step(held.at(-1) ?? tapped, t, ms)) tapped = null;
     view.draw({ table, t, ms, pawns: play.shows(ms, sheetOf), blasts: play.blasts, breaking: play.breaking, maze: play.maze, calm });
 
     counted += 1;
@@ -121,7 +125,10 @@ export function startPop(parent: HTMLElement, setup: PopSetup): PopGame {
     if (dir) {
       const at = held.indexOf(dir);
       if (at >= 0) held.splice(at, 1);
-      if (down && controlled) held.push(dir);
+      if (down && controlled) {
+        held.push(dir);
+        if (!event.repeat) tapped = dir;
+      }
     }
     if (!controlled || (!dir && !DROP_KEYS.includes(event.code))) return;
     event.preventDefault();
@@ -144,7 +151,10 @@ export function startPop(parent: HTMLElement, setup: PopSetup): PopGame {
         play.load(table);
         setup.onChange(table);
       } else if (type === "pop.ev") {
-        if (play.apply(readEvents(data), ms) && play.table) setup.onChange(play.table);
+        const events = readEvents(data);
+        if (!play.table) return;
+        if (play.apply(events, ms)) setup.onChange(play.table);
+        for (const event of events) if (event.k === "n") setup.onNote(event, play.table);
       } else if (type === "pop.fix") {
         const { x, y } = data as { x: number; y: number };
         play.fix(x, y);
@@ -152,7 +162,10 @@ export function startPop(parent: HTMLElement, setup: PopSetup): PopGame {
     },
     control(on) {
       controlled = on;
-      if (!on) held.splice(0);
+      if (!on) {
+        held.splice(0);
+        tapped = null;
+      }
     },
     pause(on) {
       paused = on;

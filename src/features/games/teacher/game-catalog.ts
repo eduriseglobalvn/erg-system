@@ -76,7 +76,7 @@ export const GAMES: Record<GameType, CatalogGame> = {
     logo: popLogo,
     stage: `url("${popBackdrop}") 50% 50% / cover`,
     accent: blue[800],
-    blurb: "Mỗi bàn một mê cung: thả bóng nước để phá hòm, nhặt đồ và nhốt đối thủ vào bong bóng. Trả lời đúng để mạnh lên và thoát bong bóng.",
+    blurb: "Mỗi bàn một mê cung: thả bóng nước để phá hòm, nhặt đồ và nhốt đối thủ vào bong bóng. Bị nhốt thì trả lời đúng để thoát, mở hòm vàng thì trả lời đúng để mạnh lên.",
     facts: [["Cách chơi", "Theo bàn 3-5 bạn"], ["Kỹ năng", "Trả lời và phản xạ"], ["Thời lượng hợp lý", "8-15 phút"], ["Mê cung", "3D, có bản 2D cho máy yếu"]],
     note: "Bước sau: chọn bài và thời lượng. Số bạn mỗi bàn chọn ở phòng chờ. Trò này chơi trên máy tính, bằng bàn phím.",
   },

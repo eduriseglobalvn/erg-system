@@ -40,8 +40,8 @@ export type PopView = {
   destroy: () => void;
 };
 
-/** Room in CSS pixels the score panels take above the board and the hint below it. */
-export const HUD_ROOM = { top: 72, bottom: 44 } as const;
+/** Room in CSS pixels for the line above the board (what is happening to the player) and the hint below it. */
+export const HUD_ROOM = { top: 48, bottom: 44 } as const;
 export const BREAK_MS = 260;
 export const PUFF_FADE_MS = 240;
 
