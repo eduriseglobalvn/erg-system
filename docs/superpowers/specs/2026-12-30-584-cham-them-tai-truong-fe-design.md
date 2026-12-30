@@ -40,8 +40,8 @@ Cơ sở [ Cơ sở A      v]
 Hộp thoại «Gán chấm tại trường» (`ErgDialog`; ở 375 px các ô xếp một cột):
 
 ```
-Chọn người   [Tìm theo tên hoặc email      ]   (chọn một)
 Trường       [ Cơ sở A v ]
+Chọn người   [ gõ tên v ]   (giáo viên đang dạy ở trường đó)
 Tiết hằng tuần
   [x] Thứ 2 · 14:00–15:30 · Lớp 6A1 · Môn
   [ ] Thứ 4 · 07:30–09:00 · Lớp 7A2 · Môn
@@ -55,6 +55,7 @@ Từ ngày [01/01/2027]   Đến ngày [31/03/2027]
 | Lỗi | «Có lỗi xảy ra» / «Không tải được danh sách lượt gán.» + «Tải lại» |
 | Trống | «Chưa gán ai» / «Người được gán sẽ chấm thêm vào/ra tại trường. Ngày công không đổi.» |
 | Trường chưa có địa điểm | «Trường này chưa có địa điểm chấm công.» + nút «Thêm địa điểm» (mở tab «Địa điểm & làm từ xa»); khoá «Gán người» |
+| Đổi tiết của lượt đã bắt đầu | «Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.»; khoá «Từ ngày» |
 | Người không có tiết | «Người này chưa có tiết dạy đã công bố ở trường này.» |
 | Người không có quyền chấm công | hiện nguyên câu BE trả về |
 | Thiếu dữ liệu | «Chọn một người» · «Chọn ít nhất một tiết» · «Đến ngày phải sau hoặc bằng Từ ngày» |
@@ -83,6 +84,7 @@ Chấm công                                    [📅]
 Hôm nay …  Công của tôi …  [Tạo đơn]
 ```
 
+- Tải lại `today` khi tới mỗi mốc `inOpensAt`, giờ hết tiết, `outClosesAt`.
 - Chấm ngay trong khối, không sang màn khác, không chụp ảnh.
 - Chỉ xin vị trí khi máy chủ nói đang tới lượt chấm (không xin khi chưa tới giờ / đã xong).
 - Nút của khối là `outlined`; nút `contained` duy nhất vẫn là nút tròn «Công ngày». Khi công ngày không còn gì để bấm (nút tròn bị khoá) và khối trường đang tới lượt, nút của khối là `contained`.
@@ -99,7 +101,7 @@ Hôm nay …  Công của tôi …  [Tạo đơn]
 | GPS yếu (> `maxAccuracyM`) | «GPS chưa chính xác (±{n} m), ra chỗ thoáng rồi thử lại» | khoá |
 | Ngoài vùng | «Ngoài vùng {địa điểm} · cách {n} m (tối đa {r} m)» | khoá |
 | Trong vùng, chưa vào | «Trong vùng {địa điểm} · cách {n} m» | «Chấm vào tại trường» |
-| Trong vùng nhưng đã trễ | thêm dòng «Đã qua giờ vào tiết {hh:mm}, lượt này sẽ ghi trễ» | «Chấm vào tại trường» |
+| Trong vùng nhưng đã trễ (`lateMinutesIfNow` > 0) | thêm dòng «Đã qua giờ vào tiết {hh:mm}, lượt này sẽ ghi trễ» | «Chấm vào tại trường» |
 | Đã vào | «Đã vào lúc 13:52» hoặc «Đã vào lúc 14:05 · trễ 5 phút»; chờ ra: «Chấm ra mở từ 15:30» | khoá tới giờ |
 | Tới giờ ra | như «Trong vùng» | «Chấm ra tại trường» |
 | Đã đủ | «Đã chấm đủ tại trường · 13:52 – 15:41» | không có nút |
@@ -167,7 +169,7 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 | Thẻ, dòng | `components/punch/punch-card.tsx` (`PunchCard`, `CardRow`); giờ: `punch-format.ts` (`hhmm`) |
 | Gửi chống trùng | `newIdempotencyKey`, `noAnswer` (`api/`); theo cách của `components/punch/use-punch-attempt.ts` |
 | Popup | `components/punch/punch-reminder-dialog.tsx` |
-| Chọn người | `admin/settings/person-picker.tsx` (thêm tuỳ chọn chọn một) |
+| Chọn người | MUI `Autocomplete` trên `candidates`; tìm bỏ dấu bằng `matchesStudentName` |
 | Lọc cơ sở, URL | `admin/school-filter.tsx`, `admin/use-admin-search.ts` |
 | Danh sách lọc + thẻ/bảng | theo `admin/today-people-card.tsx`, `today-people-list.tsx` |
 | Hộp thoại, xác nhận, ngày, trạng thái | `components/erg-mui/` (`ErgDialog`, `ErgConfirmDialog`, `ErgSkeleton`, `ErgErrorState`, `ErgEmptyState`, `ErgStatusChip`, `ErgTable`); `DatePicker` như `admin/admin-today-page.tsx` |
@@ -175,41 +177,16 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 
 **File mới** (mỗi file < 300 dòng): `components/punch/school-punch-card.tsx`, `school-punch-state.ts` (+ test), `use-school-punch.ts`; `admin/settings/school-punch-tab.tsx`, `school-punch-dialog.tsx`; `admin/school-punch-today-card.tsx`; `api/school-punch-api.ts`, `school-punch-query.ts`.
 
-**File sửa:** `punch-today-page.tsx` (151), `punch-reminder-dialog.tsx` (76), `timekeeping-settings-page.tsx` (58), `admin-today-page.tsx` (109), `person-picker.tsx` (54), `timekeeping-types.ts` (119) — đều còn dưới 300. `src/lib/api/api-endpoints.ts` đã **419 dòng** từ trước, chỉ thêm vài dòng đường dẫn, không tách trong ticket này.
+**File sửa:** `punch-today-page.tsx` (151), `punch-reminder-dialog.tsx` (76), `timekeeping-settings-page.tsx` (58), `admin-today-page.tsx` (109), `timekeeping-types.ts` (119) — đều còn dưới 300. `src/lib/api/api-endpoints.ts` đã **419 dòng** từ trước, chỉ thêm vài dòng đường dẫn, không tách trong ticket này.
 
-## 6. Dữ liệu cần từ API
+## 6. Dữ liệu từ API
 
-Mốc giờ là ISO có múi giờ như `serverTime` hiện nay; ngày là `yyyy-MM-dd`.
+Theo mục 3 của thiết kế BE (`erg-spring-boot`, `docs/superpowers/specs/2026-12-30-584-cham-them-tai-truong-design.md`), không chép lại ở đây. Những điểm FE dựa vào:
 
-**a. `GET /me/today` — thêm `schoolPunches[]`** (vắng hoặc rỗng = không hiện gì; người nghỉ phép/công tác/ngày lễ/tiết huỷ: không trả mục)
-
-| Trường | Dùng để |
-|---|---|
-| `schoolId`, `schoolName` | tiêu đề khối, khoá gửi |
-| `sites[]` (`SiteView`: id, name, lat, lng, radiusM) | đo khoảng cách để hiện |
-| `periodStart`, `periodEnd` | đầu tiết đầu, cuối tiết cuối |
-| `inOpensAt`, `inClosesAt`, `outOpensAt`, `outClosesAt` | câu «mở từ», «đã hết giờ» |
-| `in`, `out`: `serverTime`, `lateMinutes` (ở `in`) | trạng thái đã chấm |
-| `nextDirection` (`IN`/`OUT`/vắng) | có nút không, nút gì |
-| `blockCode`, `blockReason` | lý do khoá nút |
-| `reminder` (`IN`/`OUT`/vắng) | popup — **tách khỏi** `today.reminder` |
-
-`maxAccuracyM` dùng trường sẵn có ở `today`.
-
-**b. Chấm** — `POST` riêng, header `Idempotency-Key`. Gửi: `schoolId`, `direction`, `lat`, `lng`, `accuracyM`, `mockReported`. Nhận: `direction`, `serverTime`, `lateMinutes`. Lỗi: `code` + câu tiếng Việt, trong đó có số mét khi ngoài vùng (`OUTSIDE_PUNCH_ZONE`, `GPS_TOO_WEAK`, `OUTSIDE_PUNCH_WINDOW`, `PERIOD_LOCKED`, `ASSIGNMENT_NOT_FOUND`).
-
-**c. Admin gán**
-
-| API | Trường |
-|---|---|
-| Danh sách theo `schoolId` | `id`, `userId`, `userName`, `schoolId`, `from`, `to`, `status` (`ACTIVE`/`UPCOMING`/`ENDED`/`STOPPED`), `slots[]`: `slotId`, `weekday` (1–7), `start`, `end` (`HH:mm`), `className`, `subjectName`, `missing` (không còn trong lịch) |
-| Tiết để chọn theo `userId` + `schoolId` | `hasSite`, `slots[]` như trên |
-| Tạo / sửa | `userId`, `schoolId`, `slotIds[]`, `from`, `to` |
-| Dừng | theo `id` |
-
-Không dùng được `admin/teaching/periods` có sẵn: trả từng buổi theo ngày, không phải tiết hằng tuần, không có khoá tiết.
-
-**d. Admin theo dõi** — `GET ?date=&schoolId=` (bỏ `schoolId` = mọi trường trong quyền): `rows[]` gồm `userId`, `name`, `schoolId`, `schoolName`, `periodStart`, `periodEnd`, `inAt`, `outAt`, `lateMinutes`, `inState` (`ON_TIME`/`LATE`/`MISSING`/`PENDING`), `outState` (`DONE`/`MISSING`/`PENDING`), `onLeave`. `MISSING` do máy chủ quyết khi hết hạn; `PENDING` hiện «Chưa tới giờ» (trước giờ mở) hoặc «Đang chờ».
+- Hộp thoại gán: `candidates?schoolId=` (chọn trường trước, rồi người), `period-options` (`hasSite`, `slots[]`, `slotId` là chuỗi mờ).
+- Sửa lượt đã bắt đầu: chỉ đổi «Đến ngày» thì sửa tại chỗ; đổi tiết thì áp dụng từ ngày mai, có `id` mới. Sau mỗi lần ghi FE tải lại danh sách.
+- Người chấm: `schoolPunches[]` trong `today` (có `lateMinutesIfNow`, `reminder` riêng).
+- Theo dõi: `inState`/`outState` có thêm `NOT_OPEN` (hiện «Chưa tới giờ»; `PENDING` hiện «Đang chờ»); `onLeave: true` thì cả hai là `null`; lượt không bắt buộc cũng `null` (hiện «—»).
 
 ## 7. Kiểm thử (đợt 2)
 

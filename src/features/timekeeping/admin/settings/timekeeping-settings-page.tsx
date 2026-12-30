@@ -7,16 +7,20 @@ import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
+import { useSchoolAssignments } from "../../api/school-punch-query";
 import { CompanySettingsGate } from "./company-settings-gate";
 import { PerSchool } from "./per-school-settings";
 import { PolicyPanel } from "./policy-panel";
+import { SchoolPunchPanel } from "./school-punch-tab";
 import { ShiftsPanel } from "./shifts-panel";
 
 const COMPANY = "Áp dụng chung toàn công ty · thay đổi áp dụng ngay từ hôm nay";
 const SCHOOL = "Áp dụng theo cơ sở · thay đổi áp dụng ngay từ hôm nay";
 const TABS = [
   { id: "sites", label: "Địa điểm & làm từ xa", description: SCHOOL },
+  { id: "school", label: "Chấm tại trường", description: SCHOOL },
   { id: "shifts", label: "Ca làm việc", description: COMPANY },
   { id: "policy", label: "Chính sách công", description: COMPANY },
   { id: "days", label: "Ngày nghỉ & thứ 7", description: "Áp dụng toàn hệ thống" },
@@ -24,18 +28,23 @@ const TABS = [
 
 /** A04: shifts and policy are one rule for the company; sites and remote work stay per school. */
 export function TimekeepingSettingsPage() {
-  const [index, setIndex] = useState(0);
-  const tab = TABS[index];
+  const [id, setId] = useState<(typeof TABS)[number]["id"]>("sites");
+  // An older server has no such API: no tab then.
+  const assignments = useSchoolAssignments();
+  const missing = assignments.error instanceof ApiClientError && assignments.error.status === 404;
+  const tabs = TABS.filter((item) => item.id !== "school" || !missing);
+  const tab = tabs.find((item) => item.id === id) ?? tabs[0];
 
   return (
     <Box sx={{ display: "grid", gap: 2, px: { xs: 2, sm: 3 }, py: 2 }}>
       <ErgPageHeader description={tab.description} title="Cấu hình chấm công" />
-      <Tabs allowScrollButtonsMobile aria-label="Cấu hình chấm công" onChange={(_, next: number) => setIndex(next)} value={index} variant="scrollable">
-        {TABS.map((item, i) => <Tab id={`tk-settings-tab-${i}`} key={item.id} label={item.label} />)}
+      <Tabs allowScrollButtonsMobile aria-label="Cấu hình chấm công" onChange={(_, next: typeof id) => setId(next)} value={tab.id} variant="scrollable">
+        {tabs.map((item) => <Tab id={`tk-settings-tab-${item.id}`} key={item.id} label={item.label} value={item.id} />)}
       </Tabs>
-      <Box aria-labelledby={`tk-settings-tab-${index}`} role="tabpanel" sx={{ maxWidth: 960, minWidth: 0 }}>
+      <Box aria-labelledby={`tk-settings-tab-${tab.id}`} role="tabpanel" sx={{ maxWidth: 960, minWidth: 0 }}>
         {/* Stays mounted (hidden) so its unsaved values survive a look at another tab. */}
         <Box hidden={tab.id !== "sites"}><PerSchool /></Box>
+        {tab.id === "school" ? <SchoolPunchPanel onAddSite={() => setId("sites")} /> : null}
         {tab.id === "shifts" ? <CompanySettingsGate>{(settings) => <ShiftsPanel shifts={settings.shifts ?? []} />}</CompanySettingsGate> : null}
         <Box hidden={tab.id !== "policy"}>
           <CompanySettingsGate>{(settings) => <PolicyPanel settings={settings} />}</CompanySettingsGate>

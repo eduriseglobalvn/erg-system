@@ -414,6 +414,12 @@ export const API_ENDPOINTS = {
       saturdayMode: (date: string) => `${timekeepingRoot}/admin/saturday-modes/${encodeApiPathSegment(date)}` as ContractPath,
       remoteRules: "/api/v1/timekeeping/admin/remote-rules" satisfies ContractPath,
       remoteRule: (id: string) => `${timekeepingRoot}/admin/remote-rules/${encodeApiPathSegment(id)}` as ContractPath,
+      // shortcut: `as` until the BE exports these paths (#584), then `satisfies` after `api:sync`.
+      schoolAssignments: "/api/v1/timekeeping/admin/school-assignments" as ContractPath,
+      schoolAssignment: (id: string) => `${timekeepingRoot}/admin/school-assignments/${encodeApiPathSegment(id)}` as ContractPath,
+      schoolAssignmentStop: (id: string) => `${timekeepingRoot}/admin/school-assignments/${encodeApiPathSegment(id)}/stop` as ContractPath,
+      schoolAssignmentCandidates: "/api/v1/timekeeping/admin/school-assignments/candidates" as ContractPath,
+      schoolAssignmentPeriodOptions: "/api/v1/timekeeping/admin/school-assignments/period-options" as ContractPath,
     },
   },
 } as const;

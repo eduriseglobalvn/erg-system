@@ -1,0 +1,157 @@
+import { useForm, useStore } from "@tanstack/react-form";
+import Autocomplete from "@mui/material/Autocomplete";
+import Box from "@mui/material/Box";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import dayjs, { type Dayjs } from "dayjs";
+import "dayjs/locale/vi";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgSelect } from "@/components/erg-mui/erg-form";
+import { ErgDialog } from "@/components/erg-mui/erg-overlays";
+import { todayInput } from "@/domain/formatters/format-date";
+import { matchesStudentName } from "@/domain/school/student-name-order";
+import { useSaveSchoolAssignment, useSchoolCandidates, useSchoolPeriodOptions } from "../../api/school-punch-query";
+import type { SchoolAssignment } from "../../api/school-punch-types";
+import { requestErrorText } from "../../components/requests/request-model";
+import type { SchoolOption } from "../school-filter";
+import { MISSING_SLOT, slotText, validateAssignment, type AssignmentForm } from "./school-punch-model";
+
+const toPicker = (iso: string) => (iso ? dayjs(iso) : null);
+const fromPicker = (value: Dayjs | null) => (value?.isValid() ? value.format("YYYY-MM-DD") : "");
+
+type Props = { assignment?: SchoolAssignment; schoolId: string; schools: readonly SchoolOption[]; onClose: () => void };
+
+function Problem({ text }: { text: string }) {
+  return text ? <Typography color="error" role="alert" variant="caption">{text}</Typography> : null;
+}
+
+/** School first, then one of its own teachers, then their weekly lessons. An edit keeps who and where. */
+export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Props) {
+  const today = todayInput();
+  const started = Boolean(assignment && assignment.from <= today);
+  const form = useForm({
+    defaultValues: {
+      userId: assignment?.userId ?? "",
+      schoolId: assignment?.schoolId ?? schoolId,
+      slotIds: assignment?.slots.map((slot) => slot.slotId) ?? [],
+      from: assignment?.from ?? today,
+      to: assignment?.to ?? "",
+    } satisfies AssignmentForm,
+  });
+  const values = useStore(form.store, (state) => state.values);
+  const [attempted, setAttempted] = useState(false);
+  const candidates = useSchoolCandidates(assignment ? "" : values.schoolId);
+  const options = useSchoolPeriodOptions(values.userId, values.schoolId, values.from);
+  const save = useSaveSchoolAssignment();
+
+  const offered = options.data?.slots ?? [];
+  // A lesson that left the timetable is not offered any more but may stay on the assignment.
+  const lost = (assignment?.slots ?? []).filter((slot) => slot.missing && !offered.some((o) => o.slotId === slot.slotId));
+  const slots = [...offered, ...lost];
+  // Never send a lesson that is not on screen (the dates moved the list).
+  const slotIds = options.data ? values.slotIds.filter((id) => slots.some((slot) => slot.slotId === id)) : values.slotIds;
+  const problems = validateAssignment({ ...values, slotIds });
+  const noSite = options.data?.hasSite === false;
+  // A started assignment keeps today as it is: new lessons begin tomorrow (the server splits it).
+  const lessonsChange = started && [...slotIds].sort().join() !== (assignment?.slots ?? []).map((slot) => slot.slotId).sort().join();
+  const person = assignment
+    ? { userId: assignment.userId, userName: assignment.userName }
+    : candidates.data?.find((c) => c.userId === values.userId) ?? null;
+
+  const submit = () => {
+    setAttempted(true);
+    if (noSite || Object.values(problems).some(Boolean)) return;
+    save.mutate(
+      { id: assignment?.id, body: { ...values, slotIds } },
+      { onSuccess: () => { toast.success("Đã lưu lượt gán"); onClose(); } },
+    );
+  };
+  const toggle = (id: string) =>
+    form.setFieldValue("slotIds", values.slotIds.includes(id) ? values.slotIds.filter((v) => v !== id) : [...values.slotIds, id]);
+  const pickSchool = (next: string) => {
+    form.setFieldValue("schoolId", next);
+    form.setFieldValue("userId", "");
+    form.setFieldValue("slotIds", []);
+  };
+
+  return (
+    <ErgDialog
+      actions={
+        <>
+          <ErgButton onClick={onClose} variant="text">Huỷ</ErgButton>
+          <ErgButton disabled={noSite} loading={save.isPending} onClick={submit} variant="contained">Lưu lượt gán</ErgButton>
+        </>
+      }
+      onClose={onClose}
+      open
+      title={assignment ? "Sửa lượt chấm tại trường" : "Gán chấm tại trường"}
+    >
+      <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
+        <Box sx={{ display: "grid", gap: 2, pt: 1 }}>
+          <ErgSelect disabled={Boolean(assignment)} label="Trường" onChange={(event) => pickSchool(event.target.value)} options={schools.map((s) => ({ label: s.name, value: s.id }))} size="small" value={values.schoolId} />
+          <Box>
+            <Autocomplete
+              disabled={Boolean(assignment)}
+              filterOptions={(list, state) => list.filter((c) => matchesStudentName(c.userName, state.inputValue))}
+              getOptionKey={(c) => c.userId}
+              getOptionLabel={(c) => c.userName}
+              isOptionEqualToValue={(a, b) => a.userId === b.userId}
+              loading={candidates.isFetching}
+              loadingText="Đang tải…"
+              noOptionsText="Không tìm thấy giáo viên đang dạy ở trường này."
+              onChange={(_, next) => { form.setFieldValue("userId", next?.userId ?? ""); form.setFieldValue("slotIds", []); }}
+              options={candidates.data ?? []}
+              renderInput={(params) => <TextField {...params} label="Chọn người" size="small" />}
+              value={person}
+            />
+            {candidates.isError ? <Problem text={requestErrorText(candidates.error)} /> : null}
+            {attempted ? <Problem text={problems.userId} /> : null}
+          </Box>
+          <Box aria-labelledby="school-punch-slots" role="group">
+            <Typography id="school-punch-slots" variant="subtitle2">Tiết hằng tuần</Typography>
+            {!values.userId ? (
+              <Typography color="text.secondary" variant="body2">Chọn người để xem các tiết.</Typography>
+            ) : options.isError ? (
+              <Problem text={requestErrorText(options.error)} />
+            ) : !options.data ? (
+              <ErgSkeleton height={72} />
+            ) : noSite ? (
+              <Problem text="Trường này chưa có địa điểm chấm công." />
+            ) : slots.length === 0 ? (
+              <Typography color="text.secondary" variant="body2">Người này chưa có tiết dạy đã công bố ở trường này.</Typography>
+            ) : (
+              <Box sx={{ display: "grid" }}>
+                {slots.map((slot) => (
+                  <FormControlLabel
+                    control={<Checkbox checked={values.slotIds.includes(slot.slotId)} onChange={() => toggle(slot.slotId)} />}
+                    key={slot.slotId}
+                    label={lost.includes(slot) ? `${slotText(slot)} (${MISSING_SLOT})` : slotText(slot)}
+                  />
+                ))}
+              </Box>
+            )}
+            {attempted && values.userId ? <Problem text={problems.slotIds} /> : null}
+            {lessonsChange ? <Typography color="text.secondary" role="status" variant="caption">Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.</Typography> : null}
+          </Box>
+          <Box>
+            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+              <DatePicker disabled={started} format="DD/MM/YYYY" label="Từ ngày" onChange={(value) => form.setFieldValue("from", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.from)} />
+              <DatePicker format="DD/MM/YYYY" label="Đến ngày" minDate={toPicker(values.from) ?? undefined} onChange={(value) => form.setFieldValue("to", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.to)} />
+            </Box>
+            {attempted ? <Problem text={problems.dates} /> : null}
+          </Box>
+          {save.isError ? <Typography color="error" role="alert" variant="body2">{requestErrorText(save.error)}</Typography> : null}
+        </Box>
+      </LocalizationProvider>
+    </ErgDialog>
+  );
+}
