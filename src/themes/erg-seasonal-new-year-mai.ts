@@ -131,9 +131,11 @@ const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licO
 const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
 
 /* ---------- the staff page behind the cards: warm paper, a step deeper at night (owner's pick, 30/12/2026) ---------- */
+const paper = (eve: boolean) => (eve ? "#EFDCCB" : "#FBF1E4");
+
 function page(time: NoelTime): ChromeSx {
   const eve = time === "evening";
-  const ground = eve ? "#EFDCCB" : "#FBF1E4";
+  const ground = paper(eve);
   const edge = eve ? "#D3B69B" : "#DFC7AC";
   const under = { backgroundColor: eve ? "#E2C7AE" : "#F0DEC7" };
   return {
@@ -149,7 +151,6 @@ function page(time: NoelTime): ChromeSx {
     "--erg-color-success": "#12692F",
     // The shell's own two only: pages have main and header elements of their own.
     "& [data-erg-page='main'], & [data-erg-page='header']": { backgroundColor: ground },
-    "& [data-testid='erg-mobile-dock-backdrop']": { background: `linear-gradient(to top, ${ground} 70%, transparent)` },
     // Icons and outlined buttons that sit on the paper get a white seat; the sidebar is left as it is.
     "& [data-erg-page='header'] .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
     // Not the wish button, which sits on the banner's lacquer.
@@ -168,7 +169,7 @@ function page(time: NoelTime): ChromeSx {
 
 export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
   pageSx: page(time),
-  pageText: { error: "#B42318", secondary: "#573F33" },
+  pageText: { error: "#B42318", ground: paper(time === "evening"), secondary: "#573F33" },
   sidebarSx: side(time, true),
   dockSx: {
     ...(time === "evening"
