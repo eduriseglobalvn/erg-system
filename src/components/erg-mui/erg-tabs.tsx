@@ -34,7 +34,8 @@ export const ergSegmentedTabsSx = {
   minHeight: 42,
   p: "3px",
   borderRadius: `${t.radius.control}px`,
-  bgcolor: t.color.divider,
+  // A season that darkens the dividers keeps the track light through this.
+  bgcolor: `var(--erg-color-track, ${t.color.divider})`,
   "& .MuiTabs-indicator": { display: "none" },
   "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: "2px" },
   "& .MuiTab-root": {

@@ -143,7 +143,8 @@ function page(time: NoelTime): ChromeSx {
     "--erg-color-surfaceMuted": "#F8EEE0",
     "--erg-color-border": edge,
     "--erg-color-divider": edge,
-    "--erg-color-textMuted": "#5F473A",
+    "--erg-color-track": eve ? "#E6D0B9" : "#F3E5D2",
+    "--erg-color-textMuted": "#573F33",
     "--erg-color-textSoft": "#6E5647",
     "--erg-color-success": "#12692F",
     // The shell's own two only: pages have main and header elements of their own.
@@ -153,10 +154,12 @@ function page(time: NoelTime): ChromeSx {
     "& [data-erg-page='header'] .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
     // Not the wish button, which sits on the banner's lacquer.
     "& main .MuiButton-outlined:not(.erg-on-art)": { backgroundColor: "#FFFDFA" },
+    // The header's search seat: its grey is faint even on white.
+    "& [data-erg-search]": { backgroundColor: "#FFFDFA", borderColor: edge, "& span": { color: "#573F33" } },
     // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
     "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.MuiPaper-root *)": { color: "#0058B0" },
     "& [data-erg-page='main'] .MuiToggleButton-root.Mui-selected": { color: "#004F9E" },
-    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#5F473A" },
+    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#573F33" },
     "@media (hover: hover)": {
       "& [data-erg-page='header'] .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
     },
@@ -165,7 +168,7 @@ function page(time: NoelTime): ChromeSx {
 
 export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
   pageSx: page(time),
-  pageText: { error: "#B42318", secondary: "#5F473A" },
+  pageText: { error: "#B42318", secondary: "#573F33" },
   sidebarSx: side(time, true),
   dockSx: {
     ...(time === "evening"
