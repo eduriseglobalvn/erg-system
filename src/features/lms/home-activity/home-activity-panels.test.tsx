@@ -17,6 +17,7 @@ const data: HomeActivity = {
   days,
   hours: Array.from({ length: 24 }, (_, hour) => ({ hour, today: hour === 9 ? 4 : 0, average: 1 })),
   schools: [],
+  lastWeekSoFar: { submissions: 7, activeStudents: 13 },
 };
 
 describe("home activity panels", () => {
@@ -27,7 +28,8 @@ describe("home activity panels", () => {
     expect(screen.getByRole("region", { name: "Số liệu chính" })).toBeInTheDocument();
     expect(screen.getByText("Đã xếp môn")).toBeInTheDocument();
     expect(screen.getByText("90%")).toBeInTheDocument();
-    expect(screen.getAllByText(/tuần trước/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("so với cùng giờ tuần trước")).toHaveLength(2);
+    expect(screen.getByText("+100%")).toBeInTheDocument();
   });
 
   it("draws the charts once they load, and says so when there is nothing to draw", async () => {

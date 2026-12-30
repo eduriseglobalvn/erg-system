@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { LegendRow, NARROW, panelTableSx, SchoolPager, SchoolPanel, SchoolPanelRow, Segments, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
-import { MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { MonitorNameButton } from "@/features/lcms/school-management/monitoring/monitor-ranking-panels";
 import { absenceRate, attendanceRate, formatCount, formatPercent1, leftRate, missed, niceTop, percent } from "@/features/lcms/school-management/monitoring/monitor-model";
 import type { MonitorView } from "@/features/lcms/school-management/monitoring/monitor-view";
@@ -87,7 +87,7 @@ export function MonitorAttendancePanels({ view }: { view: MonitorView }) {
         <SchoolPager page={page} />
       </SchoolPanel>
       <SchoolPanel action={<LegendRow items={[[m.weak, "Không phép"], [m.excused, "Có phép"]]} />} grow={NARROW} title="Tỉ lệ vắng theo tuần">
-        <MonitorAreaChart
+        <MonitorTrendChart
           domain={[0, top]}
           format={(value) => `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`}
           height={360}
@@ -99,7 +99,7 @@ export function MonitorAttendancePanels({ view }: { view: MonitorView }) {
             values: { absent: percent(week.absent, week.turns), excused: percent(week.excused, week.turns) },
           }))}
           series={[{ color: m.weak, key: "absent", label: "Không phép" }, { color: m.excused, key: "excused", label: "Có phép" }]}
-          stacked
+          sinceFirst
         />
       </SchoolPanel>
     </SchoolPanelRow>

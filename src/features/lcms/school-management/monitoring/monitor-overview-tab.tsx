@@ -3,11 +3,11 @@ import { useState } from "react";
 
 import { LegendRow, NARROW, SchoolPanel, SchoolPanelRow, Segments, WIDE } from "@/features/lcms/school-management/components/school-ui";
 import { MonitorAttendancePanels } from "@/features/lcms/school-management/monitoring/monitor-attendance-panels";
-import { BarRows, MonitorAreaChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
+import { BarRows, MonitorTrendChart } from "@/features/lcms/school-management/monitoring/monitor-charts";
 import { attendanceRate, change, didRate, formatCount, formatPercent, formatPercent1, goodRate, missed, percent, quality, qualityLevel, QUALITY_META, sumNow, weakRate } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { MonitorKpis } from "@/features/lcms/school-management/monitoring/monitor-kpis";
 import { MonitorRankingPanel, MonitorVersusPanel } from "@/features/lcms/school-management/monitoring/monitor-ranking-panels";
-import { MonitorTopicPanels } from "@/features/lcms/school-management/monitoring/monitor-topic-panels";
+import { ALL, MonitorTopicPanel, type TopicFocus } from "@/features/lcms/school-management/monitoring/monitor-topic-panel";
 import { cutNote, type MonitorView, rankRows, TOP_ROWS } from "@/features/lcms/school-management/monitoring/monitor-view";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -16,12 +16,12 @@ const m = t.monitor;
 const FAR_BELOW = 8;
 
 export function MonitorOverviewTab({ view }: { view: MonitorView }) {
-  // The class whose topics are on show; a click on its bar or column picks it.
-  const [classId, setClassId] = useState("");
+  const [topics, setTopics] = useState<TopicFocus>({ by: "topic", topic: ALL, unitId: ALL });
   const { monitor, previous, week } = view;
   const left = sumNow(monitor.units, "left");
   const students = monitor.units.reduce((sum, unit) => sum + unit.studentCount, 0);
-  const pick = (id: string) => (view.school ? setClassId(id === classId ? "" : id) : view.selectSchool(id));
+  // Inside a school a class bar shows that class's topics below; over all schools it opens the school.
+  const pick = (id: string) => (view.school ? setTopics({ by: "topic", topic: ALL, unitId: id }) : view.selectSchool(id));
 
   return (
     <>
@@ -37,10 +37,10 @@ export function MonitorOverviewTab({ view }: { view: MonitorView }) {
       />
       <SchoolPanelRow>
         <SchoolPanel action={<LegendRow items={[[m.good, "Tốt (từ 800)"], [m.pass, "Đạt (500–799)"], [m.weak, "Dưới 500"], [m.none, "Chưa làm"]]} />} grow={WIDE} title="Tỉ lệ làm bài theo tuần">
-          <MonitorAreaChart
+          <MonitorTrendChart
             domain={[0, 100]}
             format={formatPercent}
-            height={340}
+            height={300}
             label="Tỉ lệ học sinh làm bài theo mức điểm qua các tuần"
             points={view.weeks.map((w, i) => {
               const parts = { good: w.good, none: w.assigned - w.done, pass: w.done - w.good - w.weak, weak: w.weak };
@@ -53,12 +53,12 @@ export function MonitorOverviewTab({ view }: { view: MonitorView }) {
               };
             })}
             series={[{ color: m.good, key: "good", label: "Tốt" }, { color: m.pass, key: "pass", label: "Đạt" }, { color: m.weak, key: "weak", label: "Dưới 500" }, { color: m.none, key: "none", label: "Chưa làm" }]}
-            stacked
+            sinceFirst
           />
         </SchoolPanel>
         <ParticipationPanel onPick={pick} view={view} />
       </SchoolPanelRow>
-      <MonitorTopicPanels classId={classId} onPick={pick} view={view} />
+      <MonitorTopicPanel focus={topics} onFocus={setTopics} view={view} />
       <MonitorAttendancePanels view={view} />
       {view.school ? <MonitorVersusPanel view={view} /> : <MonitorRankingPanel view={view} />}
     </>

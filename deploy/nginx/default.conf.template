@@ -126,6 +126,15 @@ server {
         try_files $uri =404;
     }
 
+    # PET models (2-4 MB) are asked for with ?v=<content hash> (vite.config.ts), so a copy never goes stale.
+    # Cloudflare keeps .glb only with a Cache Rule for it.
+    location ~ ^/pets3d/[^/]+\.glb$ {
+        # No `always`: a missing model must not be remembered for a year.
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        include /etc/nginx/security-headers.conf;
+        try_files $uri =404;
+    }
+
     location ~* \.(?:js|css|woff2|png|jpg|jpeg|svg|ico|webp)$ {
         expires 1h;
         add_header Cache-Control "public, max-age=3600" always;

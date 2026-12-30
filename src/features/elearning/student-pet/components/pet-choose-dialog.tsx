@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
-import { FIRST_PICK_TIER, PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
+import { FIRST_PICKS, PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
 
 type Props = { open: boolean; pet: StudentPet; saving: boolean; onClose: () => void; onChoose: (species: string, name: string | null) => void };
 
@@ -20,12 +20,11 @@ export function hatchSummary(pet: StudentPet): string {
 export const isRetired = (pet: StudentPet) => Boolean(pet.name) || pet.growth > 0;
 
 /**
- * Shown once the egg hatches and no species is chosen yet; the choice is final. The first PET is picked among the tier A
- * species; every other egg is opened on PetHatchStage. Also shown to a student whose old species has no 3D counterpart
+ * Shown once the egg hatches and no species is chosen yet; the choice is final. The first PET is picked among FIRST_PICKS; every other egg is opened on PetHatchStage. Also shown to a student whose old species has no 3D counterpart
  * (the backend cleared it): the PET keeps its name, EXP and seeds.
  */
 export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props) {
-  const firstChoices = PET_SPECIES.filter((s) => s.tier === FIRST_PICK_TIER);
+  const firstChoices = PET_SPECIES.filter((s) => FIRST_PICKS.includes(s.key));
   const [species, setSpecies] = useState<string>(firstChoices[0].key);
   const [name, setName] = useState(pet.name ?? "");
   const chosen = PET_SPECIES.find((s) => s.key === species) ?? firstChoices[0];
@@ -51,7 +50,7 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
         : `${hatchSummary(pet)} Chọn bạn đồng hành, chọn rồi thì không đổi được.`}
       actions={<ErgButton loading={saving} onClick={() => onChoose(species, name.trim() || null)}>Chọn {chosen.name.toLowerCase()}</ErgButton>}
     >
-      <PetSpeciesPicker value={species} onChange={setSpecies} stage={again ? pet.stage : 1} size={80} onlyTier={FIRST_PICK_TIER} />
+      <PetSpeciesPicker value={species} onChange={setSpecies} stage={again ? pet.stage : 1} size={80} only={FIRST_PICKS} />
       {nameField}
     </ErgDialog>
   );
