@@ -55,6 +55,6 @@ export function SeasonPageTheme({ children, text }: { children: ReactNode; text?
     : outer, [text]);
   // The deeper red is for words; a filled danger button keeps the theme's own.
   return createElement(ThemeProvider, { theme: patch, children: text
-    ? [createElement(GlobalStyles, { key: "filled", styles: { ".MuiButton-contained.MuiButton-colorError": { "--variant-containedBg": filled, backgroundColor: filled } } }), children]
+    ? [createElement(GlobalStyles, { key: "filled", styles: { ".MuiButton-contained.MuiButton-colorError": { "--variant-containedBg": filled } } }), children]
     : children });
 }

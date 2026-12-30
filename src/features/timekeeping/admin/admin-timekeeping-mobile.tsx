@@ -50,7 +50,7 @@ const { color, radius, shadow, statusTint } = ergEnterpriseTokens;
 
 // Canvas `.seg`: the three queues as an equal-width segmented control (still MUI tabs underneath).
 const segmentedTabs = {
-  bgcolor: color.divider,
+  bgcolor: `var(--erg-color-track, ${color.divider})`,
   borderRadius: `${radius.control}px`,
   minHeight: 0,
   p: "3px",

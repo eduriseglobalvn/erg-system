@@ -37,7 +37,7 @@ export function ChipChoice<T extends string>({ label, options, value, onChange, 
         {label}
       </Typography>
       {segmented ? (
-        <Box aria-labelledby={labelId} role="radiogroup" sx={{ bgcolor: color.divider, borderRadius: `${radius.control}px`, display: "flex", gap: 0.25, p: "3px" }}>
+        <Box aria-labelledby={labelId} role="radiogroup" sx={{ bgcolor: `var(--erg-color-track, ${color.divider})`, borderRadius: `${radius.control}px`, display: "flex", gap: 0.25, p: "3px" }}>
           {options.map((option) => {
             const selected = option.value === value;
             return (

@@ -41,3 +41,12 @@ it("draws the function sheet in the day's inks at any hour", () => {
 it("repaints only the shell's own main and header", () => {
   expect(JSON.stringify(maiStaffLook("day").pageSx)).not.toContain('"& main, & header"');
 });
+
+// Segments on a grey track keep their pressed look, and a disabled control stays grey.
+it("recolours only toggles that stand alone, and nothing disabled", () => {
+  const rules = Object.keys(maiStaffLook("day").pageSx as object);
+  const toggles = rules.filter((rule) => rule.includes("MuiToggleButton"));
+  expect(toggles).toHaveLength(2);
+  for (const rule of toggles) expect(rule).toContain(":not(.Mui-disabled):not([data-erg-track] *)");
+  expect(rules.find((rule) => rule.includes("MuiButton-text.MuiButton-colorPrimary, "))).toContain(":not(.Mui-disabled)");
+});

@@ -45,7 +45,7 @@ export function TeacherRoleToggle({ counts, fullWidth = false, onChange, value }
   if (counts.assistant === 0) return null;
   const items: [TeacherRoleFilter, string][] = [["all", `Tất cả · ${counts.all}`], ["main", `Dạy chính · ${counts.main}`], ["assistant", `Trợ giảng · ${counts.assistant}`]];
   return (
-    <Box aria-label="Vai trò" role="tablist" sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.control}px`, display: fullWidth ? "grid" : "flex", gridTemplateColumns: "repeat(3, 1fr)", ml: fullWidth ? 0 : 1, p: "2px" }}>
+    <Box aria-label="Vai trò" role="tablist" sx={{ bgcolor: `var(--erg-color-track, ${t.color.divider})`, borderRadius: `${t.radius.control}px`, display: fullWidth ? "grid" : "flex", gridTemplateColumns: "repeat(3, 1fr)", ml: fullWidth ? 0 : 1, p: "2px" }}>
       {items.map(([key, label]) => (
         <ButtonBase
           aria-selected={value === key} key={key} onClick={() => onChange(key)} role="tab"

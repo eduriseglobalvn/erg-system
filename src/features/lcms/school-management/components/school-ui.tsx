@@ -53,12 +53,13 @@ export function Segments<V extends number | string>({ label, onChange, options, 
   return (
     <ToggleButtonGroup
       aria-label={label}
+      data-erg-track
       exclusive
       onChange={(_, next: V | null) => { if (next !== null) onChange(next); }}
       size="small"
       value={value}
       sx={{
-        bgcolor: t.color.divider,
+        bgcolor: `var(--erg-color-track, ${t.color.divider})`,
         borderRadius: `${t.radius.control}px`,
         flexShrink: 0,
         gap: "2px",

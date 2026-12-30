@@ -207,7 +207,7 @@ export function CalendarWorkspaceToolbar(props: CalendarToolbarProps) {
         )}
 
         <Box sx={calendarToolbarActionsSx}>
-          <ToggleButtonGroup exclusive onChange={(_, value) => value && onModeChange(value as CalendarMode)} size="small" sx={viewToggleSx} value={mode}>
+          <ToggleButtonGroup data-erg-track exclusive onChange={(_, value) => value && onModeChange(value as CalendarMode)} size="small" sx={viewToggleSx} value={mode}>
             {viewOptions.map(({ icon: Icon, label, value }) => (
               <ToggleButton aria-label={label} key={value} value={value}>
                 <Icon sx={{ fontSize: 17, mr: 0.5 }} />{label}

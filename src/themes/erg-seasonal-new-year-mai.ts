@@ -133,6 +133,9 @@ const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
 /* ---------- the staff page behind the cards: warm paper, a step deeper at night (owner's pick, 30/12/2026) ---------- */
 const paper = (eve: boolean) => (eve ? "#EFDCCB" : "#FBF1E4");
 
+// A toggle standing by itself on the page: segments of a grey track (data-erg-track) keep their own look.
+const PLAIN_TOGGLE = "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-disabled):not([data-erg-track] *)";
+
 function page(time: NoelTime): ChromeSx {
   const eve = time === "evening";
   const ground = paper(eve);
@@ -158,9 +161,9 @@ function page(time: NoelTime): ChromeSx {
     // The header's search seat: its grey is faint even on white.
     "& [data-erg-search]": { backgroundColor: "#FFFDFA", borderColor: edge, "& span": { color: "#573F33" } },
     // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
-    "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.MuiPaper-root *)": { color: "#0058B0" },
-    "& [data-erg-page='main'] .MuiToggleButton-root.Mui-selected": { color: "#004F9E" },
-    "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-selected)": { color: "#573F33", backgroundColor: "#FFFDFA", borderColor: edge },
+    "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.Mui-disabled):not(:disabled):not(.MuiPaper-root *)": { color: "#0058B0" },
+    [`${PLAIN_TOGGLE}.Mui-selected`]: { color: "#004F9E" },
+    [`${PLAIN_TOGGLE}:not(.Mui-selected)`]: { color: "#573F33", backgroundColor: "#FFFDFA", borderColor: edge },
     "@media (hover: hover)": {
       "& [data-erg-page='header'] .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
     },
