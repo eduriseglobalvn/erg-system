@@ -24,6 +24,7 @@ import { SchoolStudentsStep, studentsStepStatus } from "@/features/lcms/school-m
 import { SchoolTeachersStep } from "@/features/lcms/school-management/components/setup/school-teachers-step";
 import { useSchoolSetupDialogs } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
 import { SchoolAcademicYearPanel } from "@/features/lcms/school-management/components/school-academic-year-panel";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
@@ -35,6 +36,7 @@ const WAITING = { status: "withdrawal" } as const;
 export default function SchoolDetailFlowScreen() {
   const { schools, selectedSchool: school } = useSchoolManagementContext();
   const { canAccess } = useAdminShellModel();
+  const actions = useSchoolActions();
   const location = useLocation();
   const navigate = useNavigate();
   const leaveGuard = useRef<SchoolStepLeaveGuard | null>(null);
@@ -83,6 +85,7 @@ export default function SchoolDetailFlowScreen() {
   }
 
   const overview = schoolSetupOverview({
+    actions,
     coverage,
     listed: schools.find((item) => item.id === school.id),
     open,
@@ -108,9 +111,9 @@ export default function SchoolDetailFlowScreen() {
       actions={archived ? <SchoolArchiveAction /> : (
         <>
           {canAccess(adminPath("/schools/reports")) ? <ErgButton onClick={() => openScreen("/schools/reports")} variant="outlined">Xem giám sát</ErgButton> : null}
-          <ErgButton disabled={!school.studentCount} loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
-          <ErgButton disabled={!school.classes.length} onClick={() => openDialog({ kind: "students" })} startIcon={<FileUploadRoundedIcon />} variant="outlined">Nhập {meta.learnerLabel.toLowerCase()}</ErgButton>
-          <ErgButton onClick={() => openDialog({ kind: "classes" })} startIcon={<AddRoundedIcon />} variant="contained">Thêm lớp</ErgButton>
+          {actions.canManageStudents ? <ErgButton disabled={!school.studentCount} loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton> : null}
+          {actions.canManageStudents ? <ErgButton disabled={!school.classes.length} onClick={() => openDialog({ kind: "students" })} startIcon={<FileUploadRoundedIcon />} variant="outlined">Nhập {meta.learnerLabel.toLowerCase()}</ErgButton> : null}
+          {actions.canManageClasses ? <ErgButton onClick={() => openDialog({ kind: "classes" })} startIcon={<AddRoundedIcon />} variant="contained">Thêm lớp</ErgButton> : null}
         </>
       )}
       back={back}

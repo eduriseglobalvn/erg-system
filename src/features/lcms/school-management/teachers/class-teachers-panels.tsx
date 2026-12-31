@@ -9,7 +9,7 @@ import type { TrainingMonitor } from "@/features/lcms/school-management/monitori
 import type { TeacherGap } from "@/features/lcms/school-management/teachers/class-teachers-model";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: ReadonlyArray<TeacherGap>; monitor: TrainingMonitor; onAssign: (schoolId: string) => void }) {
+export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: ReadonlyArray<TeacherGap>; monitor: TrainingMonitor; onAssign?: (schoolId: string) => void }) {
   const missing = gaps.reduce((sum, gap) => sum + gap.classes, 0);
   const page = usePage(gaps, 5);
   const weeks = totalWeeks(monitor.units, monitor.weeks.length);
@@ -37,7 +37,7 @@ export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: Readonl
           {page.items.map((gap) => (
             <Box component="li" key={gap.id} sx={{ alignItems: "center", borderBottom: 1, borderColor: t.color.divider, display: "flex", gap: 1.5, justifyContent: "space-between", py: 0.875, "&:last-of-type": { borderBottom: 0 } }}>
               <Box sx={{ minWidth: 0, typography: "body2" }}><Box component="span" sx={{ fontWeight: "fontWeightMedium" }}>{gap.name}</Box> <Box component="span" sx={{ color: "text.secondary" }}>{gap.note}</Box></Box>
-              <ErgButton aria-label={`Gán giáo viên cho ${gap.name}`} onClick={() => onAssign(gap.schoolId)} size="small" variant="outlined">Gán</ErgButton>
+              {onAssign ? <ErgButton aria-label={`Gán giáo viên cho ${gap.name}`} onClick={() => onAssign(gap.schoolId)} size="small" variant="outlined">Gán</ErgButton> : null}
             </Box>
           ))}
         </Box>

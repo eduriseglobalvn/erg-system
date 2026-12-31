@@ -95,7 +95,8 @@ export default function AdminErgPortalShell() {
   const canAccess = useCallback((path: string) => canNavigateToAdminPath(path, granted, deniedPermissions, access), [access, granted, deniedPermissions]);
   const canApprove = canAccess(adminPath("/employees/teacher-absence"));
   const pendingApprovals = usePendingApprovalCount(canApprove && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
-  const canSeeTeachingHours = canAccess(adminPath("/employees/teaching-hours"));
+  // The page opens for readers; the month sheet behind the badge is for approvers.
+  const canSeeTeachingHours = canApprove && canAccess(adminPath("/employees/teaching-hours"));
   const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput(), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
   // Same cache key as the header bell (admin inbox = lcms), so this adds no request.
   const unreadNotifications = useUnreadNotificationCount("lcms", !AUTH_BYPASS_ENABLED && hasApiBase());
