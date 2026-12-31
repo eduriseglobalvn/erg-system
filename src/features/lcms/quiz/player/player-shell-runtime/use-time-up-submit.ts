@@ -1,3 +1,4 @@
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import type { PlayerLoadState, SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
@@ -84,9 +85,9 @@ export function useTimeUpSubmit({
           (await localQuizAttemptStore.getSession(activeSession.assignmentId, activeSession.quizId, attemptScope)) ?? activeSession;
         const failedSession = await localQuizAttemptStore.markSubmitFailed(
           latestSession,
-          error instanceof Error ? error.message : "Nộp bài không thành công.",
+          studentErrorText(error, "Nộp bài không thành công."),
         );
-        setSubmitError(error instanceof Error ? error.message : "Nộp bài không thành công. Vui lòng thử lại.");
+        setSubmitError(studentErrorText(error, "Nộp bài không thành công. Vui lòng thử lại."));
         setPhase(typeof navigator !== "undefined" && !navigator.onLine ? "waiting-network" : "failed");
         setLoadState({
           status: "ready",

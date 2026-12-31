@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { loadQuizEditorVersions, quizEditorDraftQueryOptions, usePublishQuizEditorDraftMutation, useSaveQuizEditorDraftMutation } from "@/features/lcms/quiz/quiz-editor";
+import { loadQuizEditorVersions } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-api";
+import { quizEditorDraftQueryOptions, usePublishQuizEditorDraftMutation, useSaveQuizEditorDraftMutation } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import { useUpdateQuizBankMetaMutation } from "@/features/question-bank/api/question-bank-query";
 import type { QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 import type { QuestionBankCopy } from "./question-bank-copy";

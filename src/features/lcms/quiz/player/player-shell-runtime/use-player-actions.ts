@@ -1,3 +1,4 @@
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
 
 import type { CheckedAnswerSave } from "./use-player-sync-effects";
@@ -344,7 +345,7 @@ export function usePlayerActions({
           setSubmitError("Mất kết nối. Câu trả lời đã được lưu an toàn và sẽ đồng bộ khi có mạng.");
         }
       })();
-      setSubmitError(error instanceof Error ? error.message : "Không thể đồng bộ câu trả lời lên máy chủ.");
+      setSubmitError(studentErrorText(error, "Không thể đồng bộ câu trả lời lên máy chủ."));
     }
     // Practice has no "Nộp bài" button: the last checked answer finishes the attempt, and only a server submit
     // makes it count for the teacher (the draft/answer endpoints keep nothing).
@@ -352,7 +353,7 @@ export function usePlayerActions({
       try {
         await submitReadyAttempt(activePackage, nextSession, nextAttempt, nextSession.answers);
       } catch (error) {
-        setSubmitError(error instanceof Error ? error.message : "Không thể nộp kết quả lên máy chủ.");
+        setSubmitError(studentErrorText(error, "Không thể nộp kết quả lên máy chủ."));
       }
     }
   }, [
@@ -391,9 +392,9 @@ export function usePlayerActions({
         (await localQuizAttemptStore.getSession(activeSession.assignmentId, activeSession.quizId, attemptScope)) ?? activeSession;
       const failedSession = await localQuizAttemptStore.markSubmitFailed(
         latestSession,
-        error instanceof Error ? error.message : "Nộp bài không thành công.",
+        studentErrorText(error, "Nộp bài không thành công."),
       );
-      setSubmitError(error instanceof Error ? error.message : "Nộp bài không thành công. Vui lòng thử lại.");
+      setSubmitError(studentErrorText(error, "Nộp bài không thành công. Vui lòng thử lại."));
       setLoadState({
         status: "ready",
         attempt: activeAttempt ? { ...activeAttempt, id: latestSession.attemptId } : createEmptyAttempt(activePackage, latestSession.attemptId),

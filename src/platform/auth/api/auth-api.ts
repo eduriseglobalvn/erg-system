@@ -239,7 +239,7 @@ export function shouldRetrySharedAuthLogin(error: unknown) {
   if (!(error instanceof Error)) return false;
   const status = error instanceof ApiClientError ? error.status : undefined;
   if (status && status !== 401) return false;
-  const message = error.message.toLowerCase();
+  const message = (error instanceof ApiClientError ? error.serverMessage : error.message).toLowerCase();
   return message.includes("missing authorization") || message.includes("authorization header");
 }
 

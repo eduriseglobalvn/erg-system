@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
-import { loadQuizEditorDraft, useDeleteQuizEditorQuizMutation, usePublishQuizEditorDraftMutation } from "@/features/lcms/quiz/quiz-editor";
+// Not the quiz-editor barrel: it also exports the editor screen, which the list would then download before asking for data.
+import { loadQuizEditorDraft } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-api";
+import { useDeleteQuizEditorQuizMutation, usePublishQuizEditorDraftMutation } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import { ApiClientError } from "@/lib/api-client/errors";
 import type { QuizEditorSlide } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";

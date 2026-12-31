@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, type Query } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { FORBIDDEN_MESSAGE, isForbiddenError, rateLimitMessage, SESSION_REFRESH_REQUESTED_EVENT } from "@/lib/api-client/errors";
+import { FORBIDDEN_MESSAGE, isForbiddenError, onStudentScreen, rateLimitMessage, SESSION_REFRESH_REQUESTED_EVENT, studentErrorWording } from "@/lib/api-client/errors";
 import { QUERY_POLICIES, shouldRetryQuery } from "@/lib/query-policy";
 
 // One toast however many requests hit the rate limit at once.
@@ -23,7 +23,10 @@ export function reportUnhandledMutationError(error: unknown, options: { onError?
   // transport.ts keeps the browser's own text ("Failed to fetch", "Load failed") as the message; never show it.
   const code = (error as { code?: unknown } | null)?.code;
   if (code === "NETWORK_ERROR" || code === "REQUEST_TIMEOUT") return void toast.error(NETWORK_MESSAGE, { id: NETWORK_TOAST_ID });
-  toast.error(error instanceof Error && error.message ? error.message : "Thao tác không thành công. Vui lòng thử lại.");
+  const fallback = "Thao tác không thành công. Vui lòng thử lại.";
+  // A student never reads English, also not from an error that client code threw.
+  const raw = error instanceof Error && error.message ? error.message : fallback;
+  toast.error(onStudentScreen() ? (studentErrorWording.text?.(error, fallback) ?? raw) : raw);
 }
 
 // A failed first load is shown by the page itself; a toast is only for failures the page
