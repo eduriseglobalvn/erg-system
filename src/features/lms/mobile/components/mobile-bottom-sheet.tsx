@@ -88,10 +88,10 @@ export function MobileBottomSheet({
       }}
     >
       {/* Handle + title row are the drag zone; touch-action none stops the browser scrolling instead. */}
-      <Box {...dragZone} sx={{ cursor: "grab", pb: 0.5, pt: 1.5, touchAction: "none" }}>
+      <Box {...dragZone} sx={{ cursor: "grab", flexShrink: 0, pb: 0.5, pt: 1.5, touchAction: "none" }}>
         <Box sx={{ bgcolor: "text.disabled", borderRadius: 4, height: 6, mx: "auto", opacity: 0.45, width: 48 }} />
       </Box>
-      <Stack {...dragZone} direction="row" spacing={1.5} sx={{ alignItems: "flex-start", justifyContent: "space-between", minHeight: 64, px: 2, py: 1.5, touchAction: "none" }}>
+      <Stack {...dragZone} direction="row" spacing={1.5} sx={{ alignItems: "flex-start", flexShrink: 0, justifyContent: "space-between", minHeight: 64, px: 2, py: 1.5, touchAction: "none" }}>
         {header ?? (
           <Box sx={{ minWidth: 0 }}>
             <Typography id={titleId} noWrap variant="h4">{title}</Typography>
@@ -103,7 +103,8 @@ export function MobileBottomSheet({
         </IconButton>
       </Stack>
       <Divider />
-      <Box sx={{ bgcolor: "background.default", maxHeight: "calc(88vh - 82px)", overflowY: "auto", "@supports (height: 1dvh)": { maxHeight: "calc(88dvh - 82px)" }, px: 2, py: 1.5 }}>
+      {/* Only the list gives way: it takes what the header leaves and scrolls. */}
+      <Box sx={{ bgcolor: "background.default", flex: "0 1 auto", minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {children}
       </Box>
     </Drawer>
