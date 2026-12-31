@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api-client";
+
 import { SchoolInformationStep, type SchoolStepLeaveGuard } from "@/features/lcms/school-management/components/setup/school-information-step";
 
 const saveSchool = vi.fn(async () => "s1");
+const refetch = vi.fn();
 const located = {
   id: "s1", name: "Trường A", district: "", principal: "", contactPhone: "", contactEmail: "",
   academicYear: "2026–2027", schoolType: "primary", status: "active", classes: [], students: [],
@@ -12,7 +15,7 @@ const located = {
 let school: Omit<typeof located, "location"> & { location: typeof located.location | null } = located;
 
 vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({
-  useSchoolManagementContext: () => ({ saveSchool, selectedSchool: school }),
+  useSchoolManagementContext: () => ({ refetch, saveSchool, selectedSchool: school }),
 }));
 
 beforeEach(() => { saveSchool.mockClear(); school = located; });
@@ -83,4 +86,16 @@ it("cannot confirm a leave with a wrong location", async () => {
   fireEvent.change(screen.getByLabelText(/^Vĩ độ/), { target: { value: "106" } });
   guard.current!(vi.fn());
   expect((await screen.findByRole("button", { name: "Xác nhận lưu" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("keeps what was typed when the school changed elsewhere meanwhile, and offers the new data", async () => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError("School profile has been updated by another request.", "CONFLICT", 409, "CONFLICT"));
+  renderStep();
+  fireEvent.change(screen.getByLabelText(/Điện thoại/), { target: { value: "0900" } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+  expect(await screen.findByText(/vừa được đổi ở nơi khác/)).toBeInTheDocument();
+  expect((screen.getByLabelText(/Điện thoại/) as HTMLInputElement).value).toBe("0900");
+  expect(refetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Tải dữ liệu mới" }));
+  expect(refetch).toHaveBeenCalled();
 });

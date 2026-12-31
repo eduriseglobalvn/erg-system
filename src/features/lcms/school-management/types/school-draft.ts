@@ -40,3 +40,7 @@ export function serverLocationErrors(error: unknown): LocationErrors {
   if (!(error instanceof ApiClientError)) return {};
   return SERVER_CODES[typeof error.details === "string" ? error.details : error.code] ?? {};
 }
+
+/** 409 other than a taken name: someone saved this school meanwhile, here or in the punch settings. */
+export const isStaleSchool = (error: unknown) =>
+  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE"].includes(typeof error.details === "string" ? error.details : error.code);

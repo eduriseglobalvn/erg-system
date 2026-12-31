@@ -14,7 +14,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
-import { serverLocationErrors, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
+import { isStaleSchool, serverLocationErrors, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { LocationFields } from "@/features/timekeeping/site/location-fields";
 import { type LocationErrors, validateLocation } from "@/features/timekeeping/site/location-model";
@@ -23,12 +23,12 @@ import { type LocationErrors, validateLocation } from "@/features/timekeeping/si
 export type SchoolStepLeaveGuard = (go: () => void) => void;
 
 export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void }) {
-  const { saveSchool, selectedSchool } = useSchoolManagementContext();
+  const { refetch, saveSchool, selectedSchool } = useSchoolManagementContext();
   if (!selectedSchool) return null;
-  return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}`} onLeaveGuard={onLeaveGuard} saveSchool={saveSchool} school={selectedSchool} />;
+  return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}`} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
 }
 
-function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; saveSchool: (draft: SchoolDraft, schoolId?: string) => Promise<string>; school: PartnerSchool }) {
+function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string) => Promise<string>; school: PartnerSchool }) {
   const [draft, setDraft] = useState<SchoolDraft>(() => toDraft(school));
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -36,6 +36,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
   const nameMissing = draft.name.trim() === "";
   const incomplete = nameMissing || Object.keys(validateLocation(draft)).length > 0;
   const [serverErrors, setServerErrors] = useState<LocationErrors>({});
+  const [stale, setStale] = useState(false);
   const [tries, setTries] = useState(0);
   const fields = useRef<HTMLDivElement>(null);
   useEffect(() => { if (tries) fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [tries]);
@@ -57,6 +58,12 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
     setDraft((current) => ({ ...current, ...change }));
   }
 
+  /** A refusal is put where it belongs; what was typed stays for another try. */
+  function refused(reason: unknown) {
+    setServerErrors(serverLocationErrors(reason));
+    setStale(isStaleSchool(reason));
+  }
+
   async function confirmSave() {
     if (incomplete || !pendingLeave) return;
     setSaving(true);
@@ -64,7 +71,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
       await saveSchool(draft, school.id);
       pendingLeave();
     } catch (reason) {
-      setServerErrors(serverLocationErrors(reason));
+      refused(reason);
     } finally {
       setSaving(false);
       setPendingLeave(null);
@@ -85,8 +92,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
     try {
       await saveSchool(draft, school.id);
     } catch (reason) {
-      setServerErrors(serverLocationErrors(reason));
-      // The global mutation toast shows the error; the draft stays for another try.
+      refused(reason); // the global mutation toast also shows it
     } finally {
       setSaving(false);
     }
@@ -110,6 +116,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
         <TextField label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
+      {stale ? <Alert action={<Button onClick={reload} variant="text">Tải dữ liệu mới</Button>} severity="warning">Thông tin trường (có thể là vị trí) vừa được đổi ở nơi khác. Tải dữ liệu mới rồi sửa lại; những gì bạn đang gõ sẽ được thay.</Alert> : null}
       <Box ref={fields} sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
         <Typography variant="subtitle2">Vị trí</Typography>
         {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
