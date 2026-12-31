@@ -43,7 +43,7 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
     <Box sx={{ display: "grid", gap: 2 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "space-between" }}>
         <SchoolFilter onChange={(next) => update({ schoolId: next })} schools={schools.data} value={schoolId} />
-        <ErgButton disabled={noSite || !sites.data} onClick={() => setEditing({})} startIcon={<AddIcon />} sx={{ width: { xs: "100%", sm: "auto" } }} variant="outlined">Gán người</ErgButton>
+        <ErgButton disabled={noSite || !sites.data} onClick={() => setEditing({})} startIcon={<AddIcon />} sx={{ width: { xs: "100%", sm: "auto" } }} variant="contained">Gán người</ErgButton>
       </Box>
       {sites.isError ? (
         <Alert action={<ErgButton onClick={() => void sites.refetch()} variant="text">Tải lại</ErgButton>} severity="error">Không tải được địa điểm của trường.</Alert>

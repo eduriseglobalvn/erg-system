@@ -22,7 +22,7 @@ const COMPANY = "Áp dụng chung toàn công ty · thay đổi áp dụng ngay 
 const SCHOOL = "Áp dụng theo cơ sở · thay đổi áp dụng ngay từ hôm nay";
 const TABS = [
   { id: "sites", label: "Địa điểm & làm từ xa", description: SCHOOL },
-  { id: "school", label: "Chấm tại trường", description: SCHOOL },
+  { id: "school", label: "Chấm tại trường", description: "Áp dụng theo cơ sở" },
   { id: "shifts", label: "Ca làm việc", description: COMPANY },
   { id: "policy", label: "Chính sách công", description: COMPANY },
   { id: "days", label: "Ngày nghỉ & thứ 7", description: "Áp dụng toàn hệ thống" },

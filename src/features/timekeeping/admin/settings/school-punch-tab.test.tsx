@@ -45,6 +45,17 @@ beforeEach(() => {
   h.api.stop.mockResolvedValue({ ...ACTIVE, status: "STOPPED" });
 });
 
+describe("the tab itself", () => {
+  it("does not promise «from today» and has Gán người as its one contained button", async () => {
+    const { container } = withClient(<TimekeepingSettingsPage />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Chấm tại trường" }));
+    await screen.findByText("Nguyễn A");
+    expect(screen.getByText("Áp dụng theo cơ sở")).toBeInTheDocument();
+    const contained = [...container.querySelectorAll(".MuiButton-contained")].filter((node) => !node.closest("[hidden]"));
+    expect(contained.map((node) => node.textContent)).toEqual(["Gán người"]);
+  });
+});
+
 describe("assignment list", () => {
   it("shows each assignment with its lessons, dates and status", async () => {
     h.api.assignments.mockResolvedValue([ACTIVE, { ...ACTIVE, id: "a2", userName: "Trần B", status: "STOPPED", slots: [{ ...SLOT, missing: true }] }]);

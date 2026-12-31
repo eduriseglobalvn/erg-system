@@ -77,7 +77,7 @@ export function SchoolPunchDialog({ assignment, onAddSite, onClose, schoolId, sc
   const personError = candidates.isError ? requestErrorText(candidates.error) : attempted ? problems.userId : "";
   const dateError = attempted ? problems.dates : "";
   const fromIsWrong = !values.from || (!started && values.from < today);
-  const dateField = (wrong: boolean) => ({ size: "small" as const, error: wrong && Boolean(dateError), helperText: wrong ? dateError : "" });
+  const dateField = (wrong: boolean) => ({ size: "small" as const, /* `false` would switch off the picker's own red state */ error: (wrong && Boolean(dateError)) || undefined, helperText: wrong ? dateError : "" });
 
   const submit = () => {
     setAttempted(true);
