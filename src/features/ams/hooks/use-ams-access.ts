@@ -21,7 +21,6 @@ export interface AmsAccess {
   canRunAudit: boolean;
   canExportAssets: boolean;
   canCloseDepreciation: boolean;
-  canExportDepreciation: boolean;
   canReadRoles: boolean;
 }
 
@@ -48,7 +47,6 @@ export function useAmsAccess(): AmsAccess {
       canRunAudit: any("ams.inventory.run", "ams.manage"),
       canExportAssets: any("ams.asset.export"),
       canCloseDepreciation: any("ams.depreciation.close", "ams.finance"),
-      canExportDepreciation: any("ams.depreciation.export", "ams.admin"),
       canReadRoles: access.canOpen("/admin/access"),
     };
   }, [access]);

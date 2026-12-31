@@ -39,7 +39,7 @@ describe("useAmsAccess", () => {
 
   it("shows an accountant prices, depreciation and export, but nothing that changes an asset", () => {
     state.access = moneyReaderAccess;
-    expect(allowed()).toEqual(["canCloseDepreciation", "canExportAssets", "canExportDepreciation", "canSeeCost", "canSeeTotals"]);
+    expect(allowed()).toEqual(["canCloseDepreciation", "canExportAssets", "canSeeCost", "canSeeTotals"]);
     expect(access().canOpen("/ams/depreciation")).toBe(true);
     expect(access().canOpen("/ams/lots/new")).toBe(false);
   });

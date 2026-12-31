@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { invalidateIam } from "@/features/iam/hooks/use-iam-queries";
 import { iamErrorText } from "@/features/iam/lib/iam-errors";
+import { refreshMyAccess } from "@/platform/auth/access/my-access-store";
 
 /**
  * A write of the access console. Any of them can change members, roles, screens and the overview at once, so all IAM
@@ -15,6 +16,8 @@ export function useIamCommand<TInput, TResult>(run: (input: TInput) => Promise<T
     onSuccess: () => {
       if (success) toast.success(success);
       void invalidateIam(client);
+      // The write may have changed what the person at the screen may open.
+      void refreshMyAccess();
     },
     onError: (error) => {
       if (showError) toast.error(iamErrorText(error));

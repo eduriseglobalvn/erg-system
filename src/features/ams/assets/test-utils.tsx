@@ -25,7 +25,6 @@ export function amsAccessStub({ manage = true, money = true, readRoles = true }:
     canRunAudit: manage,
     canExportAssets: money,
     canCloseDepreciation: money,
-    canExportDepreciation: money,
     canReadRoles: readRoles,
   };
 }
