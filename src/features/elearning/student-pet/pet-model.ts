@@ -149,8 +149,9 @@ export const eggTier = (rarity: string): PetTier => (rarity in TIER_LABELS ? (ra
 /** The art folder in public/pets/egg; null for the first egg, which has no element. */
 export const eggArt = (pet: Pick<StudentPet, "eggElement" | "eggRarity">) => (pet.eggElement && pet.eggRarity ? `${pet.eggElement}_${pet.eggRarity}` : null);
 
-const PAINT = { C: "common", B: "rare", A: "epic", S: "legend" } as const;
-export const tierPaint = (tier: PetTier) => ergPetShopTokens.rarity[PAINT[tier]];
+/** The shop's rarity colours name the same four steps. */
+export const TIER_PAINT = { C: "common", B: "rare", A: "epic", S: "legend" } as const;
+export const tierPaint = (tier: PetTier) => ergPetShopTokens.rarity[TIER_PAINT[tier]];
 /** One picture a rarity for the eggs that keep their element until the hatch. */
 export const TIER_EGG: Record<PetTier, string> = { C: "gio_C", B: "nuoc_B", A: "lua_A", S: "anhsang_S" };
 export const eggReady = (egg: Pick<PetEgg, "warmth" | "need">) => egg.warmth >= egg.need;
@@ -190,8 +191,17 @@ export function speciesShare(key: string | null | undefined, factor = 1): number
   if (!tier) return null;
   return (100 * factor) / (YEAR_SPECIES.filter((s) => s.tier === tier).length - 1 + factor);
 }
-export const EGG_SLOTS = 3;
-export const PET_PLACES = 2;
+export const EGG_SLOTS = 5;
+/** PETs on the screen at once. */
+export const PETS_SHOWN = 2;
+
+/** One PET the student has; id null: the one being raised. */
+export type MyPet = { id: string | null; species: string; name: string | null; stage: number; shown: boolean };
+/** Every hatched PET, the one being raised first. */
+export const myPets = (pet: Pick<StudentPet, "hatched" | "species" | "name" | "stage" | "shown" | "kept">): MyPet[] => [
+  ...(pet.hatched && pet.species ? [{ id: null, species: pet.species, name: pet.name ?? null, stage: pet.stage, shown: pet.shown }] : []),
+  ...pet.kept.map((k) => ({ id: k.id, species: k.species, name: k.name ?? null, stage: k.stage, shown: k.shown })),
+];
 /** Eggs on sale (backend WalletEngine.EGGS holds the prices that count). */
 export const EGG_OFFERS = {
   random: { key: "egg_random", name: "Trứng ngẫu nhiên", coins: 400, gems: 0 },

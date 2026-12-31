@@ -9,6 +9,8 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
 import { loadMyWalletHistory, studentWalletKeys, type StudentWallet, type WalletEvent } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { Row } from "@/features/elearning/student-pet/components/pet-growth";
+import { HowItWorks, ShopArt } from "@/features/elearning/student-pet/components/pet-shop-kit";
 import { FOOD, itemName, itemPrice, petName, SHOP_ITEMS, signed } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
@@ -16,6 +18,8 @@ import { ergPetShopTokens } from "@/themes/erg-pet-shop-tokens";
 const shop = ergPetShopTokens;
 const priceOf = (key: string) => (key === FOOD.key ? FOOD : SHOP_ITEMS.find((i) => i.key === key) ?? { coins: 0, gems: 0 });
 
+/** The things with a picture of their own. */
+const ART: ReadonlySet<string> = new Set([FOOD.key, ...SHOP_ITEMS.map((i) => i.key)]);
 const KIND_NOTE: Record<string, string> = { REDO: " · làm lại", PRACTICE: " · Tự ôn", RUSHFIX: " · bù xu nộp vội", PRACFIX: " · bù xu Tự ôn" };
 
 export function eventText(e: WalletEvent): [string, string] {
@@ -44,8 +48,8 @@ export function ConfirmBuyDialog({ itemKey, pet, model, wallet, pending, onBuy, 
     >
       <Stack sx={{ alignItems: "center" }}>
         {food
-          ? <PetFigure hatched={pet.hatched} species={pet.species} stage={pet.stage} size={120} worn={wallet.worn} motion="eat" />
-          : <PetFigure hatched species={model.species} stage={model.stage} size={120} worn={[key]} />}
+          ? <ShopArt name="food" size={132} />
+          : <PetFigure hatched species={model.species} stage={model.stage} size={150} worn={[key]} />}
       </Stack>
     </ErgDialog>
   );
@@ -87,23 +91,29 @@ export function WalletHistoryDialog({ open, accountId, wallet, onClose }: { open
   const rows = history.data ?? wallet.recent;
   return (
     <ErgDialog open={open} onClose={onClose} maxWidth="sm" fullWidth title="Lịch sử ví" actions={<Button variant="text" onClick={onClose}>Đóng</Button>}>
-      <Stack spacing={0.75}>
-        <Typography variant="body2" color="text.secondary">
-          Mỗi câu đúng +2 xu. Bài đạt từ 80% +5 xu, đúng hết +10 xu. Nộp trước hạn +3 xu.
-          Làm lại và Tự ôn chỉ có xu khi đúng nhiều hơn lần tốt nhất từ trước đến nay, và được 90% số xu của lần đầu.
-          Nộp bừa không có xu. Tối đa {wallet.dailyCap} xu mỗi ngày từ bài nộp. Giữ chuỗi 2 ngày +10 xu, cứ mỗi 7 ngày chuỗi +1 ngọc.
-        </Typography>
+      <Stack spacing={1.25}>
         {history.isError ? <Typography variant="body2" color="error">Chưa tải được toàn bộ lịch sử, đang hiện các dòng gần nhất.</Typography> : null}
         {rows.length === 0 ? <Typography variant="body2">Chưa có xu nào. Xu được tính từ bài nộp kể từ 01/09/2026.</Typography> : null}
         {rows.map((e) => {
           const [left, right] = eventText(e);
           return (
-            <Stack key={e.id} direction="row" spacing={1} sx={{ justifyContent: "space-between", typography: "body2" }}>
-              <Box component="span" sx={{ color: "text.secondary", minWidth: 0 }}>{left}</Box>
-              <Box component="span" sx={{ flex: "none", fontWeight: tokens.type.label.fontWeight }}>{right}</Box>
+            <Stack key={e.id} direction="row" spacing={1.25} sx={{ alignItems: "center", typography: "body2" }}>
+              <ShopArt name={e.kind === "BUY" && ART.has(e.item ?? "") ? e.item ?? "" : e.gemsDelta !== 0 && e.coinsDelta === 0 ? "gem" : "coin"} size={28} />
+              <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{left}</Box>
+              <Box component="span" sx={{ ...tokens.type.smallStrong, flex: "none", color: right.startsWith("+") ? "success.main" : "text.secondary" }}>{right}</Box>
             </Stack>
           );
         })}
+        <HowItWorks title="Xu và ngọc tính thế nào?">
+          <Row left="Mỗi câu đúng" right="+2 xu" strong />
+          <Row left="Bài đạt từ 80%" right="+5 xu" strong />
+          <Row left="Đúng hết" right="+10 xu" strong />
+          <Row left="Nộp trước hạn" right="+3 xu" strong />
+          <Row left="Giữ chuỗi 2 ngày" right="+10 xu" strong />
+          <Row left="Cứ mỗi 7 ngày chuỗi" right="+1 ngọc" strong />
+          <Row left="Nhiều nhất mỗi ngày từ bài nộp" right={`${wallet.dailyCap} xu`} strong />
+          <Typography variant="body2" color="text.secondary">Làm lại và Tự ôn chỉ có xu khi đúng nhiều hơn lần tốt nhất từ trước đến nay, và được 90% số xu của lần đầu. Nộp bừa không có xu.</Typography>
+        </HowItWorks>
       </Stack>
     </ErgDialog>
   );
