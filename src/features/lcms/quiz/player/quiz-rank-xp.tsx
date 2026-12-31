@@ -3,7 +3,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { PlayerRuntime } from "./use-player-runtime";
 
@@ -146,18 +146,39 @@ export function nextXpLook(openedAt: number, now = Date.now()): number | false {
   return due === undefined ? false : openedAt + due - now;
 }
 
-/** The XP a self-practice hand-in earned: the ledger's practice row since this run started. A run that beats no earlier one earns nothing. */
-export function QuizSelfPracticeXpNote({ accountId, startedAt }: { accountId: string; startedAt: string }) {
+/**
+ * The rank, PET and board change only once the ledger has the hand-in's row, so they are read again then and not at the hand-in too.
+ * A pupil who leaves before that finds them marked old, and the next screen reads them.
+ */
+function useReloadWhenXpLands(accountId: string | undefined, landed: boolean) {
+  const queryClient = useQueryClient();
+  const reloaded = useRef(false);
+  useEffect(() => {
+    if (!landed || !accountId) return;
+    reloaded.current = true;
+    void queryClient.invalidateQueries({ queryKey: studentRankKeys.root, refetchType: "none" });
+    for (const queryKey of [studentRankKeys.mine(accountId), studentRankKeys.board(accountId), studentRankKeys.master(accountId), studentPetKeys.root, ["class-leaderboard", "student", accountId]]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [accountId, landed, queryClient]);
+  useEffect(() => () => {
+    if (reloaded.current || !accountId) return;
+    for (const queryKey of [studentRankKeys.root, studentPetKeys.root]) void queryClient.invalidateQueries({ queryKey });
+  }, [accountId, queryClient]);
+}
+
+/** The XP a self-practice hand-in earned: its ledger row carries the attempt id as assignment id. A run that beats no earlier one earns nothing. */
+export function QuizSelfPracticeXpNote({ accountId, attemptId }: { accountId: string; attemptId: string }) {
   const [openedAt] = useState(() => Date.now());
-  const thisRun = (change: { at: string; kind: string }) => change.kind === "PRACTICE" && Date.parse(change.at) >= Date.parse(startedAt);
-  const mine = useQuery({
+  const changes = useQuery({
     enabled: Boolean(accountId),
-    queryKey: studentRankKeys.mine(accountId),
-    queryFn: ({ signal }) => loadMyRank(signal),
-    refetchInterval: ({ state }) => (state.data?.recentChanges?.some(thisRun) ? false : nextXpLook(openedAt)),
+    queryKey: studentRankKeys.assignmentChanges(accountId, attemptId),
+    queryFn: ({ signal }) => loadAssignmentRankChanges(attemptId, signal),
+    refetchInterval: ({ state }) => (state.data?.length ? false : nextXpLook(openedAt)),
     retry: false,
   });
-  const earned = mine.data?.recentChanges?.find(thisRun);
+  const earned = changes.data?.[0];
+  useReloadWhenXpLands(accountId, Boolean(earned));
   return earned ? (
     <Typography data-design="RankV2Result.selfPractice" variant="subtitle2" sx={{ color: earned.delta > 0 ? t.color.success : "text.secondary", textAlign: "center" }}>
       {earned.delta > 0 ? `Lượt tự ôn này được ${formatLpDelta(earned.delta)} XP` : "Lượt tự ôn này không được cộng XP"}
@@ -172,7 +193,6 @@ export function QuizSelfPracticeXpNote({ accountId, startedAt }: { accountId: st
  * assignment; only the rows since `startedAt` (server start of this attempt) are this one's.
  */
 export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; startedAt: string }) {
-  const queryClient = useQueryClient();
   const [openedAt] = useState(() => Date.now());
   const thisHandIn = (change: { at: string }) => Date.parse(change.at) >= Date.parse(startedAt);
   const mine = useRank(target);
@@ -185,13 +205,7 @@ export function QuizRankResult({ target, startedAt }: { target: QuizRankTarget; 
   });
   const accountId = target?.accountId;
   const landed = changes.data?.some(thisHandIn) ?? false;
-  // The refetch at hand-in can run before the XP is written: load the rank again once it is.
-  useEffect(() => {
-    if (!landed || !accountId) return;
-    for (const queryKey of [studentRankKeys.mine(accountId), studentRankKeys.board(accountId), studentRankKeys.master(accountId), studentPetKeys.root, ["class-leaderboard", "student", accountId]]) {
-      void queryClient.invalidateQueries({ queryKey });
-    }
-  }, [accountId, landed, queryClient]);
+  useReloadWhenXpLands(accountId, landed);
   if (!target || !mine.data || !changes.data) return null;
   const { tier, cap, emblem, name } = rankOf(mine.data);
   const earned = changes.data.filter(thisHandIn);
