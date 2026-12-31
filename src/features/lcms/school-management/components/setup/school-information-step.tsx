@@ -25,8 +25,8 @@ export type SchoolStepLeaveGuard = (go: () => void) => void;
 export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void }) {
   const { refetch, saveSchool, selectedSchool } = useSchoolManagementContext();
   if (!selectedSchool) return null;
-  // Until the detail arrives this is the list row, without address or location, at the same version.
-  const read = selectedSchool.location === undefined ? "list" : "detail";
+  // The list row has no address or location, and moving the point elsewhere leaves the school's version as it was.
+  const read = selectedSchool.location === undefined ? "list" : selectedSchool.location?.revision ?? "detail";
   return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}-${read}`} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
 }
 

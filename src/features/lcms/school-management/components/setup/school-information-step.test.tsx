@@ -109,3 +109,12 @@ it("takes the values of the school's detail when it arrives after the list row, 
   expect((screen.getByLabelText(/^Địa chỉ/) as HTMLInputElement).value).toBe("Số 1");
   expect((screen.getByLabelText(/^Vĩ độ/) as HTMLInputElement).value).toBe("10.5");
 });
+
+// Moving the point in the punch settings changes the location's revision, not the school's version.
+it("takes a location moved elsewhere once the new data is read, at the same school version", () => {
+  school = { ...located, location: { ...located.location, revision: "r1" } } as typeof school;
+  const view = render(<SchoolInformationStep />);
+  school = { ...located, location: { ...located.location, radiusM: 200, revision: "r2" } } as typeof school;
+  view.rerender(<SchoolInformationStep />);
+  expect((screen.getByLabelText("Bán kính (m)") as HTMLInputElement).value).toBe("200");
+});
