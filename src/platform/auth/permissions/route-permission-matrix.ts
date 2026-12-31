@@ -63,7 +63,15 @@ export type RoutePermission =
   | "ams.manage"
   | "ams.delete"
   | "ams.finance"
-  | "ams.admin";
+  | "ams.admin"
+  | "ams.asset.read"
+  | "ams.asset.manage"
+  | "ams.lot.manage"
+  | "ams.movement.manage"
+  | "ams.depreciation.read"
+  | "ams.depreciation.export"
+  | "ams.settings.manage"
+  | "ams.activity.read";
 
 export type RoutePermissionEntry = {
   readonly path: string;
@@ -172,28 +180,29 @@ function crmEntry(path: string): RoutePermissionEntry {
 const STUDENT_PREVIEW_ALTERNATES: readonly RoutePermission[] = ["elearning.student.preview"];
 
 // AMS (IT asset portal). Longest path wins, so the narrower rows below override the /ams base row.
-const amsEntry = (path: string, permission: RoutePermission, resource: string, action: PermissionAction = "read"): RoutePermissionEntry =>
-  ({ path, workspace: "AMS", resource, action, permission, matchChildren: true });
+// `permission` is the older wide name, `alternate` the name per action that newer roles hold.
+const amsEntry = (path: string, permission: RoutePermission, resource: string, action: PermissionAction = "read", alternate?: RoutePermission): RoutePermissionEntry =>
+  ({ path, workspace: "AMS", resource, action, permission, matchChildren: true, ...(alternate ? { alternatePermissions: [alternate] } : {}) });
 const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
-  amsEntry("/ams", "ams.read", "ams"),
-  amsEntry("/ams/depreciation", "ams.finance", "ams-finance"),
-  amsEntry("/ams/sheets", "ams.finance", "ams-finance"),
-  amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage"),
-  amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage"),
+  amsEntry("/ams", "ams.read", "ams", "read", "ams.asset.read"),
+  amsEntry("/ams/depreciation", "ams.finance", "ams-finance", "read", "ams.depreciation.read"),
+  amsEntry("/ams/sheets", "ams.finance", "ams-finance", "read", "ams.depreciation.export"),
+  amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage", "ams.settings.manage"),
+  amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage", "ams.settings.manage"),
   amsEntry("/ams/timekeeping", "timekeeping.self", "timekeeping", "self"),
-  amsEntry("/ams/activity-log", "ams.admin", "ams-admin", "read"),
-  amsEntry("/ams/lots", "ams.manage", "ams-asset", "create"),
-  amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update"),
-  amsEntry("/ams/handover", "ams.manage", "ams-movement", "create"),
-  amsEntry("/ams/onboard", "ams.manage", "ams-asset", "create"),
+  amsEntry("/ams/activity-log", "ams.admin", "ams-admin", "read", "ams.activity.read"),
+  amsEntry("/ams/lots", "ams.manage", "ams-asset", "create", "ams.lot.manage"),
+  amsEntry("/ams/assets/bulk-edit", "ams.manage", "ams-asset", "update", "ams.asset.manage"),
+  amsEntry("/ams/handover", "ams.manage", "ams-movement", "create", "ams.movement.manage"),
+  amsEntry("/ams/onboard", "ams.manage", "ams-asset", "create", "ams.lot.manage"),
   // Booking a machine onto a blank label (phone). /t/$token is public; its signed-in branch only reads the label.
-  amsEntry("/ams/m/label", "ams.manage", "ams-asset", "create"),
-  amsEntry("/t", "ams.read", "ams"),
+  amsEntry("/ams/m/label", "ams.manage", "ams-asset", "create", "ams.lot.manage"),
+  amsEntry("/t", "ams.read", "ams", "read", "ams.asset.read"),
 ];
 
 export const ROUTE_PERMISSION_MATRIX: readonly RoutePermissionEntry[] = [
   { path: "/admin", workspace: "ADMIN", resource: "admin", action: "manage", permission: "lms.admin" },
-  { path: "/admin/profile", workspace: "ADMIN", resource: "account.self", action: "read", permission: "lms.admin" },
+  { path: "/admin/profile", workspace: "ADMIN", resource: "account.self", action: "read", permission: "lms.admin", alternatePermissions: ["account.self.read"] },
   ...ADMIN_CONTENT_ROUTE_PATHS.map((path) => ({
     ...(ADMIN_CONTENT_PERMISSIONS[path] ?? ADMIN_CONTENT_PERMISSIONS["/admin/content"]),
     path,

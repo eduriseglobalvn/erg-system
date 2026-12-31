@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { navigate, logout, sessionState } = vi.hoisted(() => ({
+const { access, navigate, logout, sessionState } = vi.hoisted(() => ({
+  access: { value: null },
   navigate: vi.fn(),
   logout: vi.fn(() => Promise.resolve()),
   sessionState: {
@@ -27,6 +28,7 @@ vi.mock("@/platform/auth/hooks/use-auth-session", () => ({
   }),
 }));
 
+vi.mock("@/platform/auth/access/my-access", () => ({ useMyAccessAnswer: () => access.value }));
 vi.mock("@/platform/auth/api/auth-api", () => ({ authApi: { logout } }));
 vi.mock("@/platform/auth/api/auth-storage", () => ({ logoutAccount: vi.fn() }));
 vi.mock("@/platform/auth/api/auth-token-storage", () => ({ readStoredAuthSession: vi.fn(() => null) }));

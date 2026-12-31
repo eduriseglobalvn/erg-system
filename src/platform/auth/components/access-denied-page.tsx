@@ -17,11 +17,11 @@ import { AccessDeniedWorkspaceTargetCard } from "@/platform/auth/components/acce
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { readStoredAuthSession } from "@/platform/auth/api/auth-token-storage";
 import { getCurrentStudentSession, logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
+import { useMyAccessAnswer } from "@/platform/auth/access/my-access";
+import { isRouteOpen } from "@/platform/auth/access/route-access";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
-import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 import { misroutedStudentHome } from "@/platform/auth/permissions/student-only";
 import { projectVerifiedWorkspaces } from "@/platform/auth/permissions/workspace-capability-projection";
-import { routeAcceptedPermissions, routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
 import {
   accessDeniedWorkspaceLabel,
   goBackFromAccessDenied,
@@ -46,14 +46,19 @@ export function AccessDeniedPage() {
   // The page asked for names the workspace ("/admin" is the Admin Workspace), whatever portal key the redirect carried.
   const workspaceLabel = accessDeniedWorkspaceLabel(canonicalWorkspaceForPath(redirect.split(/[?#]/, 1)[0]) ?? portal);
   const accountEmail = auth.account?.email || emailFromQuery;
-  const targets = resolveAccessDeniedTargets({
-    requestedPortal: portal,
+  const access = useMyAccessAnswer();
+  const claims = {
+    access,
     workspaces: auth.session?.workspaces,
     roles: auth.session?.roles,
     portals: auth.session?.portals,
     permissions: auth.session?.permissions,
     deniedPermissions: auth.session?.deniedPermissions,
-  });
+  };
+  const others = resolveAccessDeniedTargets({ ...claims, requestedPortal: portal });
+  // One screen of the account's only workspace was refused: that workspace still has screens to offer.
+  const own = access && !others.length ? resolveWorkspaceLandingTarget(claims) : undefined;
+  const targets = own ? [own] : others;
 
   // A learner-only account never rests on this page: it goes to the student home.
   const studentHome = auth.account
@@ -78,17 +83,15 @@ export function AccessDeniedPage() {
       portals: teacherSession?.portals,
       permissions: teacherSession?.permissions,
       deniedPermissions: teacherSession?.deniedPermissions,
+      access,
     });
     if (requestedWorkspace && landingTarget?.workspace !== requestedWorkspace) return;
 
     // Bouncing back to a route the guard will deny again is an infinite redirect loop.
-    if (requestedWorkspace) {
-      const entry = routePermissionForPath(redirect, requestedWorkspace);
-      if (!entry || !routeAcceptedPermissions(entry).some((permission) => evaluatePermission({ permission, grantedPermissions: teacherSession?.permissions, deniedPermissions: teacherSession?.deniedPermissions }))) return;
-    }
+    if (requestedWorkspace && !isRouteOpen(redirect, requestedWorkspace, teacherSession ?? {}, access)) return;
 
     void navigate({ href: redirect, replace: true });
-  }, [auth.account, auth.session, navigate, portal, redirect, requestedWorkspace]);
+  }, [access, auth.account, auth.session, navigate, portal, redirect, requestedWorkspace]);
 
   function loginAgain() {
     void authApi.logout().catch(() => undefined);

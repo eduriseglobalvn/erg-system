@@ -156,7 +156,7 @@ export function useLmsTeacherShellController() {
     [account?.id, selectedSchoolId, tenantId],
   );
   const isMobile = useLmsMobileBreakpoint();
-  const { grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems } = useLmsTeacherNavigation({
+  const { access, grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems } = useLmsTeacherNavigation({
     bootstrapPermissions: bootstrapQuery.data?.permissions,
     previewClassId: selectedClass?.id,
     session,
@@ -279,6 +279,7 @@ export function useLmsTeacherShellController() {
     learningResourceScope,
     isMobile,
     unreadNotificationCount,
+    access,
     grantedPermissions,
     deniedPermissions,
     filteredMenuGroups,

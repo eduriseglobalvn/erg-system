@@ -67,6 +67,7 @@ export const API_ENDPOINTS = {
     group: (groupId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}` as ContractPath,
     groupMembers: (groupId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}/members` as ContractPath,
     groupMember: (groupId: string, userId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}/members/${encodeApiPathSegment(userId)}` as ContractPath,
+    meAccess: `${iamRoot}/me/access` as ContractPath,
     members: `${iamRoot}/members` as ContractPath,
     member: (userId: string) => `${iamRoot}/members/${encodeApiPathSegment(userId)}` as ContractPath,
     overview: `${iamRoot}/overview` as ContractPath,

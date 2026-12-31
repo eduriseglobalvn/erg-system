@@ -7,6 +7,8 @@ import { refreshStoredAuthSession } from "@/lib/api-client/refresh";
 import { hasApiBase } from "@/lib/api-client";
 import { buildRedirectPath } from "@/platform/auth/utils/auth-redirects";
 import { isAmsHost, type Workspace } from "@/platform/workspaces/workspace-domain";
+import { ensureMyAccess, readMyAccess } from "@/platform/auth/access/my-access-store";
+import { isRouteOpen } from "@/platform/auth/access/route-access";
 import { routeAcceptedPermissions, routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
 import { getDesktopRuntime, isDesktopWorkspace } from "@/platform/desktop";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
@@ -46,7 +48,7 @@ export function enforcePermissionRoute(
   throwAuthRedirect(decision, "shared", safeLocationRedirect(location.href), auth);
 }
 
-/** Enforce the canonical route/resource/action matrix for a workspace. */
+/** Enforce the server's access answer for the paths it knows, the canonical route matrix for the others. */
 export function enforceWorkspaceRoute(
   auth: AuthRouteState,
   location: { href: string; pathname?: string },
@@ -56,11 +58,19 @@ export function enforceWorkspaceRoute(
   if (getDesktopRuntime() === "tauri" && !isDesktopWorkspace(workspace)) {
     throwAuthRedirect("access-denied", workspace, safeLocationRedirect(location.href), auth);
   }
-  const entry = routePermissionForPath(location.pathname ?? new URL(location.href, "https://erg.local").pathname, workspace);
+  const pathname = location.pathname ?? new URL(location.href, "https://erg.local").pathname;
+  const entry = routePermissionForPath(pathname, workspace);
   const safeRedirect = safeLocationRedirect(location.href);
   if (!entry) {
     // A missing matrix row is a configuration/security failure, not a reason
     // to let a wildcard or platform role through an arbitrary route.
+    throwAuthRedirect("access-denied", workspace, safeRedirect, auth);
+  }
+  const access = usesAccessAnswer(workspace) ? readMyAccess() : null;
+  if (access) {
+    const decision = resolveAuthRouteAccess(auth, { workspace });
+    if (decision !== "allow") throwAuthRedirect(decision, workspace, safeRedirect, auth);
+    if (isRouteOpen(pathname, workspace, auth, access)) return;
     throwAuthRedirect("access-denied", workspace, safeRedirect, auth);
   }
   const decisions = routeAcceptedPermissions(entry).map((permission) =>
@@ -68,6 +78,9 @@ export function enforceWorkspaceRoute(
   if (decisions.includes("allow")) return;
   throwAuthRedirect(decisions[0], workspace, safeRedirect, auth);
 }
+
+/** The student and CRM portals keep the matrix. */
+const usesAccessAnswer = (workspace: Workspace) => workspace === "ADMIN" || workspace === "TEACHER" || workspace === "AMS";
 
 // Staff preview of the student portal is granted by the preview permission, not a STUDENT workspace:
 // a teacher/PĐT holds TEACHER (or ADMIN) plus elearning.student.preview and must still pass.
@@ -124,9 +137,14 @@ export function authedBeforeLoad({ context, location }: { context: { auth: AuthR
   if (!workspace) throwAuthRedirect("access-denied", "shared", safeLocationRedirect(location.href));
   // Not awaited: a small chunk with the Vietnamese wording of errors, wanted before a student's first error.
   if (location.pathname.startsWith("/student")) loadStudentErrorWording();
-  const guard = (auth: AuthRouteState) => {
+  const decide = (auth: AuthRouteState) => {
     enforceWorkspaceRoute(auth, location, workspace);
     enforceCanonicalWorkspaceHost(location, workspace);
+  };
+  const guard = (auth: AuthRouteState): void | Promise<void> => {
+    const access = auth.authenticated && usesAccessAnswer(workspace) ? ensureMyAccess() : null;
+    // The router shows its pending bar while this waits, never the denial page.
+    return access instanceof Promise ? access.then(() => decide(auth)) : decide(auth);
   };
   // The app context is scoped to the portal of the page first loaded: after a full load of /admin it reads the lcms
   // scope and a learner (session stored under lms) looks signed out, on /admin and then on /student too. Judge the
@@ -139,7 +157,7 @@ export function authedBeforeLoad({ context, location }: { context: { auth: AuthR
 }
 
 /** An expired access token with a stored refresh token is not a sign-out: refresh once before deciding with `run`. */
-export function withFreshAuth<T>(auth: AuthRouteState, run: (auth: AuthRouteState) => T): T | Promise<T> {
+export function withFreshAuth<T>(auth: AuthRouteState, run: (auth: AuthRouteState) => T | Promise<T>): T | Promise<T> {
   if (!auth.authenticated && !AUTH_BYPASS_ENABLED && readStoredRefreshSession()?.refreshToken) {
     return refreshStoredAuthSession()
       .catch(() => null)
