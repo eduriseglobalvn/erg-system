@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 
 import { type Page } from "@/features/lcms/school-management/components/use-page";
 import { type QualityLevel, QUALITY_META } from "@/features/lcms/school-management/monitoring/monitor-model";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens as t, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 
 /** White card of the "Trường & lớp" screens: a title line, then whatever it holds. */
 export function SchoolPanel({ action, children, grow, label, title }: {
@@ -59,7 +59,7 @@ export function Segments<V extends number | string>({ label, onChange, options, 
       size="small"
       value={value}
       sx={{
-        bgcolor: `var(--erg-color-track, ${t.color.divider})`,
+        bgcolor: ergTrackBg,
         borderRadius: `${t.radius.control}px`,
         flexShrink: 0,
         gap: "2px",

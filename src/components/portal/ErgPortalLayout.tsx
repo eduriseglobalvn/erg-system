@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { SeasonPageTheme, useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
+import { SeasonPageTheme } from "@/components/seasonal/season-page-theme";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import type { DashboardLeafVariant } from "@/layouts/dashboard/types/dashboard-types";
 import { useNavigate } from "@tanstack/react-router";
 import { ERG_FULL_VIEWPORT_FALLBACK, ErgMobileDock, ergMobileDockClearance, type ErgMobileDockItem } from "./erg-mobile-dock";
@@ -136,7 +137,7 @@ export default function ErgPortalLayout({
   }, [contentMode, children]);
 
   return (
-    <SeasonPageTheme text={season && "pageText" in season ? season.pageText : undefined}>
+    <SeasonPageTheme text={season?.pageText}>
     <Box
       data-sidebar-width={sidebarWidth}
       data-testid="erg-portal-shell"
@@ -157,7 +158,7 @@ export default function ErgPortalLayout({
         "@media (prefers-reduced-motion: reduce)": {
           transition: "none",
         },
-      }, season && "pageSx" in season ? season.pageSx ?? null : null]}
+      }, season?.pageSx ?? null]}
     >
       {isCompact ? (
         // With a dock there is no sidebar at all: the sheet replaces the drawer.

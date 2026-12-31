@@ -1,7 +1,8 @@
 /* Menus: warm paper by day, plum under lamplight at night, the old apricot trunk down the left edge. */
 import Box from "@mui/material/Box";
 
-import { maiSidebar, maiStaffLook, maiStudentLook, maiSwatches, maiUrl } from "@/themes/erg-seasonal-new-year-mai";
+import { maiSidebar, maiStudentLook, maiSwatches, maiUrl } from "@/themes/erg-seasonal-new-year-mai";
+import { maiStaffLook } from "@/themes/erg-seasonal-new-year-mai-staff";
 
 import type { ChromeLook, ChromePart, SeasonTime } from "../types";
 import { Layer } from "./art";

@@ -22,7 +22,8 @@ import { useServiceWorkerUpdate } from "@/hooks/use-service-worker-update";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-import { SeasonPageTheme, useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
+import { SeasonPageTheme } from "@/components/seasonal/season-page-theme";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 
 const { radius, size } = ergEnterpriseTokens;
 
@@ -62,8 +63,8 @@ export function LmsMobileShell<TSection extends string>({
   }
 
   return (
-    <SeasonPageTheme text={season && "pageText" in season ? season.pageText : undefined}>
-    <Box sx={[{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }, season && "pageSx" in season ? season.pageSx ?? null : null]}>
+    <SeasonPageTheme text={season?.pageText}>
+    <Box sx={[{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }, season?.pageSx ?? null]}>
       <LmsMobileTopBar
         activeLabel={activeLabel} canInstall={installPrompt.canInstall} selectedClassName={selectedClassName}
         installed={installPrompt.installed} online={network.online}

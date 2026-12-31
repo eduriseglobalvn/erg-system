@@ -1,4 +1,5 @@
-import { maiArt, maiStaffLook, maiStudentLook } from "@/themes/erg-seasonal-new-year-mai";
+import { maiArt, maiStudentLook } from "@/themes/erg-seasonal-new-year-mai";
+import { maiStaffLook } from "@/themes/erg-seasonal-new-year-mai-staff";
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 

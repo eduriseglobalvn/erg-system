@@ -20,9 +20,9 @@ export { still as maiStill };
 
 /* ---------- icons: one drawing, the states only swap three colours ---------- */
 const lic = (line: string, tang: string, wash: string) => ({ "--lic-line": line, "--lic-tang": tang, "--lic-wash": wash });
-const licDay = lic(C.brown, "#B9780A", "rgba(244,184,46,.34)");
+export const licDay = lic(C.brown, "#B9780A", "rgba(244,184,46,.34)");
 const licOn = lic(C.cream, "#FFD452", "rgba(255,212,82,.26)");
-const licNight = lic(C.wineText, "#FFCF4A", "rgba(255,207,74,.22)");
+export const licNight = lic(C.wineText, "#FFCF4A", "rgba(255,207,74,.22)");
 export const maiIconSx = {
   overflow: "visible",
   "& path": { stroke: "none" },
@@ -44,17 +44,17 @@ const DAY = { side: C.sheet, text: C.brown, muted: C.muted, line: C.line } as co
 const NIGHT = { side: C.wine, text: C.wineText, muted: C.wineMuted, line: C.wineLine } as const;
 /* Staff rows and dock buttons under the pointer or the keyboard: a fuller fill and the drawing changes ink, so it
    reads apart from both rest and the solid red of the open page. No border on the tabs. */
-const staffPoint = (eve: boolean) => ({
+export const staffPoint = (eve: boolean) => ({
   backgroundColor: eve ? "rgba(255,221,150,.24)" : "#F0D2C0",
   color: eve ? C.gold : C.redDeep,
   ...(eve ? lic(C.gold, "#FFD452", "rgba(255,212,82,.3)") : lic(C.redDeep, "#8A5600", "rgba(244,184,46,.45)")),
   "& .MuiTypography-root": { color: "inherit" },
 });
-const staffRing = (eve: boolean) => ({ outline: `2px solid ${eve ? "#FFDD7A" : C.redDeep}`, outlineOffset: "-2px" });
+export const staffRing = (eve: boolean) => ({ outline: `2px solid ${eve ? "#FFDD7A" : C.redDeep}`, outlineOffset: "-2px" });
 
 const flowerMark = { ...maiSprite(0), content: '""', height: 32, marginTop: "-16px", right: 4, top: "50%", width: 32 };
 
-function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
+export function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
   const eve = time === "evening";
   const tone = eve ? NIGHT : DAY;
   const active = {
@@ -123,129 +123,18 @@ function side(time: NoelTime, staff: boolean): ChromeLook["sidebarSx"] {
 }
 
 /* The function sheet is white at any hour and draws no tile: the day's inks, never the light ones. */
-const tiles = (): ChromeLook["tileSx"] => ({
+export const maiTileSx: ChromeLook["tileSx"] = {
   icon: { color: C.redDeep, ...licDay },
   badge: { bgcolor: C.red, color: C.cream },
-});
-/* ---------- the phone menu "Tất cả chức năng": red head, light cards (owner picked demo B, 31/12/2026) ---------- */
-function menu(time: NoelTime): ChromeSx {
-  const eve = time === "evening";
-  const k = eve
-    ? { sheet: "#2E1C1B", title: "#FFD98F", card: "#F6E6D6", edge: "#C9A88C", field: "#F6E6D6", track: "#E6D0B9", off: "#4A342A", on: C.redDeep, out: "#F6E6D6", outInk: "#9B1C12" }
-    : { sheet: "#FBF1E4", title: C.redDeep, card: "#FFFFFF", edge: "#DFC7AC", field: "#FFFFFF", track: "#F3E5D2", off: "#573F33", on: C.red, out: "#FFFFFF", outInk: "#B42318" };
-  const label = "#2B1A14";
-  const headSoft = "#FFE3D0";
-  const head = { background: `linear-gradient(135deg, #9B2F27, ${C.redDeep})` };
-  const part = (name: string) => `& [data-erg-sheet='${name}']`;
-  return {
-    backgroundColor: k.sheet,
-    borderColor: k.edge,
-    [`${part("head")}, & > :not(.MuiDialogContent-root):not(.MuiDialogActions-root):not([data-erg-sheet]):not(hr)`]: head,
-    [`${part("body")}, & .MuiDialogContent-root`]: { backgroundColor: k.sheet, borderColor: k.edge },
-    // The dialog's own head: its title and the rule under it.
-    "& .MuiDialogTitle-root": { color: "#FFFFFF" },
-    "& hr": { borderColor: k.edge },
-    [part("handle")]: { backgroundColor: headSoft, opacity: 0.8 },
-    // Who is signed in: on the head; inside the body (admin) it takes the red with it.
-    [`${part("body")} [data-erg-sheet='identity'], & .MuiDialogContent-root [data-erg-sheet='identity']`]: { ...head, borderRadius: "14px", padding: "12px" },
-    [`${part("identity")} h2`]: { color: "#FFFFFF" },
-    [`${part("identity")} .MuiTypography-caption`]: { color: headSoft },
-    [part("badge")]: { backgroundColor: headSoft, color: C.redDeep },
-    [`${part("title")}, ${part("empty")}`]: { color: k.title },
-    [part("card")]: { backgroundColor: k.card, borderColor: k.edge, "& > *": { borderColor: k.edge }, "& .MuiTypography-root": { color: label }, "& > .MuiSvgIcon-root, & > button > .MuiSvgIcon-root": { color: C.redDeep } },
-    "& .MuiOutlinedInput-root": {
-      backgroundColor: k.field,
-      "& input, & .MuiSvgIcon-root": { color: label },
-      "& input::placeholder": { color: "#6E5647", opacity: 1 },
-      "& fieldset": { borderColor: k.edge },
-      "&.Mui-focused fieldset": { borderColor: k.title },
-    },
-    "& [role='group']": {
-      backgroundColor: k.track,
-      "& button": { backgroundColor: "transparent", color: k.off },
-      "& button[aria-pressed='true']": { backgroundColor: k.on, color: "#FFFFFF" },
-    },
-    "& button[aria-label='Đóng']": { backgroundColor: "#FFF1DC", borderColor: k.edge, color: C.redDeep },
-    [part("signout")]: { backgroundColor: k.out, borderColor: k.edge, color: k.outInk },
-    // Feedback: keyboard focus draws a ring, pointer and finger darken what they are on.
-    "& button:focus-visible": { outline: `2px solid ${C.red}`, outlineOffset: "-2px" },
-    "& button[aria-label='Đóng']:focus-visible": { outline: "2px solid #FFD98F", outlineOffset: "2px" },
-    // A pressed segment is red itself: its ring is the light one.
-    "& [role='group'] button[aria-pressed='true']:focus-visible": { outline: "2px solid #FFD98F" },
-    "& button:active": { filter: "brightness(.9)" },
-    "@media (hover: hover)": {
-      [`${part("card")} > button:hover, ${part("card")} > a:hover`]: { backgroundColor: "rgba(126,33,29,.1)" },
-      "& [role='group'] button[aria-pressed='false']:hover": { backgroundColor: "rgba(126,33,29,.12)" },
-      [`& button[aria-label='Đóng']:hover`]: { backgroundColor: "#FFDCC2" },
-      [`${part("signout")}:hover`]: { backgroundColor: "#FFDCD5", borderColor: k.outInk },
-    },
-  };
-}
-
-const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licOn, ...(ring ? { boxShadow: "inset 0 0 0 1px rgba(255,221,122,.7)" } : null), "& .MuiTypography-root": { color: C.cream }, ...hover({ bgcolor: C.redDeep }) });
-const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
-
-/* ---------- the staff page behind the cards: warm paper, a step deeper at night (owner's pick, 30/12/2026) ---------- */
-const paper = (eve: boolean) => (eve ? "#EFDCCB" : "#FBF1E4");
-
-// A toggle standing by itself on the page: segments of a grey track (data-erg-track) keep their own look.
-const PLAIN_TOGGLE = "& [data-erg-page='main'] .MuiToggleButton-root:not(.Mui-disabled):not([data-erg-track] *)";
-
-function page(time: NoelTime): ChromeSx {
-  const eve = time === "evening";
-  const ground = paper(eve);
-  const edge = eve ? "#D3B69B" : "#DFC7AC";
-  const under = { backgroundColor: eve ? "#E2C7AE" : "#F0DEC7" };
-  return {
-    bgcolor: ground,
-    // The greys of the light scheme are too faint on paper: the same roles, warmer and darker.
-    "--erg-color-surfaceSubtle": ground,
-    "--erg-color-surfaceMuted": "#F8EEE0",
-    "--erg-color-border": edge,
-    "--erg-color-divider": edge,
-    "--erg-color-track": eve ? "#E6D0B9" : "#F3E5D2",
-    "--erg-color-textMuted": "#573F33",
-    "--erg-color-textSoft": "#6E5647",
-    "--erg-color-success": "#12692F",
-    // The shell's own two only: pages have main and header elements of their own.
-    "& [data-erg-page='main'], & [data-erg-page='header']": { backgroundColor: ground },
-    // Icons and outlined buttons that sit on the paper get a white seat; the sidebar is left as it is.
-    "& [data-erg-page='header'] .MuiIconButton-root": { backgroundColor: "#FFFDFA", border: `1px solid ${edge}` },
-    // Not the wish button, which sits on the banner's lacquer.
-    "& main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled)": { backgroundColor: "#FFFDFA" },
-    // The header's search seat: its grey is faint even on white.
-    "& [data-erg-search]": { backgroundColor: "#FFFDFA", borderColor: edge, "& span": { color: "#573F33" } },
-    // Blue words straight on the paper (not on a white card) need a deeper ink; filled buttons keep theirs.
-    "& [data-erg-page='main'] :is(.MuiButton-text.MuiButton-colorPrimary, .MuiLink-root):not(.Mui-disabled):not(:disabled):not(.MuiPaper-root *)": { color: "#0058B0" },
-    [`${PLAIN_TOGGLE}.Mui-selected`]: { color: "#004F9E" },
-    [`${PLAIN_TOGGLE}:not(.Mui-selected)`]: { color: "#573F33", backgroundColor: "#FFFDFA", borderColor: edge },
-    "@media (hover: hover)": {
-      "& [data-erg-page='header'] .MuiIconButton-root:hover, & main .MuiIconButton-root:hover, & main .MuiButton-outlined:not(.erg-on-art):not(.Mui-disabled):hover, & main .MuiButton-text:not(.Mui-disabled):hover": under,
-    },
-  };
-}
-
-export const maiStaffLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
-  pageSx: page(time),
-  pageText: { error: "#B42318", ground: paper(time === "evening"), secondary: "#573F33" },
-  sidebarSx: side(time, true),
-  dockSx: {
-    ...(time === "evening"
-      ? { bgcolor: C.wine, borderColor: C.wineLine, boxShadow: "0 10px 28px rgba(60,20,10,.35)", ...licNight, "& > button": { color: C.wineText }, "& > button[data-selected]": activeDock(true), ...avatar }
-      : { ...licDay, "& > button": { color: C.brown }, "& > button[data-selected]": activeDock(false), ...avatar }),
-    "@media (hover: hover)": { "& > button:not([data-selected]):hover": staffPoint(time === "evening") },
-    "& > button:not([data-selected]):focus-visible": { ...staffPoint(time === "evening"), ...staffRing(time === "evening") },
-    "& > button[data-selected]:focus-visible": staffRing(true),
-  },
-  tileSx: tiles(),
-  menuSx: menu(time),
-});
+};
+export const activeDock = (ring: boolean) => ({ bgcolor: C.red, color: C.cream, ...licOn, ...(ring ? { boxShadow: "inset 0 0 0 1px rgba(255,221,122,.7)" } : null), "& .MuiTypography-root": { color: C.cream }, ...hover({ bgcolor: C.redDeep }) });
+export const avatar = { "& .erg-dock-avatar": { bgcolor: C.chip, color: C.redDeep } };
 
 /** The student dock stays white in the evening, as approved. It is wrapped by a box, hence "nav". */
 export const maiStudentLook = (time: NoelTime): Omit<ChromeLook, "Top" | "Foot"> => ({
   sidebarSx: side(time, false),
   dockSx: { ...licDay, "& nav > button[data-selected]": activeDock(false), ...avatar },
-  tileSx: tiles(),
+  tileSx: maiTileSx,
 });
 
 const swatch = (page: string, surface: string, border: string, text: string, textMuted: string): ThemeSwatch => ({

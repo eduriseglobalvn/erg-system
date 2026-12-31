@@ -26,6 +26,7 @@ export default function StaffBanner({ time, phone, phase, greeting, line, onWish
   const picture = maiUrl(`staff-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`);
   const decoded = useDecoded(picture, maiUrl("sprites"));
   const playState = useOnScreen(box) ? "running" : "paused";
+  const sub = line ?? (phone || phase !== "day" ? null : "Chúc thầy cô một năm mới mạnh khỏe, nhiều niềm vui.");
 
   const wish = (button: HTMLElement) => send(1050, () => {
     if (!decoded) return null;
@@ -80,7 +81,7 @@ export default function StaffBanner({ time, phone, phase, greeting, line, onWish
       ))}
       <Box sx={look.copy}>
         <GreetingLine component="h2" font="ny-title-mai" sx={look.greeting} text={greeting} />
-        {line ? <Typography component="p" sx={look.sub}>{line}</Typography> : phone || phase !== "day" ? null : <Typography component="p" sx={look.sub}>Chúc thầy cô một năm mới mạnh khỏe, nhiều niềm vui.</Typography>}
+        {sub ? <Typography component="p" sx={look.sub}>{sub}</Typography> : null}
         {onWish ? <Button className="erg-on-art" onClick={(event) => wish(event.currentTarget)} sx={look.wish} variant="outlined">Gửi lời chúc</Button> : null}
       </Box>
     </Box>
