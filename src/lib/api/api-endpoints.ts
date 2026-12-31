@@ -415,12 +415,6 @@ export const API_ENDPOINTS = {
       saturdayMode: (date: string) => `${timekeepingRoot}/admin/saturday-modes/${encodeApiPathSegment(date)}` as ContractPath,
       remoteRules: "/api/v1/timekeeping/admin/remote-rules" satisfies ContractPath,
       remoteRule: (id: string) => `${timekeepingRoot}/admin/remote-rules/${encodeApiPathSegment(id)}` as ContractPath,
-      schoolPunches: "/api/v1/timekeeping/admin/school-punches" satisfies ContractPath,
-      schoolAssignments: "/api/v1/timekeeping/admin/school-assignments" satisfies ContractPath,
-      schoolAssignment: (id: string) => `${timekeepingRoot}/admin/school-assignments/${encodeApiPathSegment(id)}` as ContractPath,
-      schoolAssignmentStop: (id: string) => `${timekeepingRoot}/admin/school-assignments/${encodeApiPathSegment(id)}/stop` as ContractPath,
-      schoolAssignmentCandidates: "/api/v1/timekeeping/admin/school-assignments/candidates" satisfies ContractPath,
-      schoolAssignmentPeriodOptions: "/api/v1/timekeeping/admin/school-assignments/period-options" satisfies ContractPath,
     },
   },
 } as const;

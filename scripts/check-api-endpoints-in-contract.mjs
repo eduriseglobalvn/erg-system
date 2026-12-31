@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ENDPOINTS_FILE = "src/lib/api/api-endpoints.ts";
+const ENDPOINTS_FILES = ["src/lib/api/api-endpoints.ts", "src/lib/api/school-punch-endpoints.ts"];
 const CONTRACT_FILE = "contracts/backend/erg-openapi.json";
 
 // Paths that are legitimately absent from the OpenAPI contract, each with the reason.
@@ -63,11 +63,11 @@ export function findPathsOutsideContract(endpointPaths, contractPaths, allowed =
 }
 
 function main() {
-  const source = fs.readFileSync(path.join(ROOT, ENDPOINTS_FILE), "utf8");
   const contract = JSON.parse(fs.readFileSync(path.join(ROOT, CONTRACT_FILE), "utf8"));
-  const missing = findPathsOutsideContract(extractEndpointPaths(source), Object.keys(contract.paths ?? {}));
+  const paths = ENDPOINTS_FILES.flatMap((file) => extractEndpointPaths(fs.readFileSync(path.join(ROOT, file), "utf8")));
+  const missing = findPathsOutsideContract(paths, Object.keys(contract.paths ?? {}));
   if (!missing.length) return;
-  for (const value of missing) console.error(`${ENDPOINTS_FILE}: ${value} is not in ${CONTRACT_FILE}`);
+  for (const value of missing) console.error(`${ENDPOINTS_FILES.join(" | ")}: ${value} is not in ${CONTRACT_FILE}`);
   console.error("Add the path to the backend contract, remove the caller, or allow it with a reason in scripts/check-api-endpoints-in-contract.mjs.");
   process.exitCode = 1;
 }

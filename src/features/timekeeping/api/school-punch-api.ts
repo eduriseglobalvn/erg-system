@@ -1,11 +1,11 @@
 import { getBackOfficePortal } from "@/lib/api-client";
-import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
+import { SCHOOL_PUNCH_ADMIN_ENDPOINTS } from "@/lib/api/school-punch-endpoints";
 import { createApiClient } from "@/lib/api/create-api-client";
 import { withQuery } from "./timekeeping-api";
 import type { SchoolAssignment, SchoolAssignmentCommand, SchoolCandidate, SchoolPeriodOptions, SchoolPunchRows } from "./timekeeping-types";
 
 const client = () => createApiClient({ portal: getBackOfficePortal(), auth: "required" });
-const endpoints = API_ENDPOINTS.timekeeping.admin;
+const endpoints = SCHOOL_PUNCH_ADMIN_ENDPOINTS;
 
 export const schoolPunchApi = {
   rows: (params: { date: string; schoolId?: string }, signal?: AbortSignal) =>
