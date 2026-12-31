@@ -84,7 +84,7 @@ describe("useSchoolManagement saving a school changed elsewhere", () => {
 
 describe("useSchoolManagement saving", () => {
   it("gives a taken name its own code", async () => {
-    vi.mocked(updateSchool).mockRejectedValueOnce(new ApiClientError("School name already exists", "CONFLICT", 409, "CONFLICT"));
+    vi.mocked(updateSchool).mockRejectedValueOnce(new ApiClientError("Tên trường đã tồn tại", "CONFLICT", 409, "CONFLICT"));
     const { result } = renderHook(() => useSchoolManagement("a"), { wrapper });
     let refusal: unknown;
     await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a", { conflictShownHere: true }).catch((reason) => { refusal = reason; }); });

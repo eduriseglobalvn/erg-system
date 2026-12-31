@@ -32,7 +32,7 @@ function Harness({ initial = siteToForm(SITE) }: { initial?: SiteForm }) {
 }
 
 const renderForm = () =>
-  render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} />);
+  render(<SettingsForm onReload={vi.fn()} onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} />);
 const saveButton = () => screen.getByRole("button", { name: "Lưu thay đổi" });
 
 describe("SiteEditor", () => {
@@ -100,7 +100,7 @@ describe("SettingsForm (per school)", () => {
 
 describe("the main location", () => {
   const MAIN: SiteConfig = { ...SITE, main: true };
-  const show = (sites: SiteConfig[]) => render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={sites} />);
+  const show = (sites: SiteConfig[]) => render(<SettingsForm onReload={vi.fn()} onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={sites} />);
   const askDelete = () => fireEvent.click(screen.getByRole("button", { name: "Xoá địa điểm" }));
 
   it("is labelled and links to the school", () => {
