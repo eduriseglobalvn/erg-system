@@ -50,7 +50,7 @@ export function LocationFields({ name, onChange, serverErrors, showErrors, value
       </Box>
       <Box>
         <Typography id={radiusLabel} variant="subtitle2">Bán kính cho phép chấm công</Typography>
-        <Box sx={{ alignItems: "center", display: "grid", gap: 2, gridTemplateColumns: "1fr 120px" }}>
+        <Box sx={{ alignItems: "center", display: "grid", gap: 2, gridTemplateColumns: "1fr 120px", mt: 1 }}>
           <Slider aria-labelledby={radiusLabel} max={RADIUS_MAX} min={RADIUS_MIN} onChange={(_, next) => onChange({ radiusM: String(next) })} step={10} value={clampRadius(value.radiusM)} />
           <ErgTextField {...field("radiusM", "Mét")} slotProps={{ htmlInput: { "aria-label": "Bán kính (m)", inputMode: "numeric" } }} />
         </Box>
