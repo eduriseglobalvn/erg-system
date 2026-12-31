@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { QueryClient } from "@tanstack/react-query";
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 
 import { buildReconnectSignature, offlineAttemptScope } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import {
@@ -189,7 +190,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
         },
         portal: runtimePortal,
       }).catch((error) => {
-        setDraftSync({ status: "local", error: error instanceof Error ? error.message : "Không thể đồng bộ lại bài làm sau khi có mạng." });
+        setDraftSync({ status: "local", error: studentErrorText(error, "Không thể đồng bộ lại bài làm sau khi có mạng.") });
       });
     };
 
@@ -210,11 +211,5 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
   ]);
 }
 
-/** The server answers a save on a handed-in or collected attempt in English; the student must read it in Vietnamese. */
-export function draftSaveErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
-  if (message.includes("attempt already submitted")) {
-    return "Bài này đã được nộp hoặc đã thu nên câu trả lời mới không được lưu. Hãy tải lại trang.";
-  }
-  return message || "Không thể đồng bộ nháp lên máy chủ.";
-}
+/** The server answers a refused save in English; the student must read it in Vietnamese. */
+export const draftSaveErrorMessage = (error: unknown) => studentErrorText(error, "Không thể đồng bộ nháp lên máy chủ.");

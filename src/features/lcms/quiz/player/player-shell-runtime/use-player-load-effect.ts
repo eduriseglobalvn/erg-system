@@ -1,3 +1,4 @@
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { createFreshLocalSession, createReviewSession, isStaleSelfPracticeSession } from "@/features/lcms/quiz/player/player-shell-session";
@@ -182,7 +183,7 @@ export function usePlayerLoadEffect({
 
         setLoadState({
           status: "error",
-          message: error instanceof Error ? error.message : "Không thể tải bài làm.",
+          message: studentErrorText(error, "Không thể tải bài làm."),
         });
       }
     }

@@ -1,3 +1,5 @@
+import { onStudentScreen, vietnameseErrorMessage } from "@/lib/api-client/student-error-text";
+
 export const AUTH_SESSION_REPLACED = "AUTH_SESSION_REPLACED";
 export const AUTH_SESSION_REPLACED_EVENT = "erg-auth-session-replaced";
 export const AUTH_SESSION_INVALID_EVENT = "erg-auth-session-invalid";
@@ -15,9 +17,13 @@ export class ApiClientError extends Error {
   status: number;
   details?: unknown;
   requestId?: string;
+  /** The text as the server or the client code wrote it; `message` is what the person reads. Match on this one. */
+  serverMessage: string;
 
   constructor(message: string, code: string, status: number, details?: unknown, requestId?: string) {
-    super(message);
+    // A student never reads the server's English: every error made on a student screen is worded in Vietnamese here.
+    super(onStudentScreen() ? vietnameseErrorMessage(message, status) : message);
+    this.serverMessage = message;
     this.name = "ApiClientError";
     this.code = code;
     this.status = status;

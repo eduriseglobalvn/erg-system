@@ -1,3 +1,4 @@
+import { onStudentScreen, studentErrorText } from "@/lib/api-client/student-error-text";
 import { MutationCache, QueryCache, QueryClient, type Query } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -23,7 +24,9 @@ export function reportUnhandledMutationError(error: unknown, options: { onError?
   // transport.ts keeps the browser's own text ("Failed to fetch", "Load failed") as the message; never show it.
   const code = (error as { code?: unknown } | null)?.code;
   if (code === "NETWORK_ERROR" || code === "REQUEST_TIMEOUT") return void toast.error(NETWORK_MESSAGE, { id: NETWORK_TOAST_ID });
-  toast.error(error instanceof Error && error.message ? error.message : "Thao tác không thành công. Vui lòng thử lại.");
+  const fallback = "Thao tác không thành công. Vui lòng thử lại.";
+  // A student never reads English, also not from an error that client code threw.
+  toast.error(onStudentScreen() ? studentErrorText(error, fallback) : error instanceof Error && error.message ? error.message : fallback);
 }
 
 // A failed first load is shown by the page itself; a toast is only for failures the page
