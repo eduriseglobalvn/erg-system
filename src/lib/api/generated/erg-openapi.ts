@@ -5294,6 +5294,102 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/timekeeping/admin/school-assignments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["schoolAssignments"];
+        readonly put?: never;
+        readonly post: operations["createSchoolAssignment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/school-assignments/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put: operations["updateSchoolAssignment"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/school-assignments/{id}/stop": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["stopSchoolAssignment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/school-assignments/candidates": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["schoolPunchCandidates"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/school-assignments/period-options": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["schoolPeriodOptions"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/admin/school-punches": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["schoolPunchTracking"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/timekeeping/admin/shifts": {
         readonly parameters: {
             readonly query?: never;
@@ -5688,6 +5784,22 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         readonly post: operations["punch"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/timekeeping/me/school-punches": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["schoolPunch"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -8303,6 +8415,28 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListSchoolAssignment: {
+            readonly data?: readonly components["schemas"]["SchoolAssignment"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListSchoolCandidate: {
+            readonly data?: readonly components["schemas"]["SchoolCandidate"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListSheetLink: {
             readonly data?: readonly components["schemas"]["SheetLink"][];
             readonly errors?: unknown;
@@ -9147,6 +9281,50 @@ export interface components {
         };
         readonly ApiResponseSchool: {
             readonly data?: components["schemas"]["School"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSchoolAssignment: {
+            readonly data?: components["schemas"]["SchoolAssignment"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSchoolPeriodOptions: {
+            readonly data?: components["schemas"]["SchoolPeriodOptions"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSchoolPunchResult: {
+            readonly data?: components["schemas"]["SchoolPunchResult"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseSchoolPunchRows: {
+            readonly data?: components["schemas"]["SchoolPunchRows"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10769,6 +10947,12 @@ export interface components {
             /** Format: int32 */
             readonly outRemindAfterEndMin?: number;
             /** Format: int32 */
+            readonly schoolInOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolInRemindBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolOutClosesAfterMin?: number;
+            /** Format: int32 */
             readonly seniorityStepYears?: number;
             /** Format: date-time */
             readonly updatedAt?: string;
@@ -10800,6 +10984,12 @@ export interface components {
             readonly outClosesAtMin?: number;
             /** Format: int32 */
             readonly outRemindAfterEndMin?: number;
+            /** Format: int32 */
+            readonly schoolInOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolInRemindBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolOutClosesAfterMin?: number;
             /** Format: int32 */
             readonly seniorityStepYears?: number;
         };
@@ -13903,6 +14093,32 @@ export interface components {
             /** Format: int32 */
             readonly roomCount?: number;
         };
+        readonly SchoolAssignment: {
+            /** Format: date */
+            readonly from?: string;
+            readonly id?: string;
+            readonly schoolId?: string;
+            readonly slots?: readonly components["schemas"]["SchoolSlot"][];
+            /** @enum {string} */
+            readonly status?: "ACTIVE" | "UPCOMING" | "ENDED" | "STOPPED";
+            /** Format: date */
+            readonly to?: string;
+            readonly userId?: string;
+            readonly userName?: string;
+        };
+        readonly SchoolAssignmentCommand: {
+            /** Format: date */
+            readonly from?: string;
+            readonly schoolId?: string;
+            readonly slotIds?: readonly string[];
+            /** Format: date */
+            readonly to?: string;
+            readonly userId?: string;
+        };
+        readonly SchoolCandidate: {
+            readonly userId?: string;
+            readonly userName?: string;
+        };
         readonly SchoolContactResponse: {
             readonly email?: string;
             readonly id?: string;
@@ -13910,6 +14126,98 @@ export interface components {
             readonly phone?: string;
             readonly position?: string;
             readonly primary?: boolean;
+        };
+        readonly SchoolPeriodOptions: {
+            readonly hasSite?: boolean;
+            readonly slots?: readonly components["schemas"]["SchoolSlot"][];
+        };
+        readonly SchoolPunchCommand: {
+            /** Format: double */
+            readonly accuracyM?: number;
+            /** @enum {string} */
+            readonly direction?: "IN" | "OUT";
+            /** Format: double */
+            readonly lat?: number;
+            /** Format: double */
+            readonly lng?: number;
+            readonly mockReported?: boolean;
+            readonly schoolId?: string;
+        };
+        readonly SchoolPunchMark: {
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            /** Format: date-time */
+            readonly serverTime?: string;
+        };
+        readonly SchoolPunchOutMark: {
+            /** Format: date-time */
+            readonly serverTime?: string;
+        };
+        readonly SchoolPunchResult: {
+            readonly alreadyPunched?: boolean;
+            /** @enum {string} */
+            readonly direction?: "IN" | "OUT";
+            /** Format: int32 */
+            readonly distanceM?: number;
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            readonly messageVi?: string;
+            /** Format: date-time */
+            readonly serverTime?: string;
+            readonly siteName?: string;
+        };
+        readonly SchoolPunchRow: {
+            /** Format: date */
+            readonly date?: string;
+            /** Format: date-time */
+            readonly inAt?: string;
+            /** @enum {string} */
+            readonly inState?: "NOT_OPEN" | "PENDING" | "ON_TIME" | "LATE" | "MISSING";
+            /** Format: int32 */
+            readonly lateMinutes?: number;
+            readonly name?: string;
+            readonly onLeave?: boolean;
+            /** Format: date-time */
+            readonly outAt?: string;
+            /** @enum {string} */
+            readonly outState?: "NOT_OPEN" | "PENDING" | "DONE" | "MISSING";
+            /** Format: date-time */
+            readonly periodEnd?: string;
+            /** Format: date-time */
+            readonly periodStart?: string;
+            readonly schoolId?: string;
+            readonly schoolName?: string;
+            readonly userId?: string;
+        };
+        readonly SchoolPunchRows: {
+            readonly rows?: readonly components["schemas"]["SchoolPunchRow"][];
+        };
+        readonly SchoolPunchToday: {
+            readonly blockCode?: string;
+            readonly blockReason?: string;
+            readonly in?: components["schemas"]["SchoolPunchMark"];
+            /** Format: date-time */
+            readonly inClosesAt?: string;
+            /** Format: date-time */
+            readonly inOpensAt?: string;
+            /** Format: int32 */
+            readonly lateMinutesIfNow?: number;
+            /** @enum {string} */
+            readonly nextDirection?: "IN" | "OUT";
+            readonly out?: components["schemas"]["SchoolPunchOutMark"];
+            /** Format: date-time */
+            readonly outClosesAt?: string;
+            /** Format: date-time */
+            readonly outOpensAt?: string;
+            /** Format: date-time */
+            readonly periodEnd?: string;
+            /** Format: date-time */
+            readonly periodStart?: string;
+            /** @enum {string} */
+            readonly reminder?: "IN" | "OUT";
+            readonly schoolId?: string;
+            readonly schoolName?: string;
+            readonly sites?: readonly components["schemas"]["SiteView"][];
         };
         readonly SchoolReferrerResponse: {
             readonly name?: string;
@@ -13932,6 +14240,16 @@ export interface components {
             readonly status?: string;
             /** Format: int64 */
             readonly version?: number;
+        };
+        readonly SchoolSlot: {
+            readonly className?: string;
+            readonly end?: string;
+            readonly missing?: boolean;
+            readonly slotId?: string;
+            readonly start?: string;
+            readonly subjectName?: string;
+            /** Format: int32 */
+            readonly weekday?: number;
         };
         readonly ScopedRoleAssignmentResponse: {
             readonly assignedBy?: string;
@@ -14789,6 +15107,7 @@ export interface components {
             readonly reminder?: "IN" | "OUT";
             readonly remote?: boolean;
             readonly requireFace?: boolean;
+            readonly schoolPunches?: readonly components["schemas"]["SchoolPunchToday"][];
             /** Format: date-time */
             readonly serverTime?: string;
             readonly shift?: components["schemas"]["ShiftView"];
@@ -24675,6 +24994,171 @@ export interface operations {
             };
         };
     };
+    readonly schoolAssignments: {
+        readonly parameters: {
+            readonly query?: {
+                readonly schoolId?: string;
+                readonly status?: "ACTIVE" | "UPCOMING" | "ENDED" | "STOPPED";
+                readonly userId?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListSchoolAssignment"];
+                };
+            };
+        };
+    };
+    readonly createSchoolAssignment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SchoolAssignmentCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolAssignment"];
+                };
+            };
+        };
+    };
+    readonly updateSchoolAssignment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SchoolAssignmentCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolAssignment"];
+                };
+            };
+        };
+    };
+    readonly stopSchoolAssignment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolAssignment"];
+                };
+            };
+        };
+    };
+    readonly schoolPunchCandidates: {
+        readonly parameters: {
+            readonly query: {
+                readonly schoolId: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListSchoolCandidate"];
+                };
+            };
+        };
+    };
+    readonly schoolPeriodOptions: {
+        readonly parameters: {
+            readonly query: {
+                readonly from?: string;
+                readonly schoolId: string;
+                readonly userId: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolPeriodOptions"];
+                };
+            };
+        };
+    };
+    readonly schoolPunchTracking: {
+        readonly parameters: {
+            readonly query: {
+                readonly date: string;
+                readonly schoolId?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolPunchRows"];
+                };
+            };
+        };
+    };
     readonly shifts: {
         readonly parameters: {
             readonly query?: {
@@ -25379,6 +25863,32 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponsePunchResult"];
+                };
+            };
+        };
+    };
+    readonly schoolPunch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                readonly "Idempotency-Key"?: string;
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SchoolPunchCommand"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseSchoolPunchResult"];
                 };
             };
         };

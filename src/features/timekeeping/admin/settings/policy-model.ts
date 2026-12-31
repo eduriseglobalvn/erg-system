@@ -3,7 +3,8 @@ import { hhmm, minutesToTime, timeToMinutes } from "../../components/punch/punch
 
 export type PolicyNumberKey =
   | "lateToleranceMin" | "lateBlockMin" | "explanationsPerMonth" | "explanationWindowDays" | "annualLeaveDays" | "seniorityStepYears" | "lockDayOfMonth"
-  | "inOpensBeforeMin" | "inRemindAfterStartMin" | "outRemindAfterEndMin";
+  | "inOpensBeforeMin" | "inRemindAfterStartMin" | "outRemindAfterEndMin"
+  | "schoolInOpensBeforeMin" | "schoolInRemindBeforeMin" | "schoolOutClosesAfterMin";
 type PolicyNumber = { key: PolicyNumberKey; label: string; unit: string; min: number; max: number };
 
 /** Ranges and reminder rules mirror CompanySettingsService.save on the server. */
@@ -21,6 +22,12 @@ export const POLICY_NUMBERS: ReadonlyArray<PolicyNumber> = [
   { key: "seniorityStepYears", label: "Thêm 1 ngày phép mỗi", unit: "năm thâm niên", min: 1, max: 20 },
   { key: "lockDayOfMonth", label: "Ngày chốt công hằng tháng", unit: "", min: 1, max: 28 },
 ];
+/** The punch at school runs on its own times, apart from the day punch. */
+export const SCHOOL_NUMBERS: ReadonlyArray<PolicyNumber> = [
+  { key: "schoolInOpensBeforeMin", label: "Mở chấm vào trước tiết đầu", unit: "phút", min: 5, max: 240 },
+  { key: "schoolInRemindBeforeMin", label: "Nhắc chấm vào trước tiết đầu", unit: "phút", min: 0, max: 240 },
+  { key: "schoolOutClosesAfterMin", label: "Đóng chấm ra sau tiết cuối", unit: "phút", min: 5, max: 240 },
+];
 const ALL_NUMBERS = [OPENS_BEFORE, ...REMINDERS, ...POLICY_NUMBERS];
 
 /** Numbers are NaN while their input is empty, so the field can be cleared and shows its error. */
@@ -29,6 +36,8 @@ export type PolicyForm = Record<PolicyNumberKey, number> & { outClosesAt: string
 export function policyToForm(p: CompanyPolicy): PolicyForm {
   const form = { outClosesAt: minutesToTime(p.outClosesAtMin ?? 1440) } as PolicyForm;
   for (const { key } of ALL_NUMBERS) form[key] = p[key] ?? Number.NaN;
+  // An older server has no school times: their keys stay out of the form, so nothing shows, checks or sends them.
+  if (p.schoolInOpensBeforeMin != null) for (const { key } of SCHOOL_NUMBERS) form[key] = p[key] ?? Number.NaN;
   return form;
 }
 
@@ -59,9 +68,11 @@ export type PolicyErrors = Partial<Record<PolicyNumberKey | "outClosesAt", strin
 export function validatePolicy(f: PolicyForm, shifts: readonly ShiftConfig[], saved?: PolicyForm): PolicyErrors {
   const check = remindersToCheck(f, saved);
   const errors: PolicyErrors = {};
-  for (const { key, label, min, max } of ALL_NUMBERS) {
+  const school = "schoolInOpensBeforeMin" in f ? SCHOOL_NUMBERS : [];
+  for (const { key, label, min, max } of [...ALL_NUMBERS, ...school]) {
     if (!Number.isInteger(f[key]) || f[key] < min || f[key] > max) errors[key] = `${label} phải từ ${min} đến ${max}`;
   }
+  if (f.schoolInRemindBeforeMin > f.schoolInOpensBeforeMin) errors.schoolInRemindBeforeMin ??= "Nhắc chấm vào không được sớm hơn giờ mở chấm vào";
   const closes = timeToMinutes(f.outClosesAt);
   const active = shifts.filter((shift) => shift.active);
   const endOf = (shift: ShiftConfig) => timeToMinutes(hhmm(shift.endTime));
@@ -90,4 +101,10 @@ export function shiftTimes(shift: ShiftConfig, f: PolicyForm) {
     inRemind: remind(start + f.inRemindAfterStartMin, end, start),
     outRemind: remind(end + f.outRemindAfterEndMin, closes, end),
   };
+}
+
+/** The clock times the school settings give a sample lesson, 14:00–15:30. */
+export function schoolExample(f: PolicyForm) {
+  const at = (minutes: number) => (Number.isFinite(minutes) ? minutesToTime(minutes) : "—");
+  return `Tiết 14:00–15:30: chấm vào từ ${at(840 - f.schoolInOpensBeforeMin)}, nhắc lúc ${at(840 - f.schoolInRemindBeforeMin)}, chấm ra tới ${at(930 + f.schoolOutClosesAfterMin)}`;
 }

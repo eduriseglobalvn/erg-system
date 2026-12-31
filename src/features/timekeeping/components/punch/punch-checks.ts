@@ -9,7 +9,7 @@ export type CheckRow = {
   detail: string;
 };
 
-const DEFAULT_MAX_ACCURACY_M = 100;
+export const DEFAULT_MAX_ACCURACY_M = 100;
 const EARTH_RADIUS_M = 6_371_000;
 
 const GEO_ERROR_DETAIL: Record<string, string> = {
@@ -32,7 +32,7 @@ export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number
 export function nearestSite(sites: readonly SiteView[] | undefined, geo: Pick<GeoReading, "lat" | "lng">) {
   let best: { site: SiteView; distanceM: number } | null = null;
   for (const site of sites ?? []) {
-    if (site.lat === undefined || site.lng === undefined) continue;
+    if (site.lat == null || site.lng == null) continue;
     const distanceM = Math.round(distanceMeters(geo, { lat: site.lat, lng: site.lng }));
     if (!best || distanceM < best.distanceM) best = { site, distanceM };
   }

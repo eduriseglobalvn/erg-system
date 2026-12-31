@@ -356,6 +356,7 @@ export const API_ENDPOINTS = {
       today: "/api/v1/timekeeping/me/today" satisfies ContractPath,
       punches: "/api/v1/timekeeping/me/punches" satisfies ContractPath,
       punchAttempts: "/api/v1/timekeeping/me/punch-attempts" satisfies ContractPath,
+      schoolPunches: "/api/v1/timekeeping/me/school-punches" satisfies ContractPath,
       faceConsent: "/api/v1/timekeeping/me/face-consent" satisfies ContractPath,
       month: "/api/v1/timekeeping/me/month" satisfies ContractPath,
       day: (date: string) => `${timekeepingRoot}/me/days/${encodeApiPathSegment(date)}` as ContractPath,

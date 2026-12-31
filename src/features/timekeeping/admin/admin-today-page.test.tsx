@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodayDashboard } from "../api/timekeeping-types";
 import { AdminTodayPage } from "./admin-today-page";
 
-const h = vi.hoisted(() => ({ admin: { today: vi.fn(), remind: vi.fn() }, search: {} as Record<string, string> }));
+const h = vi.hoisted(() => ({ admin: { today: vi.fn(), remind: vi.fn() }, school: { rows: vi.fn() }, search: {} as Record<string, string> }));
 vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.admin }));
+vi.mock("../api/school-punch-api", () => ({ schoolPunchApi: h.school }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => vi.fn(), useSearch: () => h.search }));
 vi.mock("../api/timekeeping-admin-query", async (importOriginal) => ({ ...(await importOriginal<object>()), useTimekeepingSchools: () => ({ data: [] }) }));
@@ -19,6 +20,7 @@ const DATA: TodayDashboard = {
 
 function renderPage(data: TodayDashboard = DATA) {
   h.admin.today.mockResolvedValueOnce(data);
+  if (!h.school.rows.getMockImplementation()) h.school.rows.mockResolvedValue({ rows: [] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = () => <QueryClientProvider client={client}><AdminTodayPage /></QueryClientProvider>;
   const view = render(tree());
@@ -28,6 +30,14 @@ function renderPage(data: TodayDashboard = DATA) {
 afterEach(() => {
   vi.resetAllMocks();
   h.search = {};
+});
+
+describe("AdminTodayPage extra punch at school", () => {
+  it("shows the tracking card", async () => {
+    h.school.rows.mockResolvedValue({ rows: [{ userId: "x", name: "Người Tại Trường", inState: "PENDING", outState: "NOT_OPEN" }] });
+    renderPage();
+    expect(await screen.findByText("Người Tại Trường")).toBeInTheDocument();
+  });
 });
 
 describe("AdminTodayPage reminders", () => {
