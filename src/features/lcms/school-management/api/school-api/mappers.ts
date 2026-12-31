@@ -53,6 +53,7 @@ export function mapOperations(workspace: OperationsWorkspace): PartnerSchool {
     name: workspace.school.name,
     address: workspace.school.address ?? "",
     location: workspace.school.location ?? null,
+    hasLocation: Boolean(workspace.school.location),
     district: workspace.school.district ?? "",
     principal: workspace.school.principalName ?? "",
     contactPhone: workspace.school.contactPhone ?? "",
