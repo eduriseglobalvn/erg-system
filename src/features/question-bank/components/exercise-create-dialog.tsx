@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
-import { useCreateQuizEditorQuizMutation } from "@/features/lcms/quiz/quiz-editor";
+import { useCreateQuizEditorQuizMutation } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import { quizEditorLevelQuizzesQueryOptions } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import { buildTopicRail } from "@/features/lcms/quiz/quiz-editor/model/topic-rail";
 import { ChoiceGroup } from "@/features/lcms/quiz/quiz-theme/quiz-theme-controls";
