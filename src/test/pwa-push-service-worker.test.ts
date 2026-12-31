@@ -94,3 +94,16 @@ test("an FCM message (notification block + string data) shows exactly one notifi
   expect(options).toMatchObject({ body: "Có bài tập mới", requireInteraction: true, tag: "m3" });
   expect(await worker.click(options.data)).toBe(`${ORIGIN}/elearning/assignments/a1`);
 });
+
+test.each(["TIMEKEEPING_PUNCH_REMINDER", "TIMEKEEPING_PUNCH_OUT_REMINDER"])("%s reaches the device even while ERG is on screen", async (eventType) => {
+  const worker = loadWorker({ focused: true, visibilityState: "visible" });
+  await worker.push(webPush({ eventType }));
+  expect(worker.client.postMessage).toHaveBeenCalled();
+  expect(worker.self.registration.showNotification).toHaveBeenCalledTimes(1);
+});
+
+test("another timekeeping type stays off the device while ERG is on screen", async () => {
+  const worker = loadWorker({ focused: true, visibilityState: "visible" });
+  await worker.push(webPush({ eventType: "TIMEKEEPING_REQUEST_DECIDED" }));
+  expect(worker.self.registration.showNotification).not.toHaveBeenCalled();
+});
