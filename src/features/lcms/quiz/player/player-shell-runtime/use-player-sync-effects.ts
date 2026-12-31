@@ -124,7 +124,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
         latest.setDraftSync({ status: "saved", savedAt: Date.now() });
       } catch (error) {
         // The snapshot stays as it was, so the next save resends these answers.
-        latest.setDraftSync({ status: "local", error: error instanceof Error ? error.message : "Không thể đồng bộ nháp lên máy chủ." });
+        latest.setDraftSync({ status: "local", error: draftSaveErrorMessage(error) });
       }
     });
   }, []);
@@ -208,4 +208,13 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
     networkOnline,
     queryClient,
   ]);
+}
+
+/** The server answers a save on a handed-in or collected attempt in English; the student must read it in Vietnamese. */
+export function draftSaveErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("attempt already submitted")) {
+    return "Bài này đã được nộp hoặc đã thu nên câu trả lời mới không được lưu. Hãy tải lại trang.";
+  }
+  return message || "Không thể đồng bộ nháp lên máy chủ.";
 }
