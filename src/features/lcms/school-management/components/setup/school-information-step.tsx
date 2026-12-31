@@ -30,7 +30,7 @@ export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard:
   return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}-${read}`} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
 }
 
-function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string) => Promise<string>; school: PartnerSchool }) {
+function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => Promise<string>; school: PartnerSchool }) {
   const [draft, setDraft] = useState<SchoolDraft>(() => toDraft(school));
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -70,7 +70,7 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
     if (incomplete || !pendingLeave) return;
     setSaving(true);
     try {
-      await saveSchool(draft, school.id);
+      await saveSchool(draft, school.id, { conflictShownHere: true });
       pendingLeave();
     } catch (reason) {
       refused(reason);
@@ -92,9 +92,9 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
     if (incomplete) return;
     setSaving(true);
     try {
-      await saveSchool(draft, school.id);
+      await saveSchool(draft, school.id, { conflictShownHere: true });
     } catch (reason) {
-      refused(reason); // the global mutation toast also shows it
+      refused(reason);
     } finally {
       setSaving(false);
     }

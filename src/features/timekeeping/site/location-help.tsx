@@ -5,12 +5,14 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import { useState } from "react";
 
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
 const TITLE = "Cách lấy vĩ độ, kinh độ";
 
 const HELP = (
   <Box sx={{ display: "grid", gap: 0.5, py: 0.5 }}>
     <strong>{TITLE}</strong>
-    <Box component="ol" sx={{ m: 0, pl: 2.25 }}>
+    <Box component="ol" sx={{ listStyleType: "decimal", m: 0, pl: 2.25 }}>
       <li>Mở Google Maps, tìm trường.</li>
       <li>Trên máy tính: bấm chuột phải vào đúng cổng trường. Trên điện thoại: nhấn giữ vào điểm đó.</li>
       <li>Google Maps hiện hai số, ví dụ <strong>10.736870, 106.627142</strong>.</li>
@@ -20,13 +22,16 @@ const HELP = (
   </Box>
 );
 
+// An explanation to read, not a hint: an opaque card at small-text size that stays inside a phone screen.
+const CARD = { bgcolor: "background.paper", border: 1, borderColor: "divider", boxShadow: t.shadow.float, color: "text.primary", maxWidth: "min(320px, calc(100vw - 32px))", p: 1.5, ...t.type.small };
+
 /** The «?» beside the Maps link: hover, keyboard focus and tap all open it. */
 export function LocationHelp() {
   const [open, setOpen] = useState(false);
   return (
     <ClickAwayListener onClickAway={() => setOpen(false)}>
       <Box component="span">
-        <Tooltip describeChild disableTouchListener onClose={() => setOpen(false)} onOpen={() => setOpen(true)} open={open} title={HELP}>
+        <Tooltip describeChild disableTouchListener onClose={() => setOpen(false)} onOpen={() => setOpen(true)} open={open} slotProps={{ tooltip: { sx: CARD } }} title={HELP}>
           <IconButton
             aria-label={TITLE}
             onClick={() => setOpen(true)}

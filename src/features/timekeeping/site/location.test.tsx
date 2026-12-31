@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,13 @@ function Harness({ showErrors = false, serverErrors = {} }: { showErrors?: boole
 const help = () => screen.getByRole("button", { name: "Cách lấy vĩ độ, kinh độ" });
 
 describe("LocationFields", () => {
+  it("numbers the help steps", async () => {
+    render(<Harness />);
+    fireEvent.click(help());
+    const list = within(await screen.findByRole("tooltip")).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+  });
+
   it("is quiet until a field is left, and always offers Google Maps", () => {
     render(<Harness />);
     expect(screen.queryByText("Nhập địa chỉ")).not.toBeInTheDocument();

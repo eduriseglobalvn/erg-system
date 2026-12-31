@@ -1,5 +1,6 @@
+import { reportUnhandledMutationError } from "@/lib/query-client";
 import { timekeepingKeys } from "@/features/timekeeping/api/timekeeping-query";
-import { locationToSend } from "@/features/lcms/school-management/types/school-draft";
+import { isStaleSchool, locationToSend } from "@/features/lcms/school-management/types/school-draft";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseClassNameAndGrade } from "@/features/lcms/school-management/utils/vietnamese-school-sheet-parser";
@@ -111,7 +112,9 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   }, [accountId, queryClient, tenantId]);
 
   const saveMutation = useMutation({
-    mutationFn: async ({ draft, schoolId, version }: { draft: SchoolDraft; schoolId?: string; version?: number }) => {
+    // The information step says itself that the school changed elsewhere; every other failure still toasts.
+    onError: (error, { conflictShownHere }) => { if (!(conflictShownHere && isStaleSchool(error))) reportUnhandledMutationError(error, {}); },
+    mutationFn: async ({ draft, schoolId, version }: { draft: SchoolDraft; schoolId?: string; version?: number; conflictShownHere?: boolean }) => {
       try {
         const location = locationToSend(draft, schools.find((school) => school.id === schoolId));
         return await (schoolId ? updateSchool(schoolId, version, draft, location) : createSchool(draft, location));
@@ -141,9 +144,9 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const studentImportMutation = useMutation({ mutationFn: ({ schoolId, items }: { schoolId: string; items: SchoolStudentInput[] }) => importSchoolStudents(schoolId, items) });
   const enrollmentMutation = useMutation({ mutationFn: ({ items }: { items: Array<{ studentId: string; classId: string; academicYear?: string | null }> }) => bulkEnrollSchoolStudents(items) });
 
-  const saveSchool = useCallback(async (draft: SchoolDraft, schoolId?: string) => {
+  const saveSchool = useCallback(async (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => {
     const version = selectedSchool && schoolId === selectedSchool.id ? selectedSchool.version : schools.find((school) => school.id === schoolId)?.version;
-    const result = await saveMutation.mutateAsync({ draft, schoolId, version });
+    const result = await saveMutation.mutateAsync({ draft, schoolId, version, ...options });
     const resolvedId = result.id;
     setSelectedSchoolId(resolvedId);
     await refreshSchoolData(resolvedId);

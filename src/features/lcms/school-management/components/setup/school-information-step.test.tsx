@@ -36,7 +36,7 @@ it("saves from the header button once something changed, and undoes from the one
   renderStep();
   fireEvent.change(screen.getByLabelText(/Địa chỉ/), { target: { value: "1 Lê Lợi" } });
   fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
-  await waitFor(() => expect(saveSchool).toHaveBeenCalledWith(expect.objectContaining({ address: "1 Lê Lợi" }), "s1"));
+  await waitFor(() => expect(saveSchool).toHaveBeenCalledWith(expect.objectContaining({ address: "1 Lê Lợi" }), "s1", { conflictShownHere: true }));
 
   fireEvent.click(screen.getByRole("button", { name: "Hoàn tác" }));
   expect((screen.getByLabelText(/Địa chỉ/) as HTMLInputElement).value).toBe("Số 1");
@@ -50,7 +50,7 @@ it("asks before leaving with changes and saves on confirm", async () => {
   guard.current!(go);
   fireEvent.click(await screen.findByRole("button", { name: "Xác nhận lưu" }));
   await waitFor(() => expect(go).toHaveBeenCalled());
-  expect(saveSchool).toHaveBeenCalledWith(expect.objectContaining({ address: "1 Lê Lợi" }), "s1");
+  expect(saveSchool).toHaveBeenCalledWith(expect.objectContaining({ address: "1 Lê Lợi" }), "s1", { conflictShownHere: true });
 });
 
 it("undoes the changes on cancel and still moves on", async () => {
