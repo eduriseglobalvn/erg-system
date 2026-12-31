@@ -20,6 +20,7 @@ import { addDaysToDate, dayLabel, nearestGridDay, weekStartOf } from "@/features
 import { errorConflicts } from "@/features/teaching-calendar/domain/schedule-grid-model";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
@@ -60,6 +61,7 @@ export function AdminMobileDay() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", getDefaultTenantId()) }),
   });
   const go = (query: string) => void navigate({ href: `${adminPath("/calendar/schedule")}${query}` });
+  const canEdit = useMyAccess().canButton("admin.schedule", "edit");
   const slotDialogs = useSlotChangeDialogs(main.canDelete);
 
   return (
@@ -98,7 +100,7 @@ export function AdminMobileDay() {
               {[`${main.events.filter((event) => event.batchId === draft.batch.id).length} buổi`, issues].filter(Boolean).join(" · ")}
             </Box>
           </Box>
-          <Link href={`${adminPath("/calendar/schedule")}?batchId=${draft.batch.id}`} sx={{ alignItems: "center", border: `1px solid ${color.primary}`, borderRadius: `${ergEnterpriseTokens.radius.control}px`, display: "inline-flex", height: 36, px: 1.5, typography: "subtitle2", fontSize: "0.8125rem" }} underline="none">Xem đợt</Link>
+          {canEdit ? <Link href={`${adminPath("/calendar/schedule")}?batchId=${draft.batch.id}`} sx={{ alignItems: "center", border: `1px solid ${color.primary}`, borderRadius: `${ergEnterpriseTokens.radius.control}px`, display: "inline-flex", height: 36, px: 1.5, typography: "subtitle2", fontSize: "0.8125rem" }} underline="none">Xem đợt</Link> : null}
         </Box>
       ) : null}
       <Box component="h2" sx={{ color: color.textSecondary, m: "8px 0 0", typography: "subtitle2", fontSize: "0.8125rem" }}>{dayLabel(main.anchor)} · {today.length} buổi</Box>
@@ -109,16 +111,16 @@ export function AdminMobileDay() {
           {today.map((event) => <AdminMobileCard event={event} key={event.id} onClick={() => setSelected(event)} tag={mobileCardTag(event, errorIds.has(event.id))} />)}
         </Stack>
       )}
-      <Fab
+      {canEdit ? <Fab
         color="primary" onClick={() => setAdding(true)}
         sx={{ bottom: `calc(var(--erg-pwa-banner-lift, 0px) + ${ergMobileDockAnchor(16)})`, borderRadius: "999px", height: 48, minHeight: 48, position: "fixed", px: 2.5, right: 16, typography: "subtitle2", fontSize: "0.9375rem", zIndex: "speedDial" }} variant="extended"
       >
         + Tạo lịch dạy
-      </Fab>
+      </Fab> : null}
       <MobileBottomSheet onOpenChange={(open) => !open && setSelected(null)} open={Boolean(selected)} title={selected ? `${selected.className} · ${dayLabel(selected.date)}` : "Chi tiết"}>
         {selected ? (
           <EventDetails
-            canDelete={main.canDelete} conflicts={main.conflicts} event={selected} onClose={() => setSelected(null)} repeatUntil={main.repeatUntilOf(selected.batchId)} showClose={false}
+            canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected} onClose={() => setSelected(null)} repeatUntil={main.repeatUntilOf(selected.batchId)} showClose={false}
             onDelete={(event) => deleteEvent.mutateAsync(event).then(() => undefined)}
             onOpenSchedule={(event, intent) => (slotDialogs.open(event, intent) ? setSelected(null) : go(`?batchId=${event.batchId ?? ""}&focus=${event.date}:${event.periodStart}&intent=${intent}`))}
           />

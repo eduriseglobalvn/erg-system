@@ -25,6 +25,7 @@ import { CellEditorPopover } from "./cell-editor-popover";
 import { ConflictPanel } from "./conflict-panel";
 import { ReuseDialog } from "../reuse/reuse-dialog";
 import { exportSheets, overviewFileName, scheduleSheet } from "@/features/teaching-calendar/domain/schedule-excel";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { ScheduleGrid } from "./schedule-grid";
 import { ScheduleHeader } from "./schedule-header";
 import { RepeatSummaryLine, ScheduleInfoBar, weeksBetween } from "./schedule-info-bar";
@@ -39,6 +40,7 @@ const rowText = (row: GridRow) => [row.className, row.roomName ?? row.newRoomNam
 
 /** Trang «Xếp lịch» (6.2): thay dialog 1384px. Moi thay doi la nhap, tu luu sau 1,5 s; xuat bi khoa khi con ERROR. */
 export function SchedulePage() {
+  const { canButton } = useMyAccess();
   const page = useSchedulePage();
   const { batchStatus, catalog, cells, changeSchool, draft, holidays, school, schools, states, taken, template, templates, weekStart } = page;
   const { meta, rows, setRows } = draft;
@@ -148,8 +150,8 @@ export function SchedulePage() {
     <Stack spacing={1.75} sx={{ px: { xs: 2, md: 3 }, py: 2.5 }}>
       <ScheduleHeader
         batchLabel={draft.batchLabel} batchStatus={batchStatus} errorCount={errors}
-        onDeleteBatch={meta.batchId && batchStatus !== "CANCELLED" ? () => setDeleteBatch(true) : undefined}
-        onExport={() => void exportSheets(() => [scheduleSheet({ rows, schoolName: school?.schoolName ?? "", template, weekStart })], overviewFileName(weekStart))} onPublish={() => setConfirmPublish(true)}
+        onDeleteBatch={canButton("admin.schedule", "delete") && meta.batchId && batchStatus !== "CANCELLED" ? () => setDeleteBatch(true) : undefined}
+        onExport={() => void exportSheets(() => [scheduleSheet({ rows, schoolName: school?.schoolName ?? "", template, weekStart })], overviewFileName(weekStart))} onPublish={canButton("admin.schedule", "publish") ? () => setConfirmPublish(true) : undefined}
         onRename={setRenameAnchor} onReusePrevious={meta.schoolId ? () => setReuseOpen(true) : undefined} onRetry={() => void draft.flush().then((saved) => { if (saved) setPublishError(null); })} publishing={publishing} rowCount={rows.length}
         savedAt={draft.savedAt} schoolName={school?.schoolName ?? ""} status={draft.status} templateName={template.name}
       />

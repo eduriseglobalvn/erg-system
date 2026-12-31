@@ -9,6 +9,7 @@ import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/tea
 import { paginateSchools, selectedSchoolIds } from "@/features/teaching-calendar/domain/overview-model";
 import { addDaysToDate } from "@/features/teaching-calendar/domain/schedule-copy";
 import { getDefaultTenantId } from "@/lib/graphql-client";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useSlotChangeDialogs } from "../slot-change/use-slot-change-dialogs";
 import type { OverviewParams } from "./use-overview-params";
@@ -67,7 +68,9 @@ export function useOverviewData(params: OverviewParams) {
 
   /** Bam doi o / slot: mo trang xep cua dot chua tiet, focus o; o trong thi mo trang xep tuan do cua truong. */
   const slotDialogs = useSlotChangeDialogs(Boolean(workspace.data?.permissions.canDelete));
+  const canEdit = useMyAccess().canButton("admin.schedule", "edit");
   const openSchedule = (event: TeachingCalendarEvent | undefined, fallback: { date: string; intent?: "edit" | "teacher"; periodNo: number; schoolId?: string }) => {
+    if (!canEdit) return;
     if (slotDialogs.open(event, fallback.intent ?? "edit")) return;
     const focus = `focus=${event?.date ?? fallback.date}:${event?.periodStart ?? fallback.periodNo}&intent=${fallback.intent ?? "edit"}`;
     const target = event?.batchId ? `batchId=${event.batchId}&${focus}` : `${fallback.schoolId ? `schoolId=${fallback.schoolId}&` : ""}week=${week}&${focus}`;

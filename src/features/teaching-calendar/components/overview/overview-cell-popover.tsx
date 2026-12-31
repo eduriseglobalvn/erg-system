@@ -8,6 +8,7 @@ import { addDaysToDate, conflictKindName, weekdayName } from "@/features/teachin
 import type { OverviewChip, OverviewConflict } from "@/features/teaching-calendar/domain/overview-model";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { ink, tone, type } from "./overview-styles";
 
 type Props = {
@@ -31,6 +32,7 @@ export function conflictSentence(conflict: OverviewConflict): string {
 
 /** Popover khung gio (6.6, board AdminOverview «Chi tiết khung giờ»): rong 320, bo card, bong `float`. */
 export function OverviewCellPopover({ anchorEl, chip, conflict, onChangeTeacher, onClose, onEdit, schoolName, subjectName, weekStart }: Props) {
+  const canEdit = useMyAccess().canButton("admin.schedule", "edit");
   const cell = chip?.cell;
   const date = chip ? addDaysToDate(weekStart, chip.weekday - 1) : "";
   const periods = chip ? (chip.firstPeriod === chip.lastPeriod ? `${chip.firstPeriod}` : `${chip.firstPeriod}–${chip.lastPeriod}`) : "";
@@ -62,10 +64,10 @@ export function OverviewCellPopover({ anchorEl, chip, conflict, onChangeTeacher,
             <Box component="span" sx={type(13, 500)}>{value}</Box>
           </Box>
         ))}
-        <Box sx={{ borderTop: `1px solid ${ink.divider}`, display: "flex", gap: 1, pt: "10px" }}>
+        {canEdit ? <Box sx={{ borderTop: `1px solid ${ink.divider}`, display: "flex", gap: 1, pt: "10px" }}>
           <ErgButton onClick={onEdit} sx={{ ...type(14, 500), color: ink.text, flex: 1, height: 36 }} variant="outlined">Sửa tiết</ErgButton>
           <ErgButton onClick={onChangeTeacher} sx={{ flex: 1, height: 36 }} variant="text">Đổi giáo viên</ErgButton>
-        </Box>
+        </Box> : null}
       </Box>
     </Popover>
   );
