@@ -1,3 +1,4 @@
+import { locationToSend } from "@/features/lcms/school-management/types/school-draft";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseClassNameAndGrade } from "@/features/lcms/school-management/utils/vietnamese-school-sheet-parser";
@@ -109,7 +110,8 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const saveMutation = useMutation({
     mutationFn: async ({ draft, schoolId, version }: { draft: SchoolDraft; schoolId?: string; version?: number }) => {
       try {
-        return await (schoolId ? updateSchool(schoolId, version, draft) : createSchool(draft));
+        const location = locationToSend(draft, schools.find((school) => school.id === schoolId));
+        return await (schoolId ? updateSchool(schoolId, version, draft, location) : createSchool(draft, location));
       } catch (error) {
         // Backend gửi câu tiếng Anh khi trùng tên; đổi sang tiếng Việt cho người dùng.
         if (error instanceof ApiClientError && error.status === 409 && /name already exists/i.test(error.message)) {

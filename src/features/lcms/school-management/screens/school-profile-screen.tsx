@@ -1,6 +1,7 @@
 import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
@@ -9,6 +10,8 @@ import { useEffect, useState } from "react";
 import { AcademicYearFields } from "@/features/lcms/school-management/components/academic-year-fields";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
+import { toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
 import type { SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 
 export default function SchoolProfileScreen() {
@@ -25,11 +28,9 @@ export default function SchoolProfileScreen() {
   return <SchoolPageShell title="Hồ sơ trường" description="Thông tin pháp lý, đầu mối vận hành và trạng thái liên kết với ERG." action={<Button color={saved ? "success" : "primary"} disabled={!dirty} onClick={() => void save()} startIcon={<SaveRoundedIcon />} variant="contained">{saved ? "Đã lưu" : "Lưu thay đổi"}</Button>}>
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", xl: "minmax(0,1fr) 320px" } }}>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 } }}><Typography sx={{ fontWeight: 600 }} variant="h6">Thông tin nhận diện</Typography><Typography color="text.secondary" variant="body2">Dữ liệu này được dùng ở các màn học tập và báo cáo của trường.</Typography>
-        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, mt: 3 }}><TextField label="Tên trường" required sx={{ gridColumn: { sm: "1/-1" } }} value={draft.name} onChange={(e) => field("name", e.target.value)} /><TextField label="Địa chỉ" value={draft.address} onChange={(e) => field("address", e.target.value)} sx={{ gridColumn: { sm: "1/-1" } }} /><TextField label="Quận / Huyện" value={draft.district} onChange={(e) => field("district", e.target.value)} /><Box sx={{ display: "grid", gap: 2, gridColumn: { sm: "1 / -1" }, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}><AcademicYearFields onChange={(value) => field("academicYear", value)} value={draft.academicYear} /></Box></Box>
+        <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, mt: 3 }}><TextField label="Tên trường" required sx={{ gridColumn: { sm: "1/-1" } }} value={draft.name} onChange={(e) => field("name", e.target.value)} /><Box sx={{ gridColumn: { sm: "1/-1" } }}><Link href={`${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(selectedSchool.id)}&step=0`} variant="body2">Địa chỉ và vị trí sửa ở bước «Thông tin trường»</Link></Box><TextField label="Quận / Huyện" value={draft.district} onChange={(e) => field("district", e.target.value)} /><Box sx={{ display: "grid", gap: 2, gridColumn: { sm: "1 / -1" }, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}><AcademicYearFields onChange={(value) => field("academicYear", value)} value={draft.academicYear} /></Box></Box>
       </Paper>
       <Paper variant="outlined" sx={{ height: "fit-content", p: 2.5 }}><Typography sx={{ fontWeight: 600 }}>Đầu mối & liên kết</Typography><Box sx={{ display: "grid", gap: 2, mt: 2 }}><TextField label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(e) => field("principal", e.target.value)} /><TextField label="Điện thoại" value={draft.contactPhone} onChange={(e) => field("contactPhone", e.target.value)} /><TextField label="Email" type="email" value={draft.contactEmail} onChange={(e) => field("contactEmail", e.target.value)} /><TextField label="Trạng thái" select value={draft.status} onChange={(e) => field("status", e.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField></Box></Paper>
     </Box>
   </SchoolPageShell>;
 }
-
-function toDraft(school: NonNullable<ReturnType<typeof useSchoolManagementContext>["selectedSchool"]>): SchoolDraft { return { name: school.name, address: school.address, district: school.district, principal: school.principal, contactPhone: school.contactPhone, contactEmail: school.contactEmail, academicYear: school.academicYear, schoolType: school.schoolType, status: school.status }; }

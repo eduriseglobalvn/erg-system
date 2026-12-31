@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
 import { apiRequest } from "@/lib/api-client";
-import type { SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
+import type { SchoolDraft, SchoolLocation } from "@/features/lcms/school-management/types/school-management-types";
 import { academicYearStart, mapCommandSchool, toApiSchoolType, toApiStatus } from "@/features/lcms/school-management/api/school-api/mappers";
 import type {
   SchoolAcademicYearRecord,
@@ -8,7 +8,7 @@ import type {
   SchoolGradeRecord,
 } from "@/features/lcms/school-management/api/school-api/types";
 
-export async function createSchool(draft: SchoolDraft) {
+export async function createSchool(draft: SchoolDraft, location?: SchoolLocation) {
   const response = await apiRequest<SchoolCommandResponse>(API_ENDPOINTS.lcms.schools, {
     method: "POST",
     portal: "lcms",
@@ -16,7 +16,8 @@ export async function createSchool(draft: SchoolDraft) {
       name: draft.name.trim(),
       schoolType: toApiSchoolType(draft.schoolType),
       academicYearStart: academicYearStart(draft.academicYear),
-      address: draft.address || null,
+      address: draft.address.trim() || null,
+      location,
       district: draft.district || null,
       principalName: draft.principal || null,
       contactPhone: draft.contactPhone || null,
@@ -27,7 +28,7 @@ export async function createSchool(draft: SchoolDraft) {
   return mapCommandSchool(response);
 }
 
-export async function updateSchool(schoolId: string, version: number | undefined, draft: SchoolDraft) {
+export async function updateSchool(schoolId: string, version: number | undefined, draft: SchoolDraft, location?: SchoolLocation) {
   const response = await apiRequest<SchoolCommandResponse>(API_ENDPOINTS.lcms.school(schoolId), {
     method: "PATCH",
     portal: "lcms",
@@ -35,7 +36,8 @@ export async function updateSchool(schoolId: string, version: number | undefined
       version,
       name: draft.name.trim(),
       schoolType: toApiSchoolType(draft.schoolType),
-      address: draft.address || null,
+      address: draft.address.trim() || null,
+      location,
       district: draft.district || null,
       principalName: draft.principal || null,
       contactPhone: draft.contactPhone || null,

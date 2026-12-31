@@ -59,7 +59,13 @@ export type SchoolReview = {
   createdAt: string;
 };
 
+/** The school's main punch site; its address is the school's own `address`. */
+export type SchoolLocation = { siteId?: string; lat: number; lng: number; radiusM: number };
+
 export type PartnerSchool = {
+  location?: SchoolLocation | null;
+  /** From the directory, which does not carry the location itself. */
+  hasLocation?: boolean;
   id: string;
   code: string;
   name: string;
@@ -93,7 +99,7 @@ export type PartnerSchool = {
 export type SchoolDraft = Pick<
   PartnerSchool,
   "name" | "address" | "district" | "principal" | "contactPhone" | "contactEmail" | "academicYear" | "schoolType" | "status"
->;
+> & { lat: string; lng: string; radiusM: string };
 
 export type StudentImportRow = Omit<SchoolStudent, "id" | "subjectIds" | "status"> & {
   id: string;

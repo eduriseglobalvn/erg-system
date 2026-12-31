@@ -9,12 +9,15 @@ import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
+import { serverLocationErrors, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
+import { LocationFields } from "@/features/timekeeping/site/location-fields";
+import { type LocationErrors, validateLocation } from "@/features/timekeeping/site/location-model";
 
 /** Called before the flow leaves this step; it runs `go` itself once the changes are saved or undone. */
 export type SchoolStepLeaveGuard = (go: () => void) => void;
@@ -31,6 +34,11 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
   const [saving, setSaving] = useState(false);
   const hasOperationalData = school.classes.length > 0 || (school.studentCount ?? 0) > 0;
   const nameMissing = draft.name.trim() === "";
+  const incomplete = nameMissing || Object.keys(validateLocation(draft)).length > 0;
+  const [serverErrors, setServerErrors] = useState<LocationErrors>({});
+  const [tries, setTries] = useState(0);
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (tries) fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [tries]);
   const typeChanged = draft.schoolType !== school.schoolType;
   const dirty = JSON.stringify(draft) !== JSON.stringify(toDraft(school));
 
@@ -44,12 +52,19 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
+  function patch(change: Partial<SchoolDraft>) {
+    setServerErrors({});
+    setDraft((current) => ({ ...current, ...change }));
+  }
+
   async function confirmSave() {
-    if (nameMissing || !pendingLeave) return;
+    if (incomplete || !pendingLeave) return;
     setSaving(true);
     try {
       await saveSchool(draft, school.id);
       pendingLeave();
+    } catch (reason) {
+      setServerErrors(serverLocationErrors(reason));
     } finally {
       setSaving(false);
       setPendingLeave(null);
@@ -64,10 +79,13 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
 
   /** Saves from the header button; the form then remounts on the school's new version. */
   async function saveNow() {
+    setTries((count) => count + 1);
+    if (incomplete) return;
     setSaving(true);
     try {
       await saveSchool(draft, school.id);
-    } catch {
+    } catch (reason) {
+      setServerErrors(serverLocationErrors(reason));
       // The global mutation toast shows the error; the draft stays for another try.
     } finally {
       setSaving(false);
@@ -87,11 +105,15 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
         <TextField error={nameMissing} helperText={nameMissing ? "Tên trường không được trống" : undefined} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
         <TextField label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
         <TextField label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
-        <TextField label="Địa chỉ" value={draft.address} onChange={(event) => field("address", event.target.value)} sx={{ gridColumn: { sm: "span 2" } }} />
         <TextField label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
         <TextField label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(event) => field("principal", event.target.value)} />
         <TextField label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
+      </Box>
+      <Box ref={fields} sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
+        <Typography sx={{ fontWeight: 600 }}>Vị trí</Typography>
+        {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
+        <LocationFields name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tries > 0} value={draft} />
       </Box>
       <Typography color="text.secondary" variant="caption">Mã trường: {school.id}</Typography>
     </SchoolPanel>
@@ -101,12 +123,9 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
         <Typography color="text.secondary" variant="body2">Bạn đã sửa thông tin ở bước này. Xác nhận để lưu, hoặc hủy bỏ để trả lại thông tin cũ.</Typography>
         {typeChanged && hasOperationalData ? <Alert severity="warning">Đổi loại hình sẽ tạo lại dải khối chuẩn. Lớp và người học vẫn được giữ, nhưng các liên kết khối không còn phù hợp sẽ chuyển về trạng thái chưa gán để bạn rà soát.</Alert> : null}
         {nameMissing ? <Alert severity="error">Tên trường không được trống. Hủy bỏ hoặc đóng hộp này để nhập tên.</Alert> : null}
+        {!nameMissing && incomplete ? <Alert severity="error">Vị trí còn thiếu hoặc chưa đúng. Đóng hộp này để nhập, hoặc hủy bỏ thay đổi.</Alert> : null}
       </DialogContent>
-      <DialogActions><Button disabled={saving} onClick={discard} variant="text">Hủy bỏ</Button><Button disabled={nameMissing || saving} onClick={() => void confirmSave()} variant="contained">Xác nhận lưu</Button></DialogActions>
+      <DialogActions><Button disabled={saving} onClick={discard} variant="text">Hủy bỏ</Button><Button disabled={incomplete || saving} onClick={() => void confirmSave()} variant="contained">Xác nhận lưu</Button></DialogActions>
     </Dialog>
   </>;
-}
-
-function toDraft(school: NonNullable<ReturnType<typeof useSchoolManagementContext>["selectedSchool"]>): SchoolDraft {
-  return { name: school.name, address: school.address, district: school.district, principal: school.principal, contactPhone: school.contactPhone, contactEmail: school.contactEmail, academicYear: school.academicYear, schoolType: school.schoolType, status: school.status };
 }
