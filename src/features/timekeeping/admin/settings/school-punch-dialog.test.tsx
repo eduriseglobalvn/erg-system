@@ -9,8 +9,11 @@ import { SchoolPunchDialog } from "./school-punch-dialog";
 const h = vi.hoisted(() => ({ api: { save: vi.fn(), candidates: vi.fn(), periodOptions: vi.fn() } }));
 vi.mock("../../api/school-punch-api", () => ({ schoolPunchApi: h.api }));
 vi.mock("@mui/x-date-pickers/DatePicker", () => ({
-  DatePicker: ({ label, onChange, value }: { label: string; onChange: (value: unknown) => void; value: { format: (f: string) => string } | null }) => (
-    <input aria-label={label} onChange={(event) => onChange(event.target.value ? { format: () => event.target.value, isValid: () => true } : null)} value={value?.format("YYYY-MM-DD") ?? ""} />
+  DatePicker: ({ label, onChange, slotProps, value }: { label: string; slotProps?: { textField?: { helperText?: string } }; onChange: (value: unknown) => void; value: { format: (f: string) => string } | null }) => (
+    <>
+      <input aria-label={label} onChange={(event) => onChange(event.target.value ? { format: () => event.target.value, isValid: () => true } : null)} value={value?.format("YYYY-MM-DD") ?? ""} />
+      {slotProps?.textField?.helperText}
+    </>
   ),
 }));
 

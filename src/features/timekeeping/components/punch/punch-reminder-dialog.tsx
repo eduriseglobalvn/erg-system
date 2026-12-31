@@ -7,8 +7,7 @@ import { PUNCH_REMINDER_ATTRIBUTE } from "@/features/notifications/push/push-flo
 import { useQuizActive } from "@/features/notifications/push/use-html-flags";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { useTimekeepingToday } from "../../api/timekeeping-query";
-import { hhmm } from "./punch-format";
-import { schoolBlockId } from "./school-punch-state";
+import { hhmm, schoolBlockId } from "./punch-format";
 
 /** It runs on every page, so it asks far less often than the punch screens. */
 const ASK_EVERY_MS = 5 * 60_000;

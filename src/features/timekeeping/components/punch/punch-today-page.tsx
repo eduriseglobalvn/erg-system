@@ -24,12 +24,11 @@ import { MonthStatsCard } from "../month-stats-card";
 import { useRequestsNav } from "../requests/use-requests-nav";
 import { PunchCard, type TkTone } from "./punch-card";
 import { geoErrorDetail, nearestSite } from "./punch-checks";
-import { hhmm, hms, weekdayDateVi } from "./punch-format";
+import { hhmm, hms, SCHOOL_BLOCK_ID, weekdayDateVi } from "./punch-format";
 import { OfflineTap } from "./offline-tap";
 import { useLostPunch } from "./use-punch-attempt";
 import { TodaySummaryCard } from "./today-summary-card";
 import { SchoolPunchCard } from "./school-punch-card";
-import { SCHOOL_BLOCK_ID } from "./school-punch-state";
 import { StatusLine } from "./status-line";
 import { useRefetchAt } from "./use-school-punch";
 

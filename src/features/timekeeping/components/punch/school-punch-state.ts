@@ -19,11 +19,6 @@ type SchoolPunchState = {
   outText: string;
 };
 
-/** Where the page scrolls when a reminder or a push notification opens it. */
-export const SCHOOL_BLOCK_ID = "tai-truong";
-/** One school's card; the popup and the push link name it in their hash. */
-export const schoolBlockId = (schoolId?: string) => `${SCHOOL_BLOCK_ID}-${schoolId ?? ""}`;
-
 /** The site that holds the phone (the server accepts any), else the nearest one. */
 function siteFor(sites: SchoolPunchToday["sites"], geo: GeoReading) {
   const holds = (near: ReturnType<typeof nearestSite>) => near !== null && near.distanceM <= (near.site.radiusM ?? 0);

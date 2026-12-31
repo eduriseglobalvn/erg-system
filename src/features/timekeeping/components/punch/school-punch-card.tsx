@@ -8,8 +8,8 @@ import type { SchoolPunchToday } from "../../api/timekeeping-types";
 import { useGeolocation } from "../../hooks/use-geolocation";
 import { PunchCard } from "./punch-card";
 import { DEFAULT_MAX_ACCURACY_M } from "./punch-checks";
-import { hhmm } from "./punch-format";
-import { schoolBlockId, schoolPunchState } from "./school-punch-state";
+import { hhmm, schoolBlockId } from "./punch-format";
+import { schoolPunchState } from "./school-punch-state";
 import { StatusLine } from "./status-line";
 import { useSchoolPunch } from "./use-school-punch";
 

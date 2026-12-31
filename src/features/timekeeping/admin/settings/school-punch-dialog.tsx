@@ -74,6 +74,11 @@ export function SchoolPunchDialog({ assignment, onAddSite, onClose, schoolId, sc
     ? { userId: assignment.userId, userName: assignment.userName }
     : candidates.data?.find((c) => c.userId === values.userId) ?? null;
 
+  const personError = candidates.isError ? requestErrorText(candidates.error) : attempted ? problems.userId : "";
+  const dateError = attempted ? problems.dates : "";
+  const fromIsWrong = !values.from || (!started && values.from < today);
+  const dateField = (wrong: boolean) => ({ size: "small" as const, error: wrong && Boolean(dateError), helperText: wrong ? dateError : "" });
+
   const submit = () => {
     setAttempted(true);
     if (noSite || Object.values(problems).some(Boolean)) return;
@@ -127,11 +132,10 @@ export function SchoolPunchDialog({ assignment, onAddSite, onClose, schoolId, sc
               noOptionsText="Không tìm thấy giáo viên đang dạy ở trường này."
               onChange={(_, next) => pickUser(next?.userId ?? "")}
               options={candidates.data ?? []}
-              renderInput={(params) => <TextField {...params} label="Chọn người" size="small" />}
+              renderInput={(params) => <TextField {...params} error={Boolean(personError)} helperText={personError} label="Chọn người" size="small" />}
               value={person}
             />
-            {candidates.isError ? <><Problem text={requestErrorText(candidates.error)} /> <Retry onClick={candidates.refetch} /></> : null}
-            {attempted ? <Problem text={problems.userId} /> : null}
+            {candidates.isError ? <Retry onClick={candidates.refetch} /> : null}
           </Box>
           <Box aria-labelledby="school-punch-slots" role="group">
             <Typography id="school-punch-slots" variant="subtitle2">Tiết hằng tuần</Typography>
@@ -168,10 +172,9 @@ export function SchoolPunchDialog({ assignment, onAddSite, onClose, schoolId, sc
           </Box>
           <Box>
             <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-              <DatePicker disabled={started} format="DD/MM/YYYY" label="Từ ngày" minDate={started ? undefined : dayjs(today)} onChange={(value) => form.setFieldValue("from", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.from)} />
-              <DatePicker format="DD/MM/YYYY" label="Đến ngày" minDate={toPicker(values.from) ?? undefined} onChange={(value) => form.setFieldValue("to", fromPicker(value))} slotProps={{ textField: { size: "small" } }} value={toPicker(values.to)} />
+              <DatePicker disabled={started} format="DD/MM/YYYY" label="Từ ngày" minDate={started ? undefined : dayjs(today)} onChange={(value) => form.setFieldValue("from", fromPicker(value))} slotProps={{ textField: dateField(fromIsWrong) }} value={toPicker(values.from)} />
+              <DatePicker format="DD/MM/YYYY" label="Đến ngày" minDate={toPicker(values.from) ?? undefined} onChange={(value) => form.setFieldValue("to", fromPicker(value))} slotProps={{ textField: dateField(!fromIsWrong) }} value={toPicker(values.to)} />
             </Box>
-            {attempted ? <Problem text={problems.dates} /> : null}
           </Box>
           {save.isError ? <Typography color="error" role="alert" variant="body2">{requestErrorText(save.error)}</Typography> : null}
         </Box>

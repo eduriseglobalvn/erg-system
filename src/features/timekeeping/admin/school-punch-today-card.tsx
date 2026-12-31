@@ -1,10 +1,8 @@
 import Box from "@mui/material/Box";
-import Tab from "@mui/material/Tab";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -12,16 +10,14 @@ import { useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
-import { ErgTabCount } from "@/components/erg-mui/erg-tabs";
 import { matchesStudentName } from "@/domain/school/student-name-order";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { useSchoolPunchRows } from "../api/school-punch-query";
 import { PunchCard } from "../components/punch/punch-card";
 import { hhmm } from "../components/punch/punch-format";
+import { FilterSearchBar } from "./filter-search-bar";
 import { FILTERS, resultChips, type Filter } from "./school-punch-rows";
-import { filterTabsSx } from "./today-people-card";
 
 const time = (value?: string | null) => hhmm(value) || "—";
 
@@ -53,26 +49,7 @@ export function SchoolPunchTodayCard({ date, isToday, schoolId }: { date: string
   return (
     <ErgDataTableShell toolbar={<>
       <ErgTableToolbar title="Chấm tại trường" />
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, minWidth: 0, p: 2 }}>
-        <Tabs
-          aria-label="Lọc chấm tại trường"
-          onChange={(_, value: Filter) => setFilter(value)}
-          sx={filterTabsSx}
-          value={filter}
-        >
-          {FILTERS.map(({ key, label, matches }) => {
-            const count = rows.filter(matches).length;
-            return <Tab aria-label={`${label} ${count}`} icon={count ? <ErgTabCount count={count} /> : undefined} iconPosition="end" key={key} label={count ? label : `${label} (0)`} value={key} />;
-          })}
-        </Tabs>
-        <ErgSearchField
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Tìm nhân sự"
-          slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }}
-          sx={{ flexShrink: 0, ml: { md: "auto" }, width: { xs: "100%", md: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
-          value={search}
-        />
-      </Box>
+      <FilterSearchBar filter={filter} filters={FILTERS} label="Lọc chấm tại trường" onFilter={setFilter} onSearch={setSearch} rows={rows} search={search} />
     </>}>
       {shown.length === 0 ? (
         <Typography sx={{ p: 2 }}>Không có nhân sự phù hợp.</Typography>

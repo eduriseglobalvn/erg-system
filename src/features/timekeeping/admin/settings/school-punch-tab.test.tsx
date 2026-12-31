@@ -18,8 +18,11 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn(), useSearch
 
 // The MUI date field is not typeable in jsdom; a plain input stands in.
 vi.mock("@mui/x-date-pickers/DatePicker", () => ({
-  DatePicker: ({ disabled, label, onChange, value }: { disabled?: boolean; label: string; onChange: (value: unknown) => void; value: { format: (f: string) => string } | null }) => (
-    <input aria-label={label} disabled={disabled} onChange={(event) => onChange(event.target.value ? { format: () => event.target.value, isValid: () => true } : null)} value={value?.format("YYYY-MM-DD") ?? ""} />
+  DatePicker: ({ disabled, label, onChange, slotProps, value }: { disabled?: boolean; label: string; slotProps?: { textField?: { helperText?: string } }; onChange: (value: unknown) => void; value: { format: (f: string) => string } | null }) => (
+    <>
+      <input aria-label={label} disabled={disabled} onChange={(event) => onChange(event.target.value ? { format: () => event.target.value, isValid: () => true } : null)} value={value?.format("YYYY-MM-DD") ?? ""} />
+      {slotProps?.textField?.helperText}
+    </>
   ),
 }));
 
