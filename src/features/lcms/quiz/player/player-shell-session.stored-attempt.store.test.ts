@@ -24,7 +24,7 @@ it("an attempt kept on the device that the server closed is replaced, and the de
   // An earlier visit left this on the device: started on the server, one question answered.
   const fresh = await createFreshLocalSession("assignment-1", quizPackage);
   const started = await localQuizAttemptStore.markServerStarted(fresh, { attemptId: "attempt-closed-later" });
-  await localQuizAttemptStore.saveSession({ ...started, answers: { q1: "a" } });
+  await localQuizAttemptStore.saveSession({ ...started, answers: { q1: "a" } as never });
 
   // This visit: the server handed that attempt in meanwhile and opens a new one.
   const stored = await localQuizAttemptStore.getSession("assignment-1", "quiz-1");
