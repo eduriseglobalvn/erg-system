@@ -1,3 +1,4 @@
+import { loadStudentErrorWording } from "@/lib/api-client/errors";
 import { redirect } from "@tanstack/react-router";
 import { createAuthRouteState, resolveAuthRouteAccess, type AuthRouteState } from "@/platform/auth/router/auth-route-context";
 import { readStoredRefreshSession, resolveCurrentPortal } from "@/platform/auth/api/auth-token-storage";
@@ -121,6 +122,8 @@ export function enforceCanonicalWorkspaceHost(location: { href: string; pathname
 export function authedBeforeLoad({ context, location }: { context: { auth: AuthRouteState }; location: { href: string; pathname: string } }): void | Promise<void> {
   const workspace = authedWorkspaceForPath(location.pathname);
   if (!workspace) throwAuthRedirect("access-denied", "shared", safeLocationRedirect(location.href));
+  // Not awaited: a small chunk with the Vietnamese wording of errors, wanted before a student's first error.
+  if (location.pathname.startsWith("/student")) loadStudentErrorWording();
   const guard = (auth: AuthRouteState) => {
     enforceWorkspaceRoute(auth, location, workspace);
     enforceCanonicalWorkspaceHost(location, workspace);

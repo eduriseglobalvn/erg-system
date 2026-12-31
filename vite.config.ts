@@ -125,15 +125,21 @@ export default defineConfig(({ command, mode }) => {
     target: "esnext",
       modulePreload: {
         resolveDependencies(filename, deps, context) {
-          // Dynamic route chunks fetch their own graph on demand; preloading
-          // every dependency eagerly inflated the entry and defeated route
+          // Chunks imported by the entry fetch their own graph on demand; listing
+          // every dependency there inflated the entry and defeated route
           // code-splitting on mobile/PWA cold starts.
           // Exception: the student portal is the cold-start path for whole school labs, so its
           // dependencies are fetched in parallel when the route loads instead of as a waterfall.
           // Same for the Tet chunks: each hop waited for the one before while the sign-in wall stood bare.
           if (context.hostType !== "html") {
             const parallel = /(^|\/)(student-page|student-home-prefetch|prefetch-student-home|login-slot|pack|student-new-year-banner)-/.test(filename) || deps.some((dep) => dep.includes("erg-seasonal-new-year-"));
-            return parallel ? deps : [];
+            if (parallel) return deps;
+            // A lazy chunk imported by another lazy chunk (every admin and teacher screen): fetch its files side by
+            // side. On production each level of imports cost 100 ms or more, and screens had three or four levels.
+            // The list lives in the importing chunk, so the entry does not grow; imports made by the entry itself
+            // stay as they were, because their lists would land in the `shell` budget.
+            if (!/(^|\/)(shell|index)-/.test(context.hostId)) return deps;
+            return [];
           }
           return deps.filter(
             (dep) =>

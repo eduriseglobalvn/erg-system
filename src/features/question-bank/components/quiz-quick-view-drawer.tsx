@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { useQuizEditorDraftQuery } from "@/features/lcms/quiz/quiz-editor";
+import { useQuizEditorDraftQuery } from "@/features/lcms/quiz/quiz-editor/api/quiz-editor-query";
 import { questionTypeLabelKeys, type QuestionType } from "@/features/lcms/quiz/quiz-editor/types/quiz-editor-types";
 import type { QuestionBankQuestion, QuizBankItem } from "@/features/question-bank/types/question-bank-types";
 import { useI18n } from "@/platform/i18n";

@@ -66,7 +66,7 @@ export function shouldRefreshAfterResponse(error: ApiClientError, path: string, 
   if (init?.skipAuthRefresh) return false;
   if (!requiresAuth(path, init)) return false;
   if ([AUTH_SESSION_REPLACED, ACCOUNT_DISABLED, AUTHZ_VERSION_CHANGED].includes(error.code)) return false;
-  return isUnauthorizedSessionError(error.status, error.code, error.message);
+  return isUnauthorizedSessionError(error.status, error.code, error.serverMessage);
 }
 
 /** `rejectedAccessToken` is the token a 401 came back for: if this tab already holds a newer one that no other tab's rotation has ended, that is used instead of rotating again. */

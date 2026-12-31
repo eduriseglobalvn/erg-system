@@ -8,6 +8,7 @@ import {
 } from "@/features/lcms/quiz/quiz-runtime";
 import { formatDateViHcm } from "@/domain/formatters/format-date";
 import { ApiClientError } from "@/lib/api-client/errors";
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 import type { LatestSubmittedAttempt, LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { Attempt, QuizPackage } from "@/domain/quiz/types";
 
@@ -74,11 +75,8 @@ export const isAttemptsExhaustedError = (error: unknown) => error instanceof Api
 
 export function startAttemptErrorMessage(error: unknown) {
   if (isAttemptsExhaustedError(error)) return "Bài này đã hết lượt làm, không thể làm lại. Hãy hỏi giáo viên nếu bạn cần thêm lượt.";
-  const message = error instanceof Error ? error.message : "";
-  // AttemptDeadlinePolicy.ensureOpen answers in English; the student must read why in Vietnamese.
-  if (message.includes("assignment has not started")) return "Bài này chưa đến giờ mở. Hãy quay lại khi giáo viên mở bài.";
-  if (message.includes("assignment is past due")) return "Bài này đã hết hạn nộp, không thể bắt đầu nữa. Hãy hỏi giáo viên nếu cần làm lại.";
-  return message || "Không thể bắt đầu lượt làm. Vui lòng thử lại.";
+  // The server answers in English (AttemptDeadlinePolicy.ensureOpen and others); the student must read why in Vietnamese.
+  return studentErrorText(error, "Không thể bắt đầu lượt làm. Vui lòng thử lại.");
 }
 
 /** Local session key of one self-practice part, so each part keeps its own progress on the device. */
@@ -102,29 +100,64 @@ export function selfPracticePartOf(sessionKey: string, quizId: string): number |
   return sessionKey.startsWith(prefix) ? Number(sessionKey.slice(prefix.length)) : undefined;
 }
 
+/** Server attempts this page opened or resumed itself: they need no second look. */
+const confirmedAttemptIds = new Set<string>();
+
+/** No answer from the server (offline, timeout, gateway): the stored attempt is all there is to go on. */
+const serverUnreachable = (error: unknown) =>
+  !(error instanceof ApiClientError) || error.status === 0 || error.status === 408 || error.status >= 500;
+
 export async function ensureServerAttempt(
   session: Awaited<ReturnType<typeof createFreshLocalSession>>,
   quizPackage: QuizPackage,
   portal: QuizRuntimePortal,
 ) {
-  if (session.serverStarted) {
+  // An attempt kept on the device from an earlier visit may have been handed in or collected since. The server then
+  // refuses every save and answers the hand-in with the old result, so the student's new work is lost without a word.
+  // Ask once per page: an open attempt resumes under the same id, a closed one gives a new attempt (or says why not).
+  const stored = session.serverStarted && session.status === "in_progress" && !confirmedAttemptIds.has(session.attemptId);
+  if (session.serverStarted && !stored) {
     return session;
   }
 
   // Self-practice has no assignment: the session key is the quiz id (or quiz id + part), which the server must not see.
   const practicePart = selfPracticePartOf(session.assignmentId, quizPackage.quizId);
-  const startedAttempt = await startAttempt({
-    assignmentId: practicePart === undefined ? session.assignmentId : undefined,
-    part: practicePart || undefined,
-    idempotencyKey: session.startIdempotencyKey ?? createRuntimeKey("start"),
-    localAttemptId: session.attemptId,
-    packageHash: quizPackage.contentHash,
-    packageId: quizPackage.id,
-    portal,
-    quizId: quizPackage.quizId,
-  });
+  const startKey = stored ? createRuntimeKey("start") : session.startIdempotencyKey ?? createRuntimeKey("start");
+  let startedAttempt: Awaited<ReturnType<typeof startAttempt>>;
+  try {
+    startedAttempt = await startAttempt({
+      assignmentId: practicePart === undefined ? session.assignmentId : undefined,
+      part: practicePart || undefined,
+      // A stored attempt asks under a new key: its old key would only return the same attempt again, open or not.
+      idempotencyKey: startKey,
+      localAttemptId: session.attemptId,
+      packageHash: quizPackage.contentHash,
+      packageId: quizPackage.id,
+      portal,
+      quizId: quizPackage.quizId,
+    });
+  } catch (error) {
+    if (stored && serverUnreachable(error)) return session;
+    throw error;
+  }
+  confirmedAttemptIds.add(startedAttempt.attemptId);
+  if (stored && startedAttempt.attemptId === session.attemptId) {
+    return session;
+  }
 
-  const nextSession = await localQuizAttemptStore.markServerStarted(session, startedAttempt);
+  // A stored attempt that the server replaced: the answers on the device move to the new attempt under new keys.
+  const base = stored
+    ? {
+      ...session,
+      // The old attempt's clock and its recorded events (tab switches, checked answers) do not belong to the new one.
+      clientEvents: [],
+      deadlineAt: undefined,
+      durationMinutes: undefined,
+      startIdempotencyKey: startKey,
+      submitIdempotencyKey: createRuntimeKey("submit"),
+    }
+    : session;
+  const nextSession = await localQuizAttemptStore.markServerStarted(base, startedAttempt);
   // Missing offlineAllowed is intentionally a no-op. The learner endpoint currently
   // does not publish this capability, so the client must never infer it from a quiz id.
   await saveApprovedOfflineQuizSnapshot({
