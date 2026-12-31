@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import Dialog from "@mui/material/Dialog";
 import { LocationFields } from "./location-fields";
 import { BLANK_LOCATION, mapsUrl, SWAPPED, validateLocation, type LocationForm } from "./location-model";
 
@@ -43,6 +44,20 @@ function Harness({ showErrors = false, serverErrors = {} }: { showErrors?: boole
 const help = () => screen.getByRole("button", { name: "Cách lấy vĩ độ, kinh độ" });
 
 describe("LocationFields", () => {
+  it("lets Escape close the help only, wherever the focus is", async () => {
+    const close = vi.fn();
+    render(<Dialog onClose={close} open><Harness /></Dialog>);
+    fireEvent.click(help());
+    await screen.findByRole("tooltip");
+    const address = screen.getByLabelText(/^Địa chỉ/);
+    address.focus();
+    fireEvent.keyDown(address, { key: "Escape" });
+    expect(close).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.keyDown(address, { key: "Escape" });
+    expect(close).toHaveBeenCalled();
+  });
+
   it("numbers the help steps", async () => {
     render(<Harness />);
     fireEvent.click(help());

@@ -7,7 +7,7 @@ import { timekeepingKeys } from "./timekeeping-query";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
 import { timekeepingErrorCode, type CompanySettings, type CompanySettingsCommand, type HolidayCommand, type HolidayImportRow, type RemoteRuleCommand, type SaturdayMode, type ShiftCommand, type SiteCommand } from "./timekeeping-types";
 
-const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
+export const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
 const keys = {
   company: () => [...configRoot, "company"] as const,
   sites: (schoolId: string) => [...configRoot, "sites", schoolId] as const,

@@ -2,12 +2,12 @@ import { useContext, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { AdminShellContext } from "@/features/lcms/admin-shell-context";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
+import { RouteLink, schoolInformationPath } from "../../site/route-link";
 import { useDeleteSite } from "../../api/timekeeping-config-query";
 import type { SiteConfig } from "../../api/timekeeping-types";
 import { DeleteConfirm } from "./delete-confirm";
@@ -35,7 +35,7 @@ export function LocationsTab(props: LocationsTabProps) {
   const current = sites.find((s) => s.id === selectedId);
   // Outside the admin shell (tests) there is nobody to link for.
   const shell = useContext(AdminShellContext);
-  const schoolLink = current?.main && shell?.canAccess(adminPath("/schools/detail")) ? `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(schoolId)}&step=0` : null;
+  const schoolLink = current?.main && shell?.canAccess(adminPath("/schools/detail")) ? schoolInformationPath(adminPath("/schools/detail"), schoolId) : null;
   // One site is edited at a time; switching is held back until the edit is saved or cancelled.
   const locked = siteDirty;
   const removeAndSelect = {
@@ -64,8 +64,8 @@ export function LocationsTab(props: LocationsTabProps) {
           {locked ? <Typography color="text.secondary" variant="caption">Lưu hoặc huỷ thay đổi địa điểm trước khi chọn địa điểm khác.</Typography> : null}
         </Box>
         <Box sx={{ alignContent: "start", display: "grid", gap: 1.5 }}>
-          {schoolLink ? <Link href={schoolLink} variant="body2">Mở trang trường</Link> : null}
-          <SiteEditor onChange={onSiteChange} onDelete={current ? () => setDeleting(current) : undefined} showErrors={siteDirty} value={site} />
+          {schoolLink ? <RouteLink href={schoolLink}>Mở trang trường</RouteLink> : null}
+          <SiteEditor key={selectedId ?? "new"} onChange={onSiteChange} onDelete={current ? () => setDeleting(current) : undefined} showErrors={siteDirty} value={site} />
         </Box>
       </Box>
       <RemoteWorkPanel schoolId={schoolId} />

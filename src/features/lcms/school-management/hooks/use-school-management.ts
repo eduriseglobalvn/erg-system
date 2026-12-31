@@ -1,6 +1,6 @@
 import { reportUnhandledMutationError } from "@/lib/query-client";
-import { timekeepingKeys } from "@/features/timekeeping/api/timekeeping-query";
-import { isStaleSchool, locationToSend } from "@/features/lcms/school-management/types/school-draft";
+import { configRoot } from "@/features/timekeeping/api/timekeeping-config-query";
+import { isNameTaken, isStaleSchool, locationToSend, NAME_TAKEN } from "@/features/lcms/school-management/types/school-draft";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseClassNameAndGrade } from "@/features/lcms/school-management/utils/vietnamese-school-sheet-parser";
@@ -102,7 +102,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     // Classes and rosters edited here are what the teacher class pages read; drop them so this user sees the change at once.
     void queryClient.invalidateQueries({ queryKey: lmsAssignmentReadQueryKeys.classWorkspaceRoot });
     // The school's location is a punch site: the settings screen reads it again.
-    void queryClient.invalidateQueries({ queryKey: [...timekeepingKeys.root, "admin", "config"] });
+    void queryClient.invalidateQueries({ queryKey: configRoot });
     if (schoolId) {
       await queryClient.invalidateQueries({
         queryKey: schoolManagementQueryKeys.operations(tenantId, accountId, schoolId),
@@ -113,7 +113,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
 
   const saveMutation = useMutation({
     // The information step says itself that the school changed elsewhere; every other failure still toasts.
-    onError: (error, { conflictShownHere }) => { if (!(conflictShownHere && isStaleSchool(error))) reportUnhandledMutationError(error, {}); },
+    onError: (error, { conflictShownHere }) => { if (!(conflictShownHere && (isStaleSchool(error) || isNameTaken(error)))) reportUnhandledMutationError(error, {}); },
     mutationFn: async ({ draft, schoolId, version }: { draft: SchoolDraft; schoolId?: string; version?: number; conflictShownHere?: boolean }) => {
       try {
         const location = locationToSend(draft, schools.find((school) => school.id === schoolId));
@@ -121,7 +121,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
       } catch (error) {
         // Backend gửi câu tiếng Anh khi trùng tên; đổi sang tiếng Việt cho người dùng.
         if (error instanceof ApiClientError && error.status === 409 && /name already exists/i.test(error.message)) {
-          throw new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", error.code, error.status, error.details, error.requestId);
+          throw new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", NAME_TAKEN, error.status, undefined, error.requestId);
         }
         throw error;
       }

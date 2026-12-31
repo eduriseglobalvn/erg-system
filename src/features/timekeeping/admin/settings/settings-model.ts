@@ -1,5 +1,5 @@
 import type { SiteCommand, SiteConfig } from "../../api/timekeeping-types";
-import { BLANK_LOCATION, coordinate, validateLocation, type LocationForm } from "../../site/location-model";
+import { BLANK_LOCATION, coordinate, locationSignature, validateLocation, type LocationForm } from "../../site/location-model";
 
 export type SiteForm = LocationForm & { name: string };
 export type SiteErrors = Partial<Record<keyof SiteForm, string>>;
@@ -26,4 +26,4 @@ export const formToSiteCommand = (f: SiteForm, schoolId: string): SiteCommand =>
 });
 
 /** Compared instead of the raw text so "21.0" and "21" (or trailing spaces) after a save do not count as a change. */
-export const siteSignature = (f: SiteForm) => JSON.stringify([f.name.trim(), f.address.trim(), coordinate(f.lat), coordinate(f.lng), Number(f.radiusM)]);
+export const siteSignature = (f: SiteForm) => JSON.stringify([f.name.trim(), ...locationSignature(f)]);

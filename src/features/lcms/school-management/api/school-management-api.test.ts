@@ -104,6 +104,23 @@ describe("school management API", () => {
     );
   });
 
+  it("sends the location with its revision when creating and updating", async () => {
+    apiRequest.mockResolvedValue({ id: "s1", version: 1 });
+    const location = { lat: 10.5, lng: 106.5, radiusM: 100 };
+    await createSchool(draft, location);
+    await updateSchool("s1", 4, draft, { ...location, revision: "r1" });
+    expect(JSON.parse(apiRequest.mock.calls[0][1].body).location).toEqual(location);
+    expect(JSON.parse(apiRequest.mock.calls[1][1].body).location).toEqual({ ...location, revision: "r1" });
+  });
+
+  it("asks GraphQL for the school's location", async () => {
+    graphQlRequest.mockRejectedValue(new Error("stop"));
+    await getSchoolDirectory().catch(() => {});
+    await getSchoolOperations("s1").catch(() => {});
+    expect(graphQlRequest.mock.calls[0][0].query).toContain("hasLocation");
+    expect(graphQlRequest.mock.calls[1][0].query).toMatch(/location \{[^}]*revision/);
+  });
+
   it("creates and updates schools through REST", async () => {
     apiRequest.mockResolvedValue({ id: "s1", version: 1 });
     await createSchool(draft);

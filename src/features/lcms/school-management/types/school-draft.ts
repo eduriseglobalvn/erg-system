@@ -1,5 +1,5 @@
 import type { LocationErrors, LocationForm } from "@/features/timekeeping/site/location-model";
-import { BLANK_LOCATION, coordinate } from "@/features/timekeeping/site/location-model";
+import { BLANK_LOCATION, coordinate, locationSignature } from "@/features/timekeeping/site/location-model";
 import { ApiClientError } from "@/lib/api-client";
 import type { PartnerSchool, SchoolDraft } from "./school-management-types";
 
@@ -14,6 +14,10 @@ export function toSchoolDraft(school: PartnerSchool): SchoolDraft {
   };
 }
 
+export function draftSignature({ name, address, lat, lng, radiusM, ...rest }: SchoolDraft) {
+  return JSON.stringify([name.trim(), locationSignature({ address, lat, lng, radiusM }), rest]);
+}
+
 const point = (f: LocationForm) => ({ lat: coordinate(f.lat), lng: coordinate(f.lng), radiusM: Number(f.radiusM) });
 
 /** The `location` to send, with the revision it was read at; nothing when none was entered. */
@@ -23,6 +27,12 @@ export function locationToSend(draft: SchoolDraft, school?: PartnerSchool) {
   const revision = school?.location?.revision;
   return revision ? { ...next, revision } : next;
 }
+
+/** The server puts its own code in `details`; otherwise the general one says what happened. */
+const errorCode = (error: ApiClientError) => (typeof error.details === "string" ? error.details : error.code);
+
+export const NAME_TAKEN = "SCHOOL_NAME_TAKEN";
+export const isNameTaken = (error: unknown) => error instanceof ApiClientError && error.code === NAME_TAKEN;
 
 const SERVER_CODES: Record<string, LocationErrors> = {
   ADDRESS_REQUIRED: { address: "Nhập địa chỉ" },
@@ -34,10 +44,9 @@ const SERVER_CODES: Record<string, LocationErrors> = {
 
 /** The server names a code, not a field: this puts its refusal at the field it is about. */
 export function serverLocationErrors(error: unknown): LocationErrors {
-  if (!(error instanceof ApiClientError)) return {};
-  return SERVER_CODES[typeof error.details === "string" ? error.details : error.code] ?? {};
+  return error instanceof ApiClientError ? SERVER_CODES[errorCode(error)] ?? {} : {};
 }
 
-/** 409 other than a taken name: someone saved this school meanwhile, here or in the punch settings. */
+/** A version or revision conflict: someone saved this school meanwhile, here or in the punch settings. */
 export const isStaleSchool = (error: unknown) =>
-  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE", "SCHOOL_LOCATION_CHANGED"].includes(typeof error.details === "string" ? error.details : error.code);
+  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE", "SCHOOL_LOCATION_CHANGED"].includes(errorCode(error));

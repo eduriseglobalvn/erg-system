@@ -8,8 +8,9 @@ import { SettingsForm } from "./settings-form";
 import { SiteEditor } from "./site-editor";
 
 const canAccess = vi.hoisted(() => vi.fn(() => true));
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("@/features/lcms/admin-shell-context", async () => ({ AdminShellContext: (await import("react")).createContext({ canAccess }) }));
-vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle", proceed: undefined, reset: undefined }) }));
+vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle", proceed: undefined, reset: undefined }), useNavigate: () => navigate }));
 vi.mock("@/lib/graphql-client", () => ({ getDefaultTenantId: () => "t1" }));
 vi.mock("@/features/employee-management/hooks/use-employee-management", () => ({ useEmployees: () => ({ data: { users: [] }, isPending: false, isError: false }) }));
 vi.mock("../../api/timekeeping-config-query", () => {
@@ -106,6 +107,9 @@ describe("the main location", () => {
     show([MAIN, { ...SITE, id: "s2", name: "Cơ sở 2" }]);
     expect(screen.getAllByText("Địa điểm chính")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Mở trang trường" })).toHaveAttribute("href", "/admin/schools/detail?schoolId=sc1&step=0");
+    // Through the router, so the app is not loaded again.
+    expect(fireEvent.click(screen.getByRole("link", { name: "Mở trang trường" }))).toBe(false);
+    expect(navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=sc1&step=0" });
   });
 
   it("offers no link to someone who may not open the school", () => {

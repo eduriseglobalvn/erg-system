@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSchoolManagement } from "@/features/lcms/school-management/hooks/use-school-management";
+import { updateSchool } from "@/features/lcms/school-management/api/school-management-api";
+import { ApiClientError } from "@/lib/api-client";
 import { emptySchoolDraft } from "@/features/lcms/school-management/types/school-draft";
 import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
 
@@ -77,5 +79,24 @@ describe("useSchoolManagement saving a school changed elsewhere", () => {
     const { result } = renderHook(() => useSchoolManagement("a"), { wrapper });
     await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a", options).catch(() => {}); });
     expect(error).toHaveBeenCalledTimes(toasts);
+  });
+});
+
+describe("useSchoolManagement saving", () => {
+  it("gives a taken name its own code", async () => {
+    vi.mocked(updateSchool).mockRejectedValueOnce(new ApiClientError("School name already exists", "CONFLICT", 409, "CONFLICT"));
+    const { result } = renderHook(() => useSchoolManagement("a"), { wrapper });
+    let refusal: unknown;
+    await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a", { conflictShownHere: true }).catch((reason) => { refusal = reason; }); });
+    expect(refusal).toMatchObject({ code: "SCHOOL_NAME_TAKEN", status: 409 });
+  });
+
+  it("makes the punch settings read the sites again after a school is saved", async () => {
+    vi.mocked(updateSchool).mockResolvedValueOnce({ id: "a" } as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useSchoolManagement("a"), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+    await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a"); });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["timekeeping", "admin", "config"] });
   });
 });

@@ -13,12 +13,13 @@ const located = {
   address: "Số 1", location: { siteId: "x", lat: 10.5, lng: 106.5, radiusM: 100 },
 };
 let school: Omit<typeof located, "location"> & { location: typeof located.location | null } = located;
+let loadError: Error | null = null;
 
 vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({
-  useSchoolManagementContext: () => ({ refetch, saveSchool, selectedSchool: school }),
+  useSchoolManagementContext: () => ({ error: loadError, refetch, saveSchool, selectedSchool: school }),
 }));
 
-beforeEach(() => { saveSchool.mockClear(); school = located; });
+beforeEach(() => { saveSchool.mockClear(); school = located; loadError = null; refetch.mockClear(); });
 
 function renderStep() {
   const guard: { current: SchoolStepLeaveGuard | null } = { current: null };
@@ -100,14 +101,81 @@ it("keeps what was typed when the school changed elsewhere meanwhile, and offers
   expect(refetch).toHaveBeenCalled();
 });
 
-it("takes the values of the school's detail when it arrives after the list row, at the same version", () => {
+it("shows no form until the detail is read, so nothing typed can be wiped by it", () => {
   const { location: _location, ...listRow } = located;
   school = { ...listRow, address: "" } as typeof school;
   const view = render(<SchoolInformationStep />);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByText(/chưa có vị trí/)).toBeNull();
+  expect(screen.getByRole("status", { name: "Đang tải thông tin trường" })).toBeInTheDocument();
   school = located;
   view.rerender(<SchoolInformationStep />);
-  expect((screen.getByLabelText(/^Địa chỉ/) as HTMLInputElement).value).toBe("Số 1");
   expect((screen.getByLabelText(/^Vĩ độ/) as HTMLInputElement).value).toBe("10.5");
+});
+
+it("offers to try again when the detail could not be read", () => {
+  const { location: _location, ...listRow } = located;
+  school = listRow as typeof school;
+  loadError = new Error("down");
+  renderStep();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+  expect(refetch).toHaveBeenCalled();
+});
+
+const phone = () => fireEvent.change(screen.getByLabelText(/Điện thoại/), { target: { value: "0900" } });
+const press = () => fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+it("says a taken name at the name field, not as a change made elsewhere", async () => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", "SCHOOL_NAME_TAKEN", 409));
+  renderStep();
+  phone(); press();
+  expect(await screen.findByText(/Tên trường đã tồn tại/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Tên trường/)).toHaveFocus();
+  expect(screen.queryByText(/ở nơi khác/)).toBeNull();
+});
+
+it("drops the changed-elsewhere warning on the next save", async () => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError("moved", "CONFLICT", 409, "SCHOOL_LOCATION_CHANGED"));
+  renderStep();
+  phone(); press();
+  await screen.findByText(/ở nơi khác/);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled());
+  press();
+  await waitFor(() => expect(saveSchool).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByText(/ở nơi khác/)).toBeNull());
+});
+
+it("puts a refusal of the server at its field and focuses it", async () => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError("swapped", "BAD_REQUEST", 400, "LOCATION_SWAPPED"));
+  renderStep();
+  phone(); press();
+  expect(await screen.findByText(/nhập ngược/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Vĩ độ/)).toHaveFocus();
+});
+
+it("focuses the first wrong field on a try", () => {
+  renderStep();
+  fireEvent.change(screen.getByLabelText(/^Kinh độ/), { target: { value: "" } });
+  press();
+  expect(screen.getByLabelText(/^Kinh độ/)).toHaveFocus();
+});
+
+it("does not grey the save button for an empty name: it says what is missing", () => {
+  renderStep();
+  fireEvent.change(screen.getByLabelText(/Tên trường/), { target: { value: "" } });
+  expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled();
+  press();
+  expect(screen.getByText("Nhập tên trường")).toBeInTheDocument();
+  expect(screen.getByLabelText(/Tên trường/)).toHaveFocus();
+  expect(saveSchool).not.toHaveBeenCalled();
+});
+
+it.each([[/^Vĩ độ/, "10,50"], [/^Địa chỉ/, "Số 1 "], [/Tên trường/, "Trường A "]])("sees no change in %s written another way", (label, value) => {
+  const guard = renderStep();
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  expect(screen.queryByRole("button", { name: "Lưu thay đổi" })).toBeNull();
+  expect(guard.current).toBeNull();
 });
 
 // Moving the point in the punch settings changes the location's revision, not the school's version.

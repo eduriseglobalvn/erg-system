@@ -7,26 +7,34 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
+import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
-import { isStaleSchool, serverLocationErrors, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
+import { draftSignature, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
+import { useSchoolFormErrors } from "@/features/lcms/school-management/hooks/use-school-form-errors";
 import { LocationFields } from "@/features/timekeeping/site/location-fields";
-import { type LocationErrors, validateLocation } from "@/features/timekeeping/site/location-model";
+import { validateLocation } from "@/features/timekeeping/site/location-model";
 
 /** Called before the flow leaves this step; it runs `go` itself once the changes are saved or undone. */
 export type SchoolStepLeaveGuard = (go: () => void) => void;
 
 export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void }) {
-  const { refetch, saveSchool, selectedSchool } = useSchoolManagementContext();
+  const { error, refetch, saveSchool, selectedSchool } = useSchoolManagementContext();
   if (!selectedSchool) return null;
-  // The list row has no address or location, and moving the point elsewhere leaves the school's version as it was.
-  const read = selectedSchool.location === undefined ? "list" : selectedSchool.location?.revision ?? "detail";
+  // The list row has no address or location: a form filled from it would lose what is typed when the detail lands.
+  if (selectedSchool.location === undefined) {
+    return error
+      ? <Alert action={<Button onClick={refetch} variant="text">Thử lại</Button>} severity="error">Chưa tải được thông tin trường.</Alert>
+      : <Box aria-label="Đang tải thông tin trường" role="status"><Skeleton height={320} variant="rounded" /></Box>;
+  }
+  // Moving the point elsewhere leaves the school's version as it was.
+  const read = selectedSchool.location?.revision ?? "";
   return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}-${read}`} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
 }
 
@@ -37,13 +45,9 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
   const hasOperationalData = school.classes.length > 0 || (school.studentCount ?? 0) > 0;
   const nameMissing = draft.name.trim() === "";
   const incomplete = nameMissing || Object.keys(validateLocation(draft)).length > 0;
-  const [serverErrors, setServerErrors] = useState<LocationErrors>({});
-  const [stale, setStale] = useState(false);
-  const [tries, setTries] = useState(0);
-  const fields = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (tries) fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [tries]);
+  const { attempt, edited, fields, nameError, refused, serverErrors, stale, tried } = useSchoolFormErrors();
   const typeChanged = draft.schoolType !== school.schoolType;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(toDraft(school));
+  const dirty = draftSignature(draft) !== draftSignature(toDraft(school));
 
   useEffect(() => {
     if (!onLeaveGuard) return;
@@ -52,22 +56,18 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
   }, [dirty, onLeaveGuard]);
 
   function field<K extends keyof SchoolDraft>(key: K, value: SchoolDraft[K]) {
+    edited(key === "name");
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
   function patch(change: Partial<SchoolDraft>) {
-    setServerErrors({});
+    edited();
     setDraft((current) => ({ ...current, ...change }));
-  }
-
-  /** A refusal is put where it belongs; what was typed stays for another try. */
-  function refused(reason: unknown) {
-    setServerErrors(serverLocationErrors(reason));
-    setStale(isStaleSchool(reason));
   }
 
   async function confirmSave() {
     if (incomplete || !pendingLeave) return;
+    attempt();
     setSaving(true);
     try {
       await saveSchool(draft, school.id, { conflictShownHere: true });
@@ -88,7 +88,7 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
 
   /** Saves from the header button; the form then remounts on the school's new version. */
   async function saveNow() {
-    setTries((count) => count + 1);
+    attempt();
     if (incomplete) return;
     setSaving(true);
     try {
@@ -105,12 +105,13 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
       // The save buttons appear with the first change, so an untouched form shows nothing to press.
       action={dirty ? <Box sx={{ display: "flex", gap: 1 }}>
         <Button disabled={saving} onClick={() => setDraft(toDraft(school))} variant="text">Hoàn tác</Button>
-        <ErgButton disabled={nameMissing} loading={saving} onClick={() => void saveNow()} variant="outlined">Lưu thay đổi</ErgButton>
+        <ErgButton loading={saving} onClick={() => void saveNow()} variant="outlined">Lưu thay đổi</ErgButton>
       </Box> : undefined}
       title="Thông tin trường"
     >
+      <Box ref={fields} sx={{ display: "contents" }}>
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
-        <TextField error={nameMissing} helperText={nameMissing ? "Tên trường không được trống" : undefined} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
+        <TextField error={nameMissing || Boolean(nameError)} helperText={nameMissing ? "Nhập tên trường" : nameError} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
         <TextField label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
         <TextField label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
         <TextField label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
@@ -119,10 +120,11 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
       {stale ? <Alert action={<Button onClick={reload} variant="text">Tải dữ liệu mới</Button>} severity="warning">Thông tin trường (có thể là vị trí) vừa được đổi ở nơi khác. Tải dữ liệu mới rồi sửa lại; những gì bạn đang gõ sẽ được thay.</Alert> : null}
-      <Box ref={fields} sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
+      <Box sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
         <Typography variant="subtitle2">Vị trí</Typography>
         {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
-        <LocationFields name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tries > 0} value={draft} />
+        <LocationFields name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tried} value={draft} />
+      </Box>
       </Box>
       <Typography color="text.secondary" variant="caption">Mã trường: {school.id}</Typography>
     </SchoolPanel>

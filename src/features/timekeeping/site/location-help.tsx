@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -28,6 +28,13 @@ const CARD = { bgcolor: "background.paper", border: 1, borderColor: "divider", b
 /** The «?» beside the Maps link: hover, keyboard focus and tap all open it. */
 export function LocationHelp() {
   const [open, setOpen] = useState(false);
+  // Esc closes the help only, wherever the focus is: caught before the dialog the field sits in hears it.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); setOpen(false); } };
+    document.addEventListener("keydown", close, true);
+    return () => document.removeEventListener("keydown", close, true);
+  }, [open]);
   return (
     <ClickAwayListener onClickAway={() => setOpen(false)}>
       <Box component="span">
@@ -35,10 +42,6 @@ export function LocationHelp() {
           <IconButton
             aria-label={TITLE}
             onClick={() => setOpen(true)}
-            onKeyDown={(event) => {
-              // Esc closes the help only, not the dialog the field sits in.
-              if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); }
-            }}
             size="small"
           >
             <HelpOutlineRoundedIcon fontSize="small" />
