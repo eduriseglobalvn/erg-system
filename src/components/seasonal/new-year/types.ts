@@ -101,6 +101,8 @@ export type ChromeLook = {
   dockSx: ChromeSx;
   /** Tiles of the phone menu sheet. */
   tileSx: { icon: ChromeSx; badge: ChromeSx };
+  /** Staff only: the whole phone menu sheet, on its paper; the parts carry data-erg-sheet. */
+  menuSx?: ChromeSx;
   /** Art above the brand header. */
   Top?: ComponentType;
   /** Art at the foot of the sidebar. */

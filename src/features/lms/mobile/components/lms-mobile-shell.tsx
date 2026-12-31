@@ -92,13 +92,14 @@ export function LmsMobileShell<TSection extends string>({
         header={<ErgSheetIdentity badges={["Giáo viên", schoolName].filter(Boolean)} email={teacherEmail} initials={nameInitials(teacherName) || "GV"} name={teacherName} />}
         onOpenChange={setAccountOpen}
         open={accountOpen}
+        paperSx={season?.menuSx}
         title={teacherName}
       >
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75 }}>
           {[...new Set(moreItems.map((item) => item.group))].map((group) => (
             <ErgSheetTileGroup items={moreItems.filter((item) => item.group === group)} key={group} label={group} onNavigate={navigate} />
           ))}
-          <Box component="section" aria-label="Tài khoản" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
+          <Box component="section" aria-label="Tài khoản" data-erg-sheet="card" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
             {/* "Lịch sử đăng nhập" opens from the profile page. */}
             <AccountRow icon={<BadgeRoundedIcon />} label="Hồ sơ" onClick={() => navigate(teacherPath("/account"))} />
             <AccountRow icon={<InstallMobileRoundedIcon />} label="Ứng dụng & thông báo" onClick={() => { setAccountOpen(false); setPwaOpen(true); }} />

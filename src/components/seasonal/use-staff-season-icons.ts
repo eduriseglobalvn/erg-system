@@ -15,7 +15,7 @@ import { noelMobileIcon, swapIcons, withNoelIcons } from "./noel-menu-icons";
 import { useNoelStaff } from "./use-noel-staff";
 import { useNoelTime } from "./use-noel-time";
 
-const NOEL = { mobileIcon: noelMobileIcon, withIcons: withNoelIcons, sidebarSx: noelSidebarSx, dockSx: noelDockSx, tileSx: noelTileSx, Top: NoelSnowLedge, Foot: undefined };
+const NOEL = { mobileIcon: noelMobileIcon, withIcons: withNoelIcons, sidebarSx: noelSidebarSx, dockSx: noelDockSx, tileSx: noelTileSx, Top: NoelSnowLedge, Foot: undefined, menuSx: undefined };
 
 /** A Tet drawing in a menu row; its own component so the sidebar can tell it from a default icon. */
 export function SeasonGlyph({ as, ...props }: SvgIconProps & { as: ComponentType<SvgIconProps> }) {

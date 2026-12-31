@@ -1,4 +1,4 @@
-import { maiArt, maiStaffLook } from "@/themes/erg-seasonal-new-year-mai";
+import { maiArt, maiStaffLook, maiStudentLook } from "@/themes/erg-seasonal-new-year-mai";
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -49,4 +49,14 @@ it("recolours only toggles that stand alone, and nothing disabled", () => {
   expect(toggles).toHaveLength(2);
   for (const rule of toggles) expect(rule).toContain(":not(.Mui-disabled):not([data-erg-track] *)");
   expect(rules.find((rule) => rule.includes("MuiButton-text.MuiButton-colorPrimary, "))).toContain(":not(.Mui-disabled)");
+});
+
+// The phone menu "Tất cả chức năng" (demo B): staff only, both lights, and nothing without a season.
+it("dresses the staff phone menu by day and by night", () => {
+  for (const [time, sheet, card] of [["day", "#FBF1E4", "#FFFFFF"], ["evening", "#2E1C1B", "#F6E6D6"]] as const) {
+    const menu = maiStaffLook(time).menuSx as Record<string, unknown>;
+    expect(menu.backgroundColor).toBe(sheet);
+    expect(menu["& [data-erg-sheet='card']"]).toMatchObject({ backgroundColor: card });
+  }
+  expect(maiStudentLook("day")).not.toHaveProperty("menuSx");
 });
