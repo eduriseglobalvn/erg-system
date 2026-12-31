@@ -24,21 +24,23 @@ import { ChangedElsewhereAlert } from "@/features/timekeeping/site/changed-elsew
 /** Called before the flow leaves this step; it runs `go` itself once the changes are saved or undone. */
 export type SchoolStepLeaveGuard = (go: () => void) => void;
 
+const LOAD_FAILED = "Chưa tải được thông tin trường.";
+
 export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void }) {
   const { error, refetch, saveSchool, selectedSchool } = useSchoolManagementContext();
   if (!selectedSchool) return null;
   // The list row has no address or location: a form filled from it would lose what is typed when the detail lands.
   if (selectedSchool.location === undefined) {
     return error
-      ? <Alert action={<Button onClick={refetch} variant="text">Thử lại</Button>} severity="error">Chưa tải được thông tin trường.</Alert>
+      ? <Alert action={<Button onClick={refetch} variant="text">Thử lại</Button>} severity="error">{LOAD_FAILED}</Alert>
       : <Box aria-label="Đang tải thông tin trường" role="status"><Skeleton height={320} variant="rounded" /></Box>;
   }
   // Moving the point elsewhere leaves the school's version as it was.
   const read = selectedSchool.location?.revision ?? "";
-  return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}-${read}`} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
+  return <SchoolInformationForm key={`${selectedSchool.id}-${selectedSchool.version ?? 0}-${read}`} loadFailed={Boolean(error)} onLeaveGuard={onLeaveGuard} reload={refetch} saveSchool={saveSchool} school={selectedSchool} />;
 }
 
-function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => Promise<string>; school: PartnerSchool }) {
+function SchoolInformationForm({ loadFailed, onLeaveGuard, reload, saveSchool, school }: { loadFailed: boolean; onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => Promise<string>; school: PartnerSchool }) {
   const [draft, setDraft] = useState<SchoolDraft>(() => toDraft(school));
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -117,6 +119,7 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
       {stale ? <ChangedElsewhereAlert onReload={reload} /> : null}
+      {stale && loadFailed ? <Alert severity="error">{LOAD_FAILED}</Alert> : null}
       <Box sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
         <Typography variant="subtitle2">Vị trí</Typography>
         {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}

@@ -12,7 +12,7 @@ vi.mock("@mui/material/useMediaQuery", () => ({ default: () => phone.value }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/lcms/admin-shell-context", () => ({ useAdminShellModel: () => ({ canAccess }) }));
 vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({ useSchoolManagementContext: () => context.value }));
-vi.mock("@/features/lcms/school-management/components/school-form-dialog", () => ({ SchoolFormDialog: () => <div role="dialog" /> }));
+vi.mock("@/features/lcms/school-management/components/school-form-dialog", () => ({ SchoolFormDialog: ({ onSave }: { onSave: (draft: object) => void }) => <div role="dialog"><button onClick={() => onSave({ name: "A" })}>gửi</button></div> }));
 // The figures never arrive here: the list has to work without them.
 vi.mock("@/features/lcms/school-management/monitoring/training-monitor-api", () => ({ trainingMonitorQuery: () => ({ queryFn: () => null, queryKey: ["monitor"] }) }));
 
@@ -127,4 +127,11 @@ it("marks a school without a location, in the table and on the cards", () => {
   expect(screen.getAllByText("Chưa có vị trí")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Thẻ" }));
   expect(screen.getAllByText("Chưa có vị trí")).toHaveLength(1);
+});
+
+it("asks for no toast on what the create dialog says itself", () => {
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Thêm trường" }));
+  fireEvent.click(screen.getByRole("button", { name: "gửi" }));
+  expect(context.value.saveSchool).toHaveBeenCalledWith({ name: "A" }, undefined, { conflictShownHere: true });
 });

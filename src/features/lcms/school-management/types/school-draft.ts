@@ -50,5 +50,9 @@ export function serverLocationErrors(error: unknown): LocationErrors {
 }
 
 /** A version or revision conflict: someone saved this school meanwhile, here or in the punch settings. */
-export const isStaleSchool = (error: unknown) =>
-  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE", "SCHOOL_LOCATION_CHANGED"].includes(errorCode(error));
+export const isStaleSchool = (error: unknown) => {
+  if (!(error instanceof ApiClientError) || error.status !== 409) return false;
+  const code = errorCode(error);
+  // CONFLICT is also the code of the server's own rules (school type, academic year): there only the sentence tells.
+  return code === "STALE_WRITE" || code === "SCHOOL_LOCATION_CHANGED" || (code === "CONFLICT" && error.message === "School profile has been updated by another request.");
+};

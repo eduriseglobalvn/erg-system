@@ -42,3 +42,13 @@ it("stays open with what was typed when saving fails, and puts the server's refu
   expect(screen.getByLabelText(/^Địa chỉ/)).toHaveValue("12 Đường A");
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it("says a taken name at the name field and keeps the dialog open", async () => {
+  const { onClose } = show(vi.fn(async () => { throw new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", "SCHOOL_NAME_TAKEN", 409); }));
+  fill();
+  create();
+  expect(await screen.findByText(/Tên trường đã tồn tại/)).toBeInTheDocument();
+  expect(screen.getAllByText(/Tên trường đã tồn tại/)).toHaveLength(1);
+  expect(screen.getByLabelText(/^Tên trường/)).toHaveFocus();
+  expect(onClose).not.toHaveBeenCalled();
+});

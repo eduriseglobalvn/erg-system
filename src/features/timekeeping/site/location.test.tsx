@@ -3,6 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import Dialog from "@mui/material/Dialog";
+import { LocationHelp } from "./location-help";
 import { LocationFields } from "./location-fields";
 import { BLANK_LOCATION, locationSignature, mapsUrl, SWAPPED, validateLocation, type LocationForm } from "./location-model";
 
@@ -62,6 +63,14 @@ describe("LocationFields", () => {
     await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
     fireEvent.keyDown(address, { key: "Escape" });
     expect(close).toHaveBeenCalled();
+  });
+
+  it("closes the help on a click elsewhere", async () => {
+    render(<LocationHelp />);
+    fireEvent.click(help());
+    await screen.findByRole("tooltip");
+    fireEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   });
 
   it("numbers the help steps", async () => {

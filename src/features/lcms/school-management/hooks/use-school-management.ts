@@ -95,7 +95,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     }
   }, [accountId, queryClient, tenantId]);
 
-  const saveMutation = useSaveSchool(schools);
+  const saveMutation = useSaveSchool();
   const archiveMutation = useMutation({ mutationFn: archiveSchool });
   const restoreMutation = useMutation({ mutationFn: restoreSchool });
   const yearCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: Parameters<typeof createAcademicYear>[1] }) => createAcademicYear(schoolId, input) });
@@ -114,8 +114,8 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const enrollmentMutation = useMutation({ mutationFn: ({ items }: { items: Array<{ studentId: string; classId: string; academicYear?: string | null }> }) => bulkEnrollSchoolStudents(items) });
 
   const saveSchool = useCallback(async (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => {
-    const version = selectedSchool && schoolId === selectedSchool.id ? selectedSchool.version : schools.find((school) => school.id === schoolId)?.version;
-    const result = await saveMutation.mutateAsync({ draft, schoolId, version, ...options });
+    const school = selectedSchool && schoolId === selectedSchool.id ? selectedSchool : schools.find((item) => item.id === schoolId);
+    const result = await saveMutation.mutateAsync({ draft, schoolId, school, ...options });
     const resolvedId = result.id;
     setSelectedSchoolId(resolvedId);
     // The school's location is a punch site: the settings screen reads it again.

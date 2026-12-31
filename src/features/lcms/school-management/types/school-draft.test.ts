@@ -21,5 +21,5 @@ it("gives the saved location's revision back, changed or not, so the server can 
 });
 
 it.each(["CONFLICT", "STALE_WRITE", "SCHOOL_LOCATION_CHANGED"])("reads %s as changed elsewhere", (code) => {
-  expect(isStaleSchool(new ApiClientError("x", "CONFLICT", 409, code))).toBe(true);
+  expect(isStaleSchool(new ApiClientError("School profile has been updated by another request.", "CONFLICT", 409, code))).toBe(true);
 });

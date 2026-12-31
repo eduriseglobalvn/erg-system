@@ -186,3 +186,25 @@ it("takes a location moved elsewhere once the new data is read, at the same scho
   view.rerender(<SchoolInformationStep />);
   expect((screen.getByLabelText("Bán kính (m)") as HTMLInputElement).value).toBe("200");
 });
+
+// The server answers 409 CONFLICT for its own rules too; those are not somebody else's change.
+it.each(["School type cannot change while active classes exist.", "School has no current academic year."])("does not call «%s» a change made elsewhere", async (message) => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError(message, "CONFLICT", 409, "CONFLICT"));
+  renderStep();
+  phone(); press();
+  await waitFor(() => expect(saveSchool).toHaveBeenCalled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled());
+  expect(screen.queryByText(/ở nơi khác/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Tải dữ liệu mới" })).toBeNull();
+});
+
+it("says so when the new data could not be read", async () => {
+  saveSchool.mockRejectedValueOnce(new ApiClientError("moved", "CONFLICT", 409, "SCHOOL_LOCATION_CHANGED"));
+  const view = render(<SchoolInformationStep />);
+  phone(); press();
+  await screen.findByText(/ở nơi khác/);
+  loadError = new Error("down");
+  view.rerender(<SchoolInformationStep />);
+  expect(screen.getByText("Chưa tải được thông tin trường.")).toBeInTheDocument();
+  expect((screen.getByLabelText(/Điện thoại/) as HTMLInputElement).value).toBe("0900");
+});

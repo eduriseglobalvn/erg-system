@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSchoolManagement } from "@/features/lcms/school-management/hooks/use-school-management";
-import { updateSchool } from "@/features/lcms/school-management/api/school-management-api";
+import { getSchoolOperations, updateSchool } from "@/features/lcms/school-management/api/school-management-api";
 import { ApiClientError } from "@/lib/api-client";
 import { emptySchoolDraft } from "@/features/lcms/school-management/types/school-draft";
 import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
@@ -89,6 +89,25 @@ describe("useSchoolManagement saving", () => {
     let refusal: unknown;
     await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a", { conflictShownHere: true }).catch((reason) => { refusal = reason; }); });
     expect(refusal).toMatchObject({ code: "SCHOOL_NAME_TAKEN", status: 409 });
+  });
+
+  // The screen says a taken name at its field; the server's own rules still need the toast.
+  it.each([["Tên trường đã tồn tại", 0], ["School type cannot change while active classes exist.", 1]] as const)("«%s» raises %i toast(s) on a screen with its own banner", async (message, toasts) => {
+    vi.mocked(updateSchool).mockRejectedValueOnce(new ApiClientError(message, "CONFLICT", 409, "CONFLICT"));
+    const error = vi.spyOn(toast, "error").mockClear();
+    const { result } = renderHook(() => useSchoolManagement("a"), { wrapper });
+    await act(async () => { await result.current.saveSchool(emptySchoolDraft, "a", { conflictShownHere: true }).catch(() => {}); });
+    expect(error).toHaveBeenCalledTimes(toasts);
+  });
+
+  // A school past the directory's first page: its version and its location's revision come from the same record.
+  it("sends the version and the revision of the school that was read, listed or not", async () => {
+    vi.mocked(getSchoolOperations).mockResolvedValueOnce({ id: "z", version: 7, classes: [], location: { siteId: "s", lat: 10.5, lng: 106.5, radiusM: 100, revision: "r9" } } as never);
+    vi.mocked(updateSchool).mockClear().mockResolvedValueOnce({ id: "z" } as never);
+    const { result } = renderHook(() => useSchoolManagement("z"), { wrapper });
+    await waitFor(() => expect(result.current.selectedSchool?.version).toBe(7));
+    await act(async () => { await result.current.saveSchool({ ...emptySchoolDraft, lat: "10.5", lng: "106.5" }, "z"); });
+    expect(updateSchool).toHaveBeenCalledWith("z", 7, expect.anything(), expect.objectContaining({ revision: "r9" }));
   });
 
   it("makes the punch settings read the sites again after a school is saved", async () => {
