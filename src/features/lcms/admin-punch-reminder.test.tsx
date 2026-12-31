@@ -2,16 +2,21 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AdminPage from "@/app/pages/admin/admin-page";
+import AdminPunchReminder from "@/features/lcms/admin-punch-reminder";
 import { LmsTeacherShell } from "@/features/lms/components/lms-teacher-shell";
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
+  askToday: vi.fn(),
   pathname: "/admin",
   permissions: ["*"] as string[],
   today: { date: "2026-12-31", reminder: "IN" } as Record<string, unknown>,
 }));
 vi.mock("@tanstack/react-router", () => ({ Outlet: () => null, useLocation: () => ({ pathname: h.pathname }), useNavigate: () => h.navigate }));
-vi.mock("@/features/timekeeping/api/timekeeping-query", () => ({ useTimekeepingToday: () => ({ data: h.today, isError: false }) }));
+vi.mock("@/features/timekeeping/api/timekeeping-query", () => ({ useTimekeepingToday: (enabled: boolean) => {
+  h.askToday(enabled);
+  return { data: enabled ? h.today : undefined, isError: false };
+} }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { permissions: h.permissions } }) }));
 vi.mock("@/features/lcms", () => ({ AdminErgPortalShell: () => null, AdminPortalShell: () => null }));
 vi.mock("@/features/elearning/chat/components/support-popup", () => ({ SupportPopup: () => null }));
@@ -42,11 +47,12 @@ describe("the punch reminder in the admin portal", () => {
     expect(h.navigate).toHaveBeenCalledWith({ href: "/teacher/timekeeping#tai-truong-s2" });
   });
 
-  it("stays quiet for an account that cannot punch", async () => {
+  it("asks nothing for an account that cannot punch", () => {
     h.today = { date: "2027-01-02", reminder: "IN" };
     h.permissions = ["lms.admin"];
-    render(<AdminPage />);
-    await new Promise((done) => setTimeout(done, 50));
+    render(<AdminPunchReminder />);
+    expect(h.askToday).toHaveBeenCalled();
+    expect(h.askToday).not.toHaveBeenCalledWith(true);
     expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
   });
 
@@ -55,8 +61,8 @@ describe("the punch reminder in the admin portal", () => {
     const teacher = render(<LmsTeacherShell />);
     fireEvent.click(await screen.findByRole("button", { name: "Để sau" }));
     teacher.unmount();
-    render(<AdminPage />);
-    await new Promise((done) => setTimeout(done, 50));
+    render(<AdminPunchReminder />);
+    expect(h.askToday).toHaveBeenLastCalledWith(true);
     expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
   });
 });
