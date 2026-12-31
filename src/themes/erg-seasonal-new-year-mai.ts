@@ -141,10 +141,11 @@ function menu(time: NoelTime): ChromeSx {
     backgroundColor: k.sheet,
     borderColor: k.edge,
     [`${part("head")}, & > :not(.MuiDialogContent-root):not(.MuiDialogActions-root):not([data-erg-sheet]):not(hr)`]: head,
-    [`${part("body")}, & .MuiDialogContent-root`]: { backgroundColor: k.sheet },
+    [`${part("body")}, & .MuiDialogContent-root`]: { backgroundColor: k.sheet, borderColor: k.edge },
     // The dialog's own head: its title and the rule under it.
     "& .MuiDialogTitle-root": { color: "#FFFFFF" },
     "& hr": { borderColor: k.edge },
+    [part("handle")]: { backgroundColor: headSoft, opacity: 0.8 },
     // Who is signed in: on the head; inside the body (admin) it takes the red with it.
     [`${part("body")} [data-erg-sheet='identity'], & .MuiDialogContent-root [data-erg-sheet='identity']`]: { ...head, borderRadius: "14px", padding: "12px" },
     [`${part("identity")} h2`]: { color: "#FFFFFF" },
@@ -169,6 +170,8 @@ function menu(time: NoelTime): ChromeSx {
     // Feedback: keyboard focus draws a ring, pointer and finger darken what they are on.
     "& button:focus-visible": { outline: `2px solid ${C.red}`, outlineOffset: "-2px" },
     "& button[aria-label='Đóng']:focus-visible": { outline: "2px solid #FFD98F", outlineOffset: "2px" },
+    // A pressed segment is red itself: its ring is the light one.
+    "& [role='group'] button[aria-pressed='true']:focus-visible": { outline: "2px solid #FFD98F" },
     "& button:active": { filter: "brightness(.9)" },
     "@media (hover: hover)": {
       [`${part("card")} > button:hover, ${part("card")} > a:hover`]: { backgroundColor: "rgba(126,33,29,.1)" },

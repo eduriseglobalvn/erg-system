@@ -87,6 +87,8 @@ export function AllFunctionsSheet({
   // Phone: full-screen sheet from the dock. Wider screens: a dialog opened by Ctrl/⌘+K, typing starts at once.
   const isPhone = useMediaQuery("(max-width:899px)");
   const season = useStaffSeasonIcons();
+  // The dock's width, tablets included (ErgPortalLayout): the season dresses the dialog wherever the dock shows.
+  const docked = useMediaQuery("(max-width:1279px)");
   const sections = useMemo(() => toSections(menuGroups), [menuGroups]);
   const visible = useMemo(() => {
     const query = foldSearchText(search);
@@ -109,7 +111,7 @@ export function AllFunctionsSheet({
       fullScreen={isPhone}
       onClose={close}
       open={open}
-      sx={isPhone ? { "& .MuiDialog-paper": { borderRadius: `${radius.shell}px ${radius.shell}px 0 0`, ...(season?.menuSx as object | undefined) } } : undefined}
+      sx={{ "& .MuiDialog-paper": { ...(isPhone ? { borderRadius: `${radius.shell}px ${radius.shell}px 0 0` } : null), ...(docked ? (season?.menuSx as object | undefined) : undefined) } }}
       title="Tất cả chức năng"
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75 }}>

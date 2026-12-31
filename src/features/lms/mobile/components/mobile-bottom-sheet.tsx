@@ -95,7 +95,7 @@ export function MobileBottomSheet({
     >
       {/* Handle + title row are the drag zone; touch-action none stops the browser scrolling instead. */}
       <Box {...dragZone} data-erg-sheet="head" sx={{ cursor: "grab", flexShrink: 0, pb: 0.5, pt: 1.5, touchAction: "none" }}>
-        <Box sx={{ bgcolor: "text.disabled", borderRadius: 4, height: 6, mx: "auto", opacity: 0.45, width: 48 }} />
+        <Box data-erg-sheet="handle" sx={{ bgcolor: "text.disabled", borderRadius: 4, height: 6, mx: "auto", opacity: 0.45, width: 48 }} />
       </Box>
       <Stack {...dragZone} data-erg-sheet="head" direction="row" spacing={1.5} sx={{ alignItems: "flex-start", flexShrink: 0, justifyContent: "space-between", minHeight: 64, px: 2, py: 1.5, touchAction: "none" }}>
         {header ?? (
