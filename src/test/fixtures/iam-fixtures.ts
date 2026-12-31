@@ -62,7 +62,7 @@ export const iamRoleDetails: RoleDetail[] = [
     roleSummary({ adjusted: 1, holders: 5, id: "role_x_books", label: "Chức danh Sổ sách", scopeTypes: ["TENANT", "CENTER"], version: 7 }),
     ["lms.grade:view", "ams.value:view"], ["lms.grade:view", "lms.grade:write", "ams.value:view"], ["lms.grade:view"],
   ),
-  roleDetail(roleSummary({ externalAllowed: true, holders: 0, id: "role_x_guest", kind: "CUSTOM", label: "Trường liên kết", scopeTypes: ["SCHOOL"], version: 3 }), ["lms.grade:view"]),
+  roleDetail(roleSummary({ basedOn: "role_x_books", externalAllowed: true, holders: 0, id: "role_x_guest", kind: "CUSTOM", label: "Trường liên kết", scopeTypes: ["SCHOOL"], version: 3 }), ["lms.grade:view"]),
 ];
 
 export function iamGrant(patch: Partial<Grant> = {}): Grant {

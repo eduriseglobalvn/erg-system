@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 
 import { AccessChip } from "@/features/iam/components/shared/access-parts";
+import { useRoles } from "@/features/iam/hooks/use-iam-queries";
 import { formatCount, ROLE_KIND_LABEL, scopeTypesText } from "@/features/iam/lib/access-text";
 import type { AccessCatalog, RoleSummary } from "@/features/iam/types/iam-types";
 import { formatDateVi } from "@/domain/formatters/format-date";
@@ -10,11 +11,13 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 /** Name, kind, description and the facts line of a role. `hint` continues the description. */
 export function RoleHeading({ actions, adjusted, catalog, hint, role }: { actions?: ReactNode; adjusted: number; catalog?: AccessCatalog; hint?: string; role: RoleSummary }) {
+  const origin = useRoles().data?.find((item) => item.id === role.basedOn)?.label;
   const builtIn = role.kind === "BUILT_IN";
   const facts: Array<[string, string]> = [
     [formatCount(role.holders), " người đang giữ"],
     ["Cấp được ở: ", scopeTypesText(role.scopeTypes, catalog)],
     ["Sửa lần cuối: ", formatDateVi(role.updatedAt) || "chưa có"],
+    ...(origin ? [["Tạo từ: ", origin] as [string, string]] : []),
   ];
   return (
     <Box sx={{ mb: 1.75 }}>

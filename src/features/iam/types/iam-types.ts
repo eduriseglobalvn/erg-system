@@ -32,7 +32,7 @@ export type RoleSummary = {
   version: number;
   updatedAt: string | null;
   externalAllowed: boolean;
-  /** Not in the contract yet: the role a custom role was started from. */
+  /** Id of the role a custom role was started from. The backend sends it; the written contract does not list it. */
   basedOn?: string | null;
 };
 

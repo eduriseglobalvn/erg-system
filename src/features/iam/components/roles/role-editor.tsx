@@ -89,9 +89,9 @@ export function RoleEditor({ catalog, detail, list }: { catalog: AccessCatalog; 
         </Box>
       }
       list={list}
+      notice={<RoleChangePanel actions={actions} dirty={switchesDirty} note={saveError} onReset={reset} roleId={base.role.id} roleLabel={base.role.label} />}
       side={
         <>
-          <RoleChangePanel actions={actions} dirty={switchesDirty} note={saveError} onReset={reset} roleId={base.role.id} roleLabel={base.role.label} />
           <RoleMoneyCard enabled={draft} index={index} roleLabel={base.role.label} />
           <RoleScreensCard roleLabel={base.role.label} />
         </>

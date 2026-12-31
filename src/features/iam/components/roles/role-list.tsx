@@ -18,7 +18,7 @@ export function RoleList({ onSelect, roles, selectedId }: { onSelect: (roleId: s
   ].filter((group) => group.items.length > 0);
 
   return (
-    <Box component="nav" aria-label="Danh sách vai trò" sx={{ alignSelf: "start", bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, minWidth: 0, p: 1.25 }}>
+    <Box component="nav" aria-label="Danh sách vai trò" sx={{ alignSelf: "start", bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, maxHeight: { md: "none", xs: 320 }, minWidth: 0, overflowY: { md: "visible", xs: "auto" }, p: 1.25 }}>
       <ErgSearchField onChange={(event) => setQuery(event.target.value)} placeholder="Tìm vai trò" slotProps={{ htmlInput: { "aria-label": "Tìm vai trò" } }} value={query} />
       {groups.map((group) => (
         <Box key={group.title}>

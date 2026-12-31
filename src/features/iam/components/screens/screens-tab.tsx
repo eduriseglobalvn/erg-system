@@ -54,7 +54,7 @@ function ScreenList({ onPick, pickedCode, screens }: { onPick: (code: string) =>
   const [opened, setOpened] = useState<string[]>([]);
   const found = screens.filter((screen) => matchesText(`${screen.label} ${screen.group}`, query));
   return (
-    <Box aria-label="Danh sách màn hình" component="nav" sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, minWidth: 0, p: 1.25 }}>
+    <Box aria-label="Danh sách màn hình" component="nav" sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, maxHeight: { md: "none", xs: 320 }, minWidth: 0, overflowY: { md: "visible", xs: "auto" }, p: 1.25 }}>
       <ErgSearchField onChange={(event) => setQuery(event.target.value)} placeholder="Tìm màn hình" slotProps={{ htmlInput: { "aria-label": "Tìm màn hình" } }} value={query} />
       {uniqueText(found.map((screen) => screen.portalLabel)).map((portal) => {
         const items = found.filter((screen) => screen.portalLabel === portal);

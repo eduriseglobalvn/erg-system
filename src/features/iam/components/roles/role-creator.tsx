@@ -61,7 +61,7 @@ export function RoleCreator({ catalog, list, roles, startFrom }: CreatorProps) {
         </Box>
       }
       list={list}
-      side={
+      notice={
         <AccessPanel note={baseDetail ? `So với «${baseDetail.role.label}»` : "Bắt đầu từ trống"} title="Vai trò mới">
           <Box sx={{ display: "grid", gap: 1.25 }}>
             {added.length + removed.length ? <DiffList added={labelRefs(added, index)} removed={labelRefs(removed, index)} /> : null}

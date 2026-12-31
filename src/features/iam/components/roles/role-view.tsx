@@ -48,7 +48,7 @@ export function RoleView({ actions, catalog, detail, list, roles }: { actions?: 
       />
       <RoleSwitchBoard compareWith={comparisonRefs(detail)} enabled={enabled} money={index.money} products={detail.products} />
       <Typography sx={{ color: "text.secondary", mt: 1.25, ...t.type.note }}>
-        {role.kind === "LOCKED" ? "Vai trò này làm được mọi việc và không ai sửa được." : `Mỗi công tắc là một việc.${editable ? " Bấm «Sửa vai trò» để bật tắt;" : ""} Mọi việc chỉ có hiệu lực trong phạm vi được cấp.`}
+        {role.kind === "LOCKED" ? "Vai trò này làm được mọi việc và không ai sửa được." : `Mỗi công tắc là một việc.${editable ? " Bấm «Sửa vai trò» để bật tắt; mọi" : " Mọi"} việc chỉ có hiệu lực trong phạm vi được cấp.`}
         {detail.otherPermissions.length ? ` Vai trò còn giữ ${detail.otherPermissions.length} quyền nền không có công tắc riêng.` : ""}
       </Typography>
       {comparing ? <RoleCompareDialog base={detail} index={index} onClose={() => setComparing(false)} roles={roles} /> : null}

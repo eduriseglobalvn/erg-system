@@ -44,14 +44,14 @@ export function ActivityColumns({ activity }: { activity: AccessOverview["activi
   return (
     <Box sx={{ p: 2 }}>
       <Box aria-label="Thao tác theo ngày" role="group" sx={{ overflowX: "auto" }} tabIndex={0}>
-        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: `repeat(${activity.length}, minmax(36px, 1fr))` }}>
+        <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: `repeat(${activity.length}, minmax(36px, 1fr))` }}>
           {activity.map((day) => (
             <Box key={day.date} sx={{ minWidth: 0, textAlign: "center" }} title={`${formatDateVi(day.date)}: ${formatCount(day.actions)} thao tác, ${formatCount(day.denied)} lần bị từ chối`}>
-              <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexDirection: "column", height: BAR_AREA + 36, justifyContent: "flex-end", mx: -0.5 }}>
+              <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", flexDirection: "column", height: BAR_AREA + 36, justifyContent: "flex-end", mx: -0.25 }}>
                 <Meta>{formatCount(day.actions)}</Meta>
                 <Box sx={{ bgcolor: "primary.main", borderRadius: "4px 4px 0 0", height: (day.actions / max) * BAR_AREA, maxWidth: 38, mt: 0.375, width: "calc(100% - 8px)" }} />
               </Box>
-              <Box sx={{ borderBottom: 1, borderColor: "divider", mx: -0.5, py: 0.75 }}><Meta>{dayText(day.date)}</Meta></Box>
+              <Box sx={{ borderBottom: 1, borderColor: "divider", mx: -0.25, py: 0.75 }}><Meta>{dayText(day.date)}</Meta></Box>
               <Typography sx={{ color: day.denied ? t.color.brandRedHover : "text.secondary", pt: 1 }} variant="subtitle2">{formatCount(day.denied)}</Typography>
             </Box>
           ))}

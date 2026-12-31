@@ -169,6 +169,7 @@ describe("roles", () => {
   test("a custom role saves its name and scopes too, and a role in use cannot be deleted", async () => {
     const { unmount } = open({ id: "role_x_guest", mode: "edit", tab: "roles" });
     fireEvent.change(await screen.findByRole("textbox", { name: /Tên vai trò/ }), { target: { value: "Hiệu trưởng trường liên kết" } });
+    expect(screen.getByText("Tạo từ:")).toHaveTextContent("Tạo từ: Chức danh Sổ sách");
     expect(screen.queryByRole("button", { name: "Khôi phục mặc định" })).toBeNull();
     fireEvent.click(button("Lưu vai trò"));
     await waitFor(() => expect(api.last("PUT", "roles/role_x_guest")?.body).toEqual({ actions: ["lms.grade:view"], description: "Mô tả Trường liên kết", label: "Hiệu trưởng trường liên kết", scopeTypes: ["SCHOOL"], version: 3 }));
