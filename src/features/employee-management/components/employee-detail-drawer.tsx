@@ -30,6 +30,7 @@ import { isPlatformAdmin } from "@/features/rbac/lib/can";
 import type { EmployeeDetail, TeacherType } from "@/features/employee-management/types/employee-management";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 
 type ConfirmAction = "STATUS" | "RESET" | null;
 
@@ -42,6 +43,7 @@ export function EmployeeDetailDrawer({
   tenantId: string;
   userId?: string;
 }) {
+  const canManage = useMyAccess().canButton("admin.employees", "manage");
   const query = useEmployeeDetail(tenantId, userId);
   const commands = useEmployeeCommands(tenantId);
   const [tab, setTab] = useState(0);
@@ -264,19 +266,19 @@ export function EmployeeDetailDrawer({
               {employee.loginLockedUntil ? (
                 <LoginLockAlert
                   lockedUntil={employee.loginLockedUntil}
-                  onUnlock={() => void unlockLogin()}
+                  onUnlock={canManage ? () => void unlockLogin() : undefined}
                   unlocking={commands.unlockLogin.isPending}
                 />
               ) : null}
 
               {/* Action Buttons Bar */}
-              <EmployeeActionBar
+              {canManage ? <EmployeeActionBar
                 account={account}
                 onEdit={() => setEditing(true)}
                 onPurge={isPlatformAdmin() ? () => setPurging(true) : undefined}
                 onResetCredential={() => setConfirmAction("RESET")}
                 onToggleStatus={() => setConfirmAction("STATUS")}
-              />
+              /> : null}
 
               {/* Temporary Credential Callout */}
               {temporaryCredential ? (
@@ -325,7 +327,7 @@ export function EmployeeDetailDrawer({
 
               {/* Tab 2: Sessions */}
               {tab === 2 ? (
-                <EmployeeSessionsTab sessions={employee.account.sessions} onRevoke={setSessionToRevoke} />
+                <EmployeeSessionsTab sessions={employee.account.sessions} onRevoke={canManage ? setSessionToRevoke : undefined} />
               ) : null}
 
               {/* Tab 3: Security Log */}

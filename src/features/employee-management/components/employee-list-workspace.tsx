@@ -8,7 +8,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgContentBand, ErgPageSurface } from "@/components/erg-mui/erg-layout";
-import { can, isPlatformAdmin } from "@/features/rbac/lib/can";
+import { isPlatformAdmin } from "@/features/rbac/lib/can";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ErgDataTableShell } from "@/components/erg-mui/erg-table";
 import { CreateEmployeeDialog } from "@/features/employee-management/components/create-employee-dialog";
@@ -27,6 +27,7 @@ import {
   useEmployeeSchoolOptions,
 } from "@/features/employee-management/hooks/use-employee-management";
 import type { EmployeeItem, EmployeeStatusInput } from "@/features/employee-management/types/employee-management";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 
 export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   const isMobile = useMediaQuery(useTheme().breakpoints.down("md"));
@@ -78,6 +79,8 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   });
   const employees = query.data?.users ?? [];
   const total = query.data?.meta.total;
+  const { canButton } = useMyAccess();
+  const canManage = canButton("admin.employees", "manage");
 
   const openMenu = (event: React.MouseEvent<HTMLElement>, employee: EmployeeItem) => {
     event.stopPropagation();
@@ -107,7 +110,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
       <ErgPageHeader
         description="Quản lý hồ sơ, vai trò, phạm vi, trạng thái và phiên đăng nhập của nhân sự."
         primaryAction={
-          can("users.manage") ? (
+          canManage ? (
             <ErgButton onClick={() => setCreateOpen(true)} startIcon={<AddRoundedIcon />} variant="contained">
               Tạo tài khoản
             </ErgButton>
@@ -169,10 +172,10 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
 
       <EmployeeActionMenu
         anchorEl={menuAnchor}
-        onAssignRole={() => { setRoleName(""); setRoleDialogOpen(true); closeMenu(); }}
+        onAssignRole={canButton("admin.employees", "assign_role") ? () => { setRoleName(""); setRoleDialogOpen(true); closeMenu(); } : undefined}
         onClose={closeMenu}
         onPurge={isPlatformAdmin() ? () => { if (actionEmployee) setPurgeTarget(actionEmployee); closeMenu(); } : undefined}
-        onToggleStatus={() => { if (actionEmployee) setStatusTarget(actionEmployee); closeMenu(); }}
+        onToggleStatus={canManage ? () => { if (actionEmployee) setStatusTarget(actionEmployee); closeMenu(); } : undefined}
         onView={() => { if (actionEmployee) setSelectedUserId(actionEmployee.id); closeMenu(); }}
         status={actionEmployee?.status}
       />
