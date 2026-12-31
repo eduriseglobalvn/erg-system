@@ -99,3 +99,13 @@ it("keeps what was typed when the school changed elsewhere meanwhile, and offers
   fireEvent.click(screen.getByRole("button", { name: "Tải dữ liệu mới" }));
   expect(refetch).toHaveBeenCalled();
 });
+
+it("takes the values of the school's detail when it arrives after the list row, at the same version", () => {
+  const { location: _location, ...listRow } = located;
+  school = { ...listRow, address: "" } as typeof school;
+  const view = render(<SchoolInformationStep />);
+  school = located;
+  view.rerender(<SchoolInformationStep />);
+  expect((screen.getByLabelText(/^Địa chỉ/) as HTMLInputElement).value).toBe("Số 1");
+  expect((screen.getByLabelText(/^Vĩ độ/) as HTMLInputElement).value).toBe("10.5");
+});
