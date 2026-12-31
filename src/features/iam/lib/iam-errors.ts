@@ -1,6 +1,6 @@
 import { isForbiddenError, rateLimitMessage } from "@/lib/api-client/errors";
 
-/** Vietnamese text for each stable error code of `/api/v1/iam`. */
+/** Vietnamese text for each stable error code of the access console API. */
 const IAM_ERROR_TEXT: Record<string, string> = {
   ROLE_LOCKED: "Vai trò này bị khoá, không ai sửa được.",
   ROLE_VERSION_CONFLICT: "Vai trò vừa được người khác sửa. Tải lại bản mới rồi chỉnh lại.",

@@ -1,4 +1,4 @@
-/** Shapes of `/api/v1/iam/*` (access console). Every role, label and permission on screen comes from these responses. */
+/** Shapes of the access console API (`API_ENDPOINTS.iam`). Every role, label and permission on screen comes from these responses. */
 
 export type ScopeType = "TENANT" | "CENTER" | "SCHOOL" | "CLASS";
 export type RoleKind = "LOCKED" | "BUILT_IN" | "CUSTOM";

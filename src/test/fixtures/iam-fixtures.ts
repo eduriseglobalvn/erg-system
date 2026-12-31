@@ -3,7 +3,7 @@ import type {
 } from "@/features/iam/types/iam-types";
 import { ApiClientError } from "@/lib/api-client/errors";
 
-/** Answers of `/api/v1/iam/*` in the shape of the contract. Role names are made up on purpose: the console must know none. */
+/** Answers of the access console API in the shape of the contract. Role names are made up on purpose: the console must know none. */
 
 export const iamCatalog: AccessCatalog = {
   products: [
@@ -140,7 +140,7 @@ type Answer = (call: IamCall) => unknown;
 /** An error the way the API client throws it: the envelope's `errors` string is the code. */
 export const iamFailure = (code: string, status = 409) => new ApiClientError(`server text of ${code}`, code, status);
 
-/** In-memory `/api/v1/iam`: `request` stands in for `apiRequest`; `on` replaces one answer; `calls` is what the console sent. */
+/** In-memory access console API: `request` stands in for `apiRequest`; `on` replaces one answer; `calls` is what the console sent. */
 export function createIamApi() {
   const calls: IamCall[] = [];
   const overrides = new Map<string, Answer>();
