@@ -21,7 +21,8 @@ const SEVERITY = {
 /** "Cần xem lại": what the server flagged, each with the place to act on it. Unknown codes still show, without a button. */
 export function ReviewList({ items }: { items: ReviewItem[] }) {
   const { go } = useAccessConsole();
-  const roles = useRoles().data ?? [];
+  const roleQuery = useRoles();
+  const roles = roleQuery.data ?? [];
   const [expiring, setExpiring] = useState(false);
   const locked = roles.find((role) => role.kind === "LOCKED");
   const adjusted = roles.find((role) => role.adjusted > 0);
@@ -41,7 +42,7 @@ export function ReviewList({ items }: { items: ReviewItem[] }) {
         <Box key={item.code} sx={{ alignItems: "center", borderTop: `1px solid ${t.color.divider}`, display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
           <Box aria-label={SEVERITY[item.severity]?.label} role="img" sx={{ bgcolor: SEVERITY[item.severity]?.dot, borderRadius: "50%", flexShrink: 0, height: 8, width: 8 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="subtitle2">{item.title}</Typography><Meta>{item.detail}</Meta></Box>
-          {targets[item.code] ? <ErgButton aria-label={`Xem: ${item.title}`} onClick={targets[item.code]} size="small" variant="outlined">Xem</ErgButton> : null}
+          {targets[item.code] ? <ErgButton aria-label={`Xem: ${item.title}`} disabled={roleQuery.isPending} onClick={targets[item.code]} size="small" variant="outlined">Xem</ErgButton> : null}
         </Box>
       ))}
       {items.length ? null : <Box sx={{ p: 2 }}><Meta>Không có gì cần xem lại.</Meta></Box>}
