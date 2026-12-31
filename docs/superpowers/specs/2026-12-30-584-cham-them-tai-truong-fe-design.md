@@ -167,7 +167,7 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 
 **File mới** (mỗi file < 300 dòng): `components/punch/school-punch-card.tsx`, `school-punch-state.ts` (+ test), `use-school-punch.ts`; `admin/settings/school-punch-tab.tsx`, `school-punch-dialog.tsx`; `admin/school-punch-today-card.tsx`; `api/school-punch-api.ts`, `school-punch-query.ts`.
 
-**File sửa:** `punch-today-page.tsx` (151), `punch-reminder-dialog.tsx` (76), `timekeeping-settings-page.tsx` (58), `admin-today-page.tsx` (109), `timekeeping-types.ts` (119) — đều còn dưới 300. `src/lib/api/api-endpoints.ts` đã **419 dòng** từ trước, chỉ thêm vài dòng đường dẫn, không tách trong ticket này.
+**File sửa:** `punch-today-page.tsx` (151), `punch-reminder-dialog.tsx` (76), `timekeeping-settings-page.tsx` (58), `admin-today-page.tsx` (109), `timekeeping-types.ts` (119) — đều còn dưới 300. `src/lib/api/api-endpoints.ts` đã **419 dòng** từ trước, chỉ thêm đường dẫn chấm của giáo viên. Đường dẫn phần admin nằm ở `src/lib/api/school-punch-endpoints.ts` để không vào chunk `shell` (đang sát giới hạn).
 
 ## 5b. Ba mốc giờ (chủ dự án chốt 31/12/2026)
 
