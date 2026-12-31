@@ -328,3 +328,25 @@ test("the structure workspace loads every page of lessons, not only the first 50
   expect(data.resources.data.map((item) => item.id)).toEqual(["a", "b", "c"]);
   expect(graphQlRequestMock.mock.calls[1][0].variables.input.page).toBe(1);
 });
+
+test("the structure workspace asks for the remaining pages at once when the first page gives the count", async () => {
+  const card = (id: string) => ({ id, title: id, subjectId: "s", categoryId: "l", topicId: "t" });
+  const page = (ids: string[], hasNext: boolean) => ({
+    lms: { learningResourceLibrary: { taxonomyTree: [], resources: { items: ids.map(card), hasNext, totalPages: 3 } } },
+  });
+  const pending: Array<(value: unknown) => void> = [];
+  graphQlRequestMock
+    .mockResolvedValueOnce(page(["a", "b"], true))
+    .mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
+
+  const { loadLearningResourceStudioWorkspaceData } = await import("./learning-resource-authoring-api");
+  const loading = loadLearningResourceStudioWorkspaceData();
+  await vi.waitFor(() => expect(pending).toHaveLength(2));
+  // Answers arrive out of order; the lessons keep page order.
+  pending[1](page(["e"], false));
+  pending[0](page(["c", "d"], true));
+  const data = await loading;
+
+  expect(data.resources.data.map((item) => item.id)).toEqual(["a", "b", "c", "d", "e"]);
+  expect(graphQlRequestMock.mock.calls.slice(-2).map((call) => call[0].variables.input.page)).toEqual([1, 2]);
+});

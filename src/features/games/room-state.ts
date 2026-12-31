@@ -1,3 +1,4 @@
+import { gameErrorText } from "@/features/games/room-error-text";
 import { normalizeBackendQuestion } from "@/domain/quiz/question-normalizers";
 import type {
   AnswerResultData,
@@ -239,7 +240,7 @@ export function applyServerMessage(state: RoomViewState, message: ServerMessage,
       // A room cancelled in the lobby ends too, but stays cancelled.
       return { ...next, phase: state.phase === "CANCELLED" ? "CANCELLED" : "ENDED", screen: "ENDED", ended: message.data, stats: message.data.stats ?? state.stats };
     case "error":
-      return { ...next, error: message.data };
+      return { ...next, error: { ...message.data, message: gameErrorText(message.data) } };
     default:
       return next;
   }

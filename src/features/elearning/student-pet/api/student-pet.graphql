@@ -24,7 +24,8 @@ fragment StudentPetFields on StudentPet {
   eggElement
   eggRarity
   eggs { ...PetEggFields }
-  restingPet { species name growth stage }
+  shown
+  kept { id species name growth stage shown }
   answerBank
   collected
 }
@@ -65,10 +66,10 @@ mutation ElearningOpenPetEgg($eggId: ID!, $name: String, $tenantId: String) {
   openPetEgg(eggId: $eggId, name: $name, tenantId: $tenantId) { ...StudentPetFields }
 }
 
-mutation ElearningSwapPets($tenantId: String) {
-  swapPets(tenantId: $tenantId) { ...StudentPetFields }
+mutation ElearningRaisePet($petId: ID!, $tenantId: String) {
+  raisePet(petId: $petId, tenantId: $tenantId) { ...StudentPetFields }
 }
 
-mutation ElearningReleaseRestingPet($tenantId: String) {
-  releaseRestingPet(tenantId: $tenantId) { ...StudentPetFields }
+mutation ElearningShowPet($petId: ID, $shown: Boolean!, $tenantId: String) {
+  showPet(petId: $petId, shown: $shown, tenantId: $tenantId) { ...StudentPetFields }
 }

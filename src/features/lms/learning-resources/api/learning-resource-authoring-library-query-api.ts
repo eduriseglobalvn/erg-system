@@ -130,10 +130,22 @@ export async function loadLearningResourceStudioWorkspaceData(limit = 2000, sign
   // shortcut: mỗi trang kéo lại cả cây taxonomy, tách query riêng khi số bài lên hàng nghìn.
   const library = await loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE }, signal);
   const items = [...library.resources.items];
-  for (let page = 1; library.resources.hasNext && items.length < limit; page += 1) {
-    const next = await loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE, page }, signal);
-    items.push(...next.resources.items);
-    if (!next.resources.hasNext || !next.resources.items.length) break;
+  // Page 0 says how many pages there are: ask for the rest at once. One after another, 5 pages cost 1.5 s on production.
+  const totalPages = Math.floor(Number(library.resources.totalPages) || 0);
+  const pageSize = library.resources.items.length;
+  if (library.resources.hasNext && totalPages > 1 && pageSize > 0) {
+    const lastPage = Math.min(totalPages, Math.ceil(limit / pageSize)) - 1;
+    const rest = await Promise.all(
+      Array.from({ length: lastPage }, (_, index) =>
+        loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE, page: index + 1 }, signal)),
+    );
+    for (const next of rest) items.push(...next.resources.items);
+  } else {
+    for (let page = 1; library.resources.hasNext && items.length < limit; page += 1) {
+      const next = await loadLearningResourceLibraryGraphQl({ size: STUDIO_PAGE_SIZE, page }, signal);
+      items.push(...next.resources.items);
+      if (!next.resources.hasNext || !next.resources.items.length) break;
+    }
   }
   library.resources = { ...library.resources, items };
   const taxonomy = mapGraphQlLibraryToTaxonomies(library);

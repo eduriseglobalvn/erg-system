@@ -103,7 +103,7 @@ describe("useTimeUpSubmit P0-13: network lost at time-up", () => {
 
     await waitFor(() => expect(result.current.phase).toBe("waiting-network"));
     expect(store.markSubmitFailed).toHaveBeenCalledTimes(1);
-    expect(a.setSubmitError).toHaveBeenCalledWith("Failed to fetch");
+    expect(a.setSubmitError).toHaveBeenCalledWith("Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.");
     expect(submitReadyAttempt).toHaveBeenCalledTimes(1);
 
     onLine.mockReturnValue(true);

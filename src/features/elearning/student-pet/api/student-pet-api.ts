@@ -5,10 +5,10 @@ import type {
   ElearningIncubatePetEggMutationVariables,
   ElearningOpenPetEggMutation,
   ElearningOpenPetEggMutationVariables,
-  ElearningSwapPetsMutation,
-  ElearningSwapPetsMutationVariables,
-  ElearningReleaseRestingPetMutation,
-  ElearningReleaseRestingPetMutationVariables,
+  ElearningRaisePetMutation,
+  ElearningRaisePetMutationVariables,
+  ElearningShowPetMutation,
+  ElearningShowPetMutationVariables,
   ElearningChoosePetMutation,
   ElearningChoosePetMutationVariables,
   ElearningFeedPetMutation,
@@ -81,7 +81,7 @@ export async function incubatePetEgg(eggId: string): Promise<StudentPet> {
   return validateResponse(response, (v): v is ElearningIncubatePetEggMutation => isObject(v) && isObject(v.incubatePetEgg), "elearning.incubatePetEgg").incubatePetEgg;
 }
 
-/** Hatches a full egg into the resting place, which must be free. */
+/** Hatches a full egg: its PET joins `kept` under the egg's id. */
 export async function openPetEgg(eggId: string, name: string | null): Promise<StudentPet> {
   const { tenantId, ...rest } = base();
   const response = await graphQlRequest<ElearningOpenPetEggMutation, ElearningOpenPetEggMutationVariables & Record<string, unknown>>({
@@ -90,20 +90,20 @@ export async function openPetEgg(eggId: string, name: string | null): Promise<St
   return validateResponse(response, (v): v is ElearningOpenPetEggMutation => isObject(v) && isObject(v.openPetEgg), "elearning.openPetEgg").openPetEgg;
 }
 
-/** The companion and the resting PET change places. */
-export async function swapPets(): Promise<StudentPet> {
+/** Makes a kept PET the one being raised, on screen; the one before it is kept. */
+export async function raisePet(petId: string): Promise<StudentPet> {
   const { tenantId, ...rest } = base();
-  const response = await graphQlRequest<ElearningSwapPetsMutation, ElearningSwapPetsMutationVariables & Record<string, unknown>>({
-    ...rest, tenantId, operationName: "ElearningSwapPets", variables: { tenantId },
+  const response = await graphQlRequest<ElearningRaisePetMutation, ElearningRaisePetMutationVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningRaisePet", variables: { tenantId, petId },
   });
-  return validateResponse(response, (v): v is ElearningSwapPetsMutation => isObject(v) && isObject(v.swapPets), "elearning.swapPets").swapPets;
+  return validateResponse(response, (v): v is ElearningRaisePetMutation => isObject(v) && isObject(v.raisePet), "elearning.raisePet").raisePet;
 }
 
-/** Lets the resting PET go for good. */
-export async function releaseRestingPet(): Promise<StudentPet> {
+/** Shows or hides a PET, `petId` null for the one being raised; rejected when two are shown already. */
+export async function showPet({ petId, shown }: { petId: string | null; shown: boolean }): Promise<StudentPet> {
   const { tenantId, ...rest } = base();
-  const response = await graphQlRequest<ElearningReleaseRestingPetMutation, ElearningReleaseRestingPetMutationVariables & Record<string, unknown>>({
-    ...rest, tenantId, operationName: "ElearningReleaseRestingPet", variables: { tenantId },
+  const response = await graphQlRequest<ElearningShowPetMutation, ElearningShowPetMutationVariables & Record<string, unknown>>({
+    ...rest, tenantId, operationName: "ElearningShowPet", variables: { tenantId, petId, shown },
   });
-  return validateResponse(response, (v): v is ElearningReleaseRestingPetMutation => isObject(v) && isObject(v.releaseRestingPet), "elearning.releaseRestingPet").releaseRestingPet;
+  return validateResponse(response, (v): v is ElearningShowPetMutation => isObject(v) && isObject(v.showPet), "elearning.showPet").showPet;
 }

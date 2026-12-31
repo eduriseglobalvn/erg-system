@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { QueryClient } from "@tanstack/react-query";
+import { studentErrorText } from "@/lib/api-client/student-error-text";
 
 import { buildReconnectSignature, offlineAttemptScope } from "@/components/quiz/player-shell-runtime/player-shell-runtime-helpers";
 import {
@@ -124,7 +125,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
         latest.setDraftSync({ status: "saved", savedAt: Date.now() });
       } catch (error) {
         // The snapshot stays as it was, so the next save resends these answers.
-        latest.setDraftSync({ status: "local", error: error instanceof Error ? error.message : "Không thể đồng bộ nháp lên máy chủ." });
+        latest.setDraftSync({ status: "local", error: draftSaveErrorMessage(error) });
       }
     });
   }, []);
@@ -189,7 +190,7 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
         },
         portal: runtimePortal,
       }).catch((error) => {
-        setDraftSync({ status: "local", error: error instanceof Error ? error.message : "Không thể đồng bộ lại bài làm sau khi có mạng." });
+        setDraftSync({ status: "local", error: studentErrorText(error, "Không thể đồng bộ lại bài làm sau khi có mạng.") });
       });
     };
 
@@ -209,3 +210,6 @@ export function usePlayerSyncEffects(args: UsePlayerSyncEffectsArgs) {
     queryClient,
   ]);
 }
+
+/** The server answers a refused save in English; the student must read it in Vietnamese. */
+export const draftSaveErrorMessage = (error: unknown) => studentErrorText(error, "Không thể đồng bộ nháp lên máy chủ.");
