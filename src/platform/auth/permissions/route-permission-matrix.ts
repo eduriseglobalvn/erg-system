@@ -40,6 +40,7 @@ export type RoutePermission =
   | "rbac.permission.read"
   | "rbac.role.read"
   | "rbac.role.assign"
+  | "rbac.role.manage"
   | "audit.read"
   | "crm.school.read"
   | "crm.analytics.read"
@@ -93,6 +94,7 @@ const ADMIN_EXTRA_PERMISSIONS: Record<string, Pick<RoutePermissionEntry, "resour
   "question-types": { resource: "quiz", action: "read", permission: "lms.quiz.read" },
   "settings/permissions": { resource: "permission", action: "read", permission: "rbac.permission.read" },
   "settings/roles": { resource: "role", action: "read", permission: "rbac.role.read" },
+  access: { resource: "role", action: "read", permission: "rbac.role.read" },
   "settings/audit-log": { resource: "audit", action: "read", permission: "audit.read" },
   employees: { resource: "user", action: "manage", permission: "users.manage" },
   "employees/access-logs": { resource: "user.audit", action: "read", permission: "users.activity.read" },
