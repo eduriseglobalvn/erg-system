@@ -75,10 +75,11 @@ describe("grant draft", () => {
   });
 });
 
-test("every error code of the contract has its own Vietnamese text, never the server's", () => {
+test("every error code of the contract and the backend has its own Vietnamese text, never the server's", () => {
   const codes = [
     "ROLE_LOCKED", "ROLE_VERSION_CONFLICT", "ROLE_IN_USE", "SCOPE_NOT_ALLOWED_FOR_ROLE", "SCOPE_NOT_FOUND", "EXPIRY_REQUIRED_FOR_EXTERNAL", "WRITE_ROLE_FOR_EXTERNAL",
     "GRANT_EXCEEDS_OWN_ACCESS", "EXCLUSIVE_ROLE_CONFLICT", "DUPLICATE_GRANT", "LAST_ADMIN",
+    "ROLE_NOT_CUSTOM", "ROLE_NOT_BUILT_IN", "ROLE_LABEL_TAKEN", "UNKNOWN_ACTION", "SCOPE_TYPE_INVALID", "EXPIRY_IN_PAST", "SELF_GRANT_NOT_ALLOWED", "GRANT_NOT_EDITABLE", "GROUP_NAME_TAKEN",
   ];
   const fallback = iamErrorText(iamFailure("SOMETHING_ELSE", 500));
   const texts = codes.map((code) => iamErrorText(iamFailure(code)));

@@ -13,6 +13,16 @@ const IAM_ERROR_TEXT: Record<string, string> = {
   EXCLUSIVE_ROLE_CONFLICT: "Vai trò này không giữ kèm vai trò khác. Thu hồi vai trò đang có trước khi cấp.",
   DUPLICATE_GRANT: "Người hoặc nhóm này đã có đúng vai trò và phạm vi đó.",
   LAST_ADMIN: "Đây là người cuối cùng có toàn quyền, không thu hồi được. Cấp cho người khác trước.",
+  // Sent by the backend on top of the codes in the written contract.
+  ROLE_NOT_CUSTOM: "Chỉ xoá được vai trò tự tạo.",
+  ROLE_NOT_BUILT_IN: "Chỉ vai trò có sẵn mới khôi phục được mặc định.",
+  ROLE_LABEL_TAKEN: "Đã có vai trò tên này. Đặt tên khác.",
+  UNKNOWN_ACTION: "Danh mục quyền vừa thay đổi. Tải lại trang rồi chỉnh lại.",
+  SCOPE_TYPE_INVALID: "Loại phạm vi không hợp lệ. Chọn lại phạm vi.",
+  EXPIRY_IN_PAST: "Ngày hết hạn phải sau hôm nay.",
+  SELF_GRANT_NOT_ALLOWED: "Bạn không tự đổi quyền của chính mình được. Nhờ một quản trị viên khác.",
+  GRANT_NOT_EDITABLE: "Lượt cấp này không đổi thời hạn được. Thu hồi rồi cấp lại với thời hạn mới.",
+  GROUP_NAME_TAKEN: "Đã có nhóm tên này. Đặt tên khác.",
   NETWORK_ERROR: "Mạng yếu hoặc mất kết nối, thao tác chưa gửi được. Vui lòng thử lại.",
   REQUEST_TIMEOUT: "Mạng yếu hoặc mất kết nối, thao tác chưa gửi được. Vui lòng thử lại.",
 };
