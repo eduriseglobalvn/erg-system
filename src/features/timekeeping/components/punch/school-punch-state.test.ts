@@ -7,7 +7,7 @@ const at = (time: string) => `2027-01-06T${time}:00+07:00`;
 const SITE = { id: "st1", name: "Cổng chính", lat: 21, lng: 105.8, radiusM: 150 };
 const BASE: SchoolPunchToday = {
   schoolId: "s1", schoolName: "Cơ sở A", sites: [SITE],
-  periodStart: at("14:00"), periodEnd: at("15:30"), inOpensAt: at("13:30"), inClosesAt: at("15:30"), outOpensAt: at("15:30"), outClosesAt: at("16:00"),
+  periodStart: at("14:00"), periodEnd: at("15:30"), inOpensAt: at("13:00"), inClosesAt: at("15:30"), outOpensAt: at("15:30"), outClosesAt: at("16:30"),
   nextDirection: "IN", lateMinutesIfNow: 0,
 };
 const HERE = { lat: 21, lng: 105.8, accuracyM: 20, at: 0 };
@@ -24,7 +24,7 @@ describe("schoolPunchState", () => {
   });
 
   it.each([
-    ["NOT_OPEN_YET", "IN", "Chấm vào mở từ 13:30", true],
+    ["NOT_OPEN_YET", "IN", "Chấm vào mở từ 13:00", true],
     ["NOT_OPEN_YET", "OUT", "Chấm ra mở từ 15:30", true],
     ["PERIOD_LOCKED", "IN", "Kỳ công đã chốt, không chấm được", true],
     ["NO_SITE", "IN", "Trường chưa có địa điểm chấm công", true],

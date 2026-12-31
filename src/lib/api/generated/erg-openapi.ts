@@ -10947,6 +10947,12 @@ export interface components {
             /** Format: int32 */
             readonly outRemindAfterEndMin?: number;
             /** Format: int32 */
+            readonly schoolInOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolInRemindBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolOutClosesAfterMin?: number;
+            /** Format: int32 */
             readonly seniorityStepYears?: number;
             /** Format: date-time */
             readonly updatedAt?: string;
@@ -10978,6 +10984,12 @@ export interface components {
             readonly outClosesAtMin?: number;
             /** Format: int32 */
             readonly outRemindAfterEndMin?: number;
+            /** Format: int32 */
+            readonly schoolInOpensBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolInRemindBeforeMin?: number;
+            /** Format: int32 */
+            readonly schoolOutClosesAfterMin?: number;
             /** Format: int32 */
             readonly seniorityStepYears?: number;
         };

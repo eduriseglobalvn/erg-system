@@ -24,7 +24,7 @@ vi.mock("../../hooks/use-geolocation", () => ({ useGeolocation: () => ({ ...h.ge
 const at = (time: string) => `2027-01-06T${time}:00+07:00`;
 const SCHOOL: SchoolPunchToday = {
   schoolId: "s1", schoolName: "Cơ sở A", sites: [{ id: "st1", name: "Cổng chính", lat: 21, lng: 105.8, radiusM: 150 }],
-  periodStart: at("14:00"), periodEnd: at("15:30"), inOpensAt: at("13:30"), inClosesAt: at("15:30"), outOpensAt: at("15:30"), outClosesAt: at("16:00"),
+  periodStart: at("14:00"), periodEnd: at("15:30"), inOpensAt: at("13:00"), inClosesAt: at("15:30"), outOpensAt: at("15:30"), outClosesAt: at("16:30"),
   nextDirection: "IN", lateMinutesIfNow: 0,
 };
 
@@ -50,6 +50,14 @@ describe("the «Tại trường» block", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Chấm vào" })).toBeEnabled());
     expect(screen.queryByText(/Tại trường|tại trường|Công ngày/)).not.toBeInTheDocument();
     expect(h.request).not.toHaveBeenCalled();
+  });
+
+  it("shows the window times the server sends", async () => {
+    h.api.today.mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: [{ ...SCHOOL, inOpensAt: at("10:15"), outClosesAt: at("18:45") }] });
+    open();
+    const school = await block();
+    expect(school.getByText("Chấm vào từ 10:15")).toBeInTheDocument();
+    expect(school.getByText("Chấm ra 15:30–18:45")).toBeInTheDocument();
   });
 
   it("sits beside the daily punch, each with its own button and only one contained", async () => {

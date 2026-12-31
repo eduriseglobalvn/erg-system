@@ -65,8 +65,8 @@ Chấm công                                    [📅]
 └────────────────────────────────────────────┘
 ┌ Tại trường Cơ sở A ────────────────────────┐
 │ Tiết 14:00–15:30                           │
-│ Chấm vào  từ 13:30      Chưa chấm          │
-│ Chấm ra   15:30–16:00   Chưa chấm          │
+│ Chấm vào  từ 13:00      Chưa chấm          │
+│ Chấm ra   15:30–16:30   Chưa chấm          │
 │ ✓ Trong vùng · cách 35 m                   │
 │ [        Chấm vào tại trường        ]      │
 └────────────────────────────────────────────┘
@@ -82,7 +82,7 @@ Hôm nay …  Công của tôi …  [Tạo đơn]
 |---|---|---|
 | Không được gán / BE chưa có trường mới | không có khối, không đổi tiêu đề thẻ cũ | — |
 | Đang tải, lỗi tải | dùng chung với cả màn («Đang tải…», «Tải lại») | — |
-| Chưa tới giờ vào | «Chấm vào mở từ 13:30» | khoá |
+| Chưa tới giờ vào | «Chấm vào mở từ 13:00» | khoá |
 | Đang xin vị trí | «Đang xác định vị trí…» | khoá |
 | Từ chối quyền vị trí | «Bật quyền vị trí cho trình duyệt để chấm công» | «Thử lại vị trí» |
 | Không phải HTTPS | «Cần mở trang bằng HTTPS để lấy vị trí» | khoá |
@@ -168,6 +168,21 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 **File mới** (mỗi file < 300 dòng): `components/punch/school-punch-card.tsx`, `school-punch-state.ts` (+ test), `use-school-punch.ts`; `admin/settings/school-punch-tab.tsx`, `school-punch-dialog.tsx`; `admin/school-punch-today-card.tsx`; `api/school-punch-api.ts`, `school-punch-query.ts`.
 
 **File sửa:** `punch-today-page.tsx` (151), `punch-reminder-dialog.tsx` (76), `timekeeping-settings-page.tsx` (58), `admin-today-page.tsx` (109), `timekeeping-types.ts` (119) — đều còn dưới 300. `src/lib/api/api-endpoints.ts` đã **419 dòng** từ trước, chỉ thêm vài dòng đường dẫn, không tách trong ticket này.
+
+## 5b. Ba mốc giờ (chủ dự án chốt 31/12/2026)
+
+«Cấu hình chấm công» → «Chính sách công», nhóm riêng «Chấm tại trường», áp dụng toàn công ty, tách khỏi giờ công ngày.
+
+| Trường API (đề xuất, chờ contract BE) | Nhãn | Mặc định (máy chủ) | Khoảng |
+|---|---|---|---|
+| `schoolInOpensBeforeMin` | Mở chấm vào trước tiết đầu | 60 phút | 5–240 |
+| `schoolInRemindBeforeMin` | Nhắc chấm vào trước tiết đầu | 30 phút | 0 đến mốc mở |
+| `schoolOutClosesAfterMin` | Đóng chấm ra sau tiết cuối | 60 phút | 5–240 |
+
+- Dùng ô số, kiểm khoảng, «có thay đổi» và nút lưu sẵn có. Nhắc sớm hơn giờ mở: «Nhắc chấm vào không được sớm hơn giờ mở chấm vào», khoá lưu.
+- Ví dụ sống dưới nhóm: «Tiết 14:00–15:30: chấm vào từ 13:00, nhắc lúc 13:30, chấm ra tới 16:30».
+- BE cũ không trả trường: ẩn cả nhóm, không gửi trường nào.
+- Thẻ, popup và bảng theo dõi chỉ hiện giờ máy chủ trả về, không tự cộng trừ.
 
 ## 6. Dữ liệu từ API
 
