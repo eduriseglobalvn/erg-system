@@ -77,7 +77,7 @@ function AuthedLayout() {
   const workspace = authedWorkspaceForPath(pathname);
   // Fallback UI only (login/onboarding/denied redirects, reauth dialog): access itself is decided in authedBeforeLoad.
   return (
-    <PortalAuthGate portal={legacyPortalFromWorkspace(workspace ?? "TEACHER")}>
+    <PortalAuthGate portal={legacyPortalFromWorkspace(workspace ?? "TEACHER")} requiredWorkspace={workspace}>
       <Outlet />
     </PortalAuthGate>
   );

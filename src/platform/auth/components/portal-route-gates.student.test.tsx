@@ -28,6 +28,8 @@ const pendingOnboarding = {
   nextSteps: ["COMPLETE_PROFILE", "CHANGE_PASSWORD"],
 };
 
+const activeLifecycle = { ...pendingOnboarding, status: "ACTIVE", isProfileCompleted: true, mustChangePassword: false, nextSteps: [] };
+
 function signIn(lifecycle: unknown, workspaces: string[], portals: string[]) {
   auth.value = {
     account: { id: "u1", email: "u1@erg.edu.vn", lifecycle },
@@ -65,6 +67,22 @@ describe("PortalAuthGate with a learner-only session", () => {
   it("keeps a blocked student on access denied", () => {
     signIn({ ...pendingOnboarding, status: "BLOCKED", nextSteps: [] }, ["STUDENT"], ["elearning"]);
     render(<PortalAuthGate portal="lms"><p>teacher page</p></PortalAuthGate>);
+    expect(screen.getByTestId("navigate").textContent).toMatch(/^\/access-denied\?/);
+  });
+});
+
+describe("PortalAuthGate for a workspace that shares the lms portal", () => {
+  // Accountant and hardware IT hold AMS without TEACHER: the gate refused /ams, the guard allowed it, and the tab froze.
+  it("lets AMS staff without the teacher workspace into /ams", () => {
+    pathname.value = "/ams";
+    signIn(activeLifecycle, ["AMS"], ["ams"]);
+    render(<PortalAuthGate portal="lms" requiredWorkspace="AMS"><p>asset page</p></PortalAuthGate>);
+    expect(screen.getByText("asset page")).toBeTruthy();
+  });
+
+  it("still refuses them on a teacher page", () => {
+    signIn(activeLifecycle, ["AMS"], ["ams"]);
+    render(<PortalAuthGate portal="lms" requiredWorkspace="TEACHER"><p>teacher page</p></PortalAuthGate>);
     expect(screen.getByTestId("navigate").textContent).toMatch(/^\/access-denied\?/);
   });
 });
