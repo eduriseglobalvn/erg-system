@@ -34,6 +34,7 @@ import {
 const draft = {
   name: "Trường ERG",
   address: "1 Nguyễn Huệ",
+  lat: "", lng: "", radiusM: "100",
   district: "Quận 1",
   principal: "Nguyễn An",
   contactPhone: "0900000000",

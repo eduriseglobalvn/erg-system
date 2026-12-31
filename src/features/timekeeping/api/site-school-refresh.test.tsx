@@ -12,7 +12,7 @@ it.each([
 ])("reloads the school's data after %s a site, so the school form shows the same place", async (_what, useIt, input) => {
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, "invalidateQueries");
-  const { result } = renderHook(useIt, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+  const { result } = renderHook(() => useIt(), { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
   await (result.current.mutateAsync as (value: unknown) => Promise<unknown>)(input);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["lcms", "school-management"] });
 });

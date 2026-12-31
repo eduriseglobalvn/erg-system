@@ -111,7 +111,7 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
       <Box ref={fields} sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
-        <Typography sx={{ fontWeight: 600 }}>Vị trí</Typography>
+        <Typography variant="subtitle2">Vị trí</Typography>
         {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
         <LocationFields name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tries > 0} value={draft} />
       </Box>
