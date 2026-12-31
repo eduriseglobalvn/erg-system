@@ -49,19 +49,15 @@ describe("the punch reminder in the admin portal", () => {
     expect(h.navigate).toHaveBeenCalledWith({ href: "/teacher/timekeeping#tai-truong-s2" });
   });
 
-  it("asks nothing for an account that cannot punch", () => {
+  it.each([
+    ["cannot punch", ["lms.admin"], []],
+    ["is denied punching", ["*"], ["timekeeping.self"]],
+  ])("asks nothing for an account that %s", (_case, permissions, denied) => {
     h.today = { date: "2027-01-02", reminder: "IN" };
-    h.permissions = ["lms.admin"];
+    h.permissions = permissions;
+    h.denied = denied;
     render(<AdminPunchReminder />);
     expect(h.askToday).toHaveBeenCalled();
-    expect(h.askToday).not.toHaveBeenCalledWith(true);
-    expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
-  });
-
-  it("asks nothing for an account that is denied punching", () => {
-    h.today = { date: "2027-01-04", reminder: "IN" };
-    h.denied = ["timekeeping.self"];
-    render(<AdminPunchReminder />);
     expect(h.askToday).not.toHaveBeenCalledWith(true);
     expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
   });
