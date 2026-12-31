@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   askToday: vi.fn(),
   pathname: "/admin",
   permissions: ["*"] as string[],
+  denied: [] as string[],
   today: { date: "2026-12-31", reminder: "IN" } as Record<string, unknown>,
 }));
 vi.mock("@tanstack/react-router", () => ({ Outlet: () => null, useLocation: () => ({ pathname: h.pathname }), useNavigate: () => h.navigate }));
@@ -17,7 +18,7 @@ vi.mock("@/features/timekeeping/api/timekeeping-query", () => ({ useTimekeepingT
   h.askToday(enabled);
   return { data: enabled ? h.today : undefined, isError: false };
 } }));
-vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { permissions: h.permissions } }) }));
+vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ session: { permissions: h.permissions, deniedPermissions: h.denied } }) }));
 vi.mock("@/features/lcms", () => ({ AdminErgPortalShell: () => null, AdminPortalShell: () => null }));
 vi.mock("@/features/elearning/chat/components/support-popup", () => ({ SupportPopup: () => null }));
 vi.mock("@/components/portal/ErgPortalLayout", () => ({ default: () => null }));
@@ -29,6 +30,7 @@ vi.mock("@/features/lms/components/use-lms-teacher-shell-controller", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   h.permissions = ["*"];
+  h.denied = [];
 });
 
 describe("the punch reminder in the admin portal", () => {
@@ -52,6 +54,14 @@ describe("the punch reminder in the admin portal", () => {
     h.permissions = ["lms.admin"];
     render(<AdminPunchReminder />);
     expect(h.askToday).toHaveBeenCalled();
+    expect(h.askToday).not.toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
+  });
+
+  it("asks nothing for an account that is denied punching", () => {
+    h.today = { date: "2027-01-04", reminder: "IN" };
+    h.denied = ["timekeeping.self"];
+    render(<AdminPunchReminder />);
     expect(h.askToday).not.toHaveBeenCalledWith(true);
     expect(screen.queryByRole("button", { name: "Chấm ngay" })).toBeNull();
   });
