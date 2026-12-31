@@ -87,7 +87,7 @@ export function PolicyPanel({ settings }: { settings: CompanySettings }) {
             <>
               <Heading>Chấm tại trường</Heading>
               {numbers(SCHOOL_NUMBERS)}
-              <Typography color="text.secondary" sx={{ gridColumn: "1 / -1" }} variant="body2">{schoolExample(draft)}</Typography>
+              {SCHOOL_NUMBERS.some(({ key }) => errors[key]) ? null : <Typography color="text.secondary" sx={{ gridColumn: "1 / -1" }} variant="body2">{schoolExample(draft)}</Typography>}
             </>
           ) : null}
           <Heading>Đi muộn, giải trình, phép, chốt công</Heading>

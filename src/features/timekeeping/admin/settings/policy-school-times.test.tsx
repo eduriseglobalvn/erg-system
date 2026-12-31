@@ -71,12 +71,14 @@ describe("the three times of the punch at school", () => {
     [REMIND, "", `${REMIND} phải từ 0 đến 240`],
     [CLOSE, "", `${CLOSE} phải từ 5 đến 240`],
     [REMIND, "61", TOO_EARLY],
+    [OPEN, "10.5", `${OPEN} phải từ 5 đến 240`],
   ])("refuses %s = «%s»", (label, value, message) => {
     open();
     type(label, value);
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(field(label)).toHaveAttribute("aria-invalid", "true");
     expect(save()).toBeDisabled();
+    expect(screen.queryByText(/^Tiết 14:00–15:30:/)).not.toBeInTheDocument();
   });
 
   it.each([[OPEN, "5"], [OPEN, "240"], [CLOSE, "5"], [CLOSE, "240"], [REMIND, "60"], [REMIND, "0"]])("accepts %s = %s", (label, value) => {
@@ -93,6 +95,13 @@ describe("the three times of the punch at school", () => {
     expect(screen.getByText(TOO_EARLY)).toBeInTheDocument();
     expect(field(REMIND)).toHaveAttribute("aria-invalid", "true");
     expect(save()).toBeDisabled();
+  });
+
+  it("keeps the example when only another field is refused", () => {
+    open();
+    type("Dung sai đi muộn", "61");
+    expect(save()).toBeDisabled();
+    expect(example()).toBeInTheDocument();
   });
 
   it("keeps what was typed when saving fails", async () => {
