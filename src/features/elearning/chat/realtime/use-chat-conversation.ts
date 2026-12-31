@@ -5,7 +5,7 @@ import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 
 import { chatKeys, type ChatConversation, type ChatMessage } from "../api/chat-api";
-import { patchQuery, refreshQuery } from "./refresh-query";
+import { patchLists, patchQuery, refreshQuery } from "./refresh-query";
 
 const TYPING_SHOWN_MS = 4_000;
 const TYPING_SEND_GAP_MS = 2_000;
@@ -57,11 +57,10 @@ export function useChatConversation(conversationId: string | null): { typingUser
     } else if (type === "read") {
       const { userId, messageId } = data as { userId: string; messageId: string };
       for (const queryKey of CONVERSATION_LISTS) {
-        patchQuery(queryClient, queryKey, () => queryClient.setQueriesData<ChatConversation[]>({ queryKey }, (list) =>
-          list?.map((c) => c.id !== id ? c : {
-            ...c,
-            participants: c.participants.map((p) => (p.userId === userId ? { ...p, lastReadMessageId: messageId } : p)),
-          })));
+        patchLists<ChatConversation[]>(queryClient, queryKey, (list) => list.map((c) => c.id !== id ? c : {
+          ...c,
+          participants: c.participants.map((p) => (p.userId === userId ? { ...p, lastReadMessageId: messageId } : p)),
+        }));
       }
     } else if (type === "typing") {
       const { userId } = data as { userId: string };

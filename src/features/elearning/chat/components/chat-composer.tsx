@@ -14,7 +14,7 @@ import { QUIZ_IMAGE_TYPES } from "@/lib/media/quiz-image";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, sendMessage, type ChatMessage } from "../api/chat-api";
-import { patchQuery, refreshQuery } from "../realtime/refresh-query";
+import { patchQuery, refreshQuery, refreshSoon } from "../realtime/refresh-query";
 import { ChatDraftChips } from "./chat-draft-chips";
 import { MAX_BODY, useChatDraft } from "./use-chat-draft";
 
@@ -43,7 +43,7 @@ export function ChatComposer({ conversationId, portal, readOnly, peerLocked, onS
       const queryKey = chatKeys.messages(conversationId);
       patchQuery(queryClient, queryKey, () => queryClient.setQueryData<ChatMessage[]>(queryKey, (list) =>
         list && (list.some((m) => m.id === message.id) ? list : [...list, message])));
-      refreshQuery(queryClient, ["chat", "conversations"]);
+      refreshSoon(queryClient, ["chat", "conversations"]);
       onSent?.(message);
     },
   );

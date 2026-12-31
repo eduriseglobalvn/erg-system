@@ -14,7 +14,7 @@ import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { chatKeys, loadMessages, loadSupportContext, updateSupport, type ChatConversation, type ChatSupportStaff } from "../api/chat-api";
 import { usePresence } from "../realtime/presence-store";
-import { refreshQuery } from "../realtime/refresh-query";
+import { refreshQuery, refreshSoon } from "../realtime/refresh-query";
 import { useChatConversation } from "../realtime/use-chat-conversation";
 import { useMarkRead } from "../realtime/use-mark-read";
 import { AdminSupportMessage } from "./admin-support-message";
@@ -113,7 +113,7 @@ export function AdminSupportDetail({ ticket, staff, onUpdated }: {
         })}
       </Box>
       <ChatComposer
-        conversationId={id} onSent={() => refreshQuery(queryClient, ["chat", "support"])} onTyping={sendTyping}
+        conversationId={id} onSent={() => refreshSoon(queryClient, ["chat", "support"])} onTyping={sendTyping}
         portal="lcms" readOnly={ticket.readOnly}
       />
     </Box>

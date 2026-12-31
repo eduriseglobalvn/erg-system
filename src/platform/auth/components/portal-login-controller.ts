@@ -21,15 +21,18 @@ import type { TeacherAccount } from "@/platform/auth/types/auth-types";
 type PortalKey = NonNullable<StoredAuthSession["portal"]>;
 type AuthSession = ReturnType<typeof useAuthSession>;
 
-export async function safely(auth: AuthSession, run: () => unknown | Promise<unknown>, onAccessDenied?: () => void) {
+/** Returns the seconds to wait when the server refused for too many attempts. */
+export async function safely(auth: AuthSession, run: () => unknown | Promise<unknown>, onAccessDenied?: () => void): Promise<number | undefined> {
   try {
     await run();
+    return undefined;
   } catch (error) {
     if (isAccessDeniedError(error) && onAccessDenied) {
       onAccessDenied();
-      return;
+      return undefined;
     }
     auth.setNotice({ tone: "error", message: getFriendlyAuthErrorMessage(error, "Không thể đăng nhập tài khoản này.") });
+    return tooManyAttemptsSeconds(error);
   }
 }
 
@@ -68,15 +71,17 @@ export function handleRegisterSubmit(
   });
 }
 
-export async function handleStudentLoginSubmit(event: FormEvent<HTMLFormElement>, auth: AuthSession, redirect: string, navigateTo: (path: string) => void, setNotice: (notice: AuthSession["notice"]) => void) {
+export async function handleStudentLoginSubmit(event: FormEvent<HTMLFormElement>, auth: AuthSession, redirect: string, navigateTo: (path: string) => void, setNotice: (notice: AuthSession["notice"]) => void): Promise<number | undefined> {
   event.preventDefault();
   try {
     const session = await loginStudent({ email: auth.loginForm.email, password: auth.loginForm.password, rememberMe: auth.rememberMe });
     setNotice({ tone: "success", message: `Chào ${session.name}, đang chuyển vào trang học sinh.` });
     navigateTo(redirect);
     await leavingPage();
+    return undefined;
   } catch (error) {
     setNotice({ tone: "error", message: getFriendlyAuthErrorMessage(error, "Không thể đăng nhập tài khoản học sinh này.") });
+    return tooManyAttemptsSeconds(error);
   }
 }
 
@@ -122,6 +127,13 @@ function retryMinutes(details: unknown): number {
   const data = details as { retryAfterSeconds?: unknown; retry_after_seconds?: unknown } | null | undefined;
   const seconds = Number(data?.retryAfterSeconds ?? data?.retry_after_seconds);
   return seconds > 0 ? Math.ceil(seconds / 60) : 0;
+}
+
+/** Seconds until this account may try again after too many attempts; undefined for any other error. */
+export function tooManyAttemptsSeconds(error: unknown): number | undefined {
+  if (!(error instanceof ApiClientError) || error.status !== 429 || !TOO_MANY_CODES.has(error.code)) return undefined;
+  const seconds = Number((error.details as { retryAfterSeconds?: unknown } | null | undefined)?.retryAfterSeconds);
+  return seconds > 0 ? Math.ceil(seconds) : undefined;
 }
 
 export function getFriendlyAuthErrorMessage(error: unknown, fallback: string) {
