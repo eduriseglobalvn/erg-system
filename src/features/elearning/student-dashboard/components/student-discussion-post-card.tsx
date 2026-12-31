@@ -33,7 +33,7 @@ export type DiscussionPostCardProps = {
   focused?: boolean;
   onCommentReaction: (postId: string, commentId: string, reaction: StudentDiscussionReactionKey) => void;
   onLoadMore?: (postId: string, parentId?: string) => Promise<void>;
-  /** Set for signed-in students: the author's name opens a card with «Nhắn tin». */
+  /** Set for signed-in students: a teacher's name opens a card with «Nhắn tin». */
   onOpenChat?: (conversationId: string) => void;
   onPostReaction: (postId: string, reaction: StudentDiscussionReactionKey) => void;
   onReply: (postId: string, parentCommentId: string | undefined, content: string, mentionUserIds: string[]) => void;

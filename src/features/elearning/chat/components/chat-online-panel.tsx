@@ -20,7 +20,7 @@ export type RailPerson = Pick<ChatContact, "userId" | "displayName" | "role">;
 const GROUPS = [
   { role: "TEACHER", label: "Giáo viên", icon: <SchoolRoundedIcon fontSize="inherit" /> },
   { role: "STAFF", label: "IT hỗ trợ", icon: <SupportAgentRoundedIcon fontSize="inherit" /> },
-  { role: "STUDENT", label: "Bạn cùng lớp", icon: <GroupsRoundedIcon fontSize="inherit" /> },
+  { role: "STUDENT", label: "Học sinh", icon: <GroupsRoundedIcon fontSize="inherit" /> },
 ] as const;
 
 /** A teacher of several classes is listed once per class; someone who is both teacher and IT stays in both groups. */
@@ -60,14 +60,13 @@ export function ChatProfileCard({ userId, name, role, note }: { userId: string; 
 }
 
 /**
- * The contact rail: Giáo viên, IT hỗ trợ, then Bạn cùng lớp (a teacher's own students are listed as «Học sinh»).
+ * The contact rail: Giáo viên, IT hỗ trợ, then a teacher's own students.
  * `onOpen` makes each person a button; `profile` sits above the list.
  */
-export function ChatOnlinePanel({ contacts, onOpen, profile, studentLabel = "Bạn cùng lớp" }: {
+export function ChatOnlinePanel({ contacts, onOpen, profile }: {
   contacts: readonly RailPerson[];
   onOpen?: (person: RailPerson) => void;
   profile?: ReactNode;
-  studentLabel?: string;
 }) {
   const online = useOnlinePresence();
   const isOn = (c: RailPerson) => (online[c.userId]?.online ? 1 : 0);
@@ -86,7 +85,7 @@ export function ChatOnlinePanel({ contacts, onOpen, profile, studentLabel = "B�
         return group.length ? (
           <Box key={role} sx={{ pt: 1.5 }}>
             <Typography color="text.secondary" component="h3" sx={{ alignItems: "center", display: "flex", gap: 0.75, pb: 0.25, px: 0.75, textTransform: "uppercase" }} variant="caption">
-              {icon}{`${role === "STUDENT" ? studentLabel : label} · ${group.length}`}
+              {icon}{`${label} · ${group.length}`}
             </Typography>
             <ChatMorePeople people={group} render={(contact) => <ContactRow contact={contact} key={contact.userId} onOpen={onOpen} />} />
           </Box>

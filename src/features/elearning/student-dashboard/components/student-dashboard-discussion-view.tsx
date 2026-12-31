@@ -67,7 +67,7 @@ export function DiscussionView({
   copy: DashboardCopy;
   /** The feed is still on its way: no "no discussion yet" panel. */
   loading?: boolean;
-  /** Signed-in students only: who is online, and «Nhắn tin». */
+  /** Signed-in students only: who is online, and «Nhắn tin» to a teacher. */
   chat?: { classId: string; onOpened: (conversationId: string) => void };
   /** Classmates and teachers the student may tag with "@". */
   mentionPeople?: readonly MentionPerson[];
@@ -116,7 +116,7 @@ export function DiscussionView({
         />
       </Box>
 
-      {chat && !hasAside ? <ChatPresenceBar layout="row" classId={chat.classId} onOpened={chat.onOpened} /> : null}
+      {chat && !hasAside ? <ChatPresenceBar layout="row" classId={chat.classId} /> : null}
 
       <Box sx={{ alignItems: "start", display: "grid", gap: { xs: 1.5, md: 2.25 }, gridTemplateColumns: { lg: "minmax(0, 1fr) 320px" } }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.5, md: 2 }, minWidth: 0 }}>
@@ -169,7 +169,7 @@ export function DiscussionView({
               <Stat label="Của giáo viên" tint={statusTint.success} value={teacherCount} />
             </Box>
           </Box>
-          {chat && hasAside ? <ChatPresenceBar layout="card" classId={chat.classId} onOpened={chat.onOpened} /> : null}
+          {chat && hasAside ? <ChatPresenceBar layout="card" classId={chat.classId} /> : null}
           <Box sx={{ ...cardSx, display: "flex", flexDirection: "column", gap: 1, p: 2 }}>
             <Typography variant="subtitle1">Lọc bài</Typography>
             <Box sx={{ mx: -2.25, my: -1.5 }}>
