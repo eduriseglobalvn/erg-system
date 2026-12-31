@@ -2,10 +2,12 @@
 export const SITE_ORIGIN = "https://lms.erg.edu.vn";
 
 export const ERG_ASSETS = {
-  logo: "https://media.erg.edu.vn/logo/pwa.png",
-  mobileLogo: "https://media.erg.edu.vn/logo/pwa.png",
-  favicon: "https://media.erg.edu.vn/logo/pwa.png",
-  appleTouchIcon: "https://media.erg.edu.vn/logo/pwa.png",
+  // The logo is served from the site itself (192 px, 54 KB, precached). The media copy
+  // (media.erg.edu.vn/logo/pwa.png) is 1.2 MB, half of a first page load, for a 40 px image and a tab icon.
+  logo: "/android-chrome-192x192.png",
+  mobileLogo: "/android-chrome-192x192.png",
+  favicon: "/android-chrome-192x192.png",
+  appleTouchIcon: "/apple-touch-icon.png",
   ogImage: "https://media.erg.edu.vn/logo/og-image.jpg",
 };
 

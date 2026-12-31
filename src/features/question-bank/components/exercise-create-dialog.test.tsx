@@ -8,7 +8,8 @@ import { ExerciseCreateDialog } from "./exercise-create-dialog";
 import { questionBankCopyFor } from "./question-bank-copy";
 
 const mutateAsync = vi.fn();
-vi.mock("@/features/lcms/quiz/quiz-editor", () => ({
+vi.mock("@/features/lcms/quiz/quiz-editor/api/quiz-editor-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/lcms/quiz/quiz-editor/api/quiz-editor-query")>()),
   useCreateQuizEditorQuizMutation: () => ({ mutateAsync, isPending: false }),
 }));
 

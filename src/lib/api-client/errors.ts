@@ -10,14 +10,49 @@ export const AUTHORIZATION_CHANGED_EVENT = "erg-auth-authorization-changed";
 export const SESSION_REFRESH_REQUESTED_EVENT = "erg-auth-session-refresh-requested";
 export const FORBIDDEN_MESSAGE = "Bạn không có quyền thực hiện thao tác này";
 
+/** The student portal and its quiz player live under /student. */
+export function onStudentScreen(): boolean {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/student");
+}
+
+/**
+ * The Vietnamese wording of errors, filled in by student-error-text.ts once it is loaded.
+ * It is a chunk of its own: the table of messages must not weigh on the shell every role downloads.
+ */
+export const studentErrorWording: {
+  message: ((message: string, status: number) => string) | null;
+  text: ((error: unknown, fallback: string) => string) | null;
+} = { message: null, text: null };
+
+let wordingRequest: Promise<unknown> | null = null;
+/** Fetches the wording; called when a student screen is entered, so it is there before the first error. */
+export function loadStudentErrorWording(): void {
+  if (studentErrorWording.message) return;
+  wordingRequest ??= import("@/lib/api-client/student-error-text").then(
+    (wording) => {
+      studentErrorWording.message = wording.vietnameseErrorMessage;
+      studentErrorWording.text = wording.studentErrorText;
+    },
+    () => {
+      wordingRequest = null;
+    },
+  );
+}
+if (onStudentScreen()) loadStudentErrorWording();
+
 export class ApiClientError extends Error {
   code: string;
   status: number;
   details?: unknown;
   requestId?: string;
+  /** The text as the server or the client code wrote it; `message` is what the person reads. Match on this one. */
+  serverMessage: string;
 
   constructor(message: string, code: string, status: number, details?: unknown, requestId?: string) {
-    super(message);
+    // A student never reads the server's English: every error made on a student screen is worded in Vietnamese here.
+    super(onStudentScreen() ? (studentErrorWording.message?.(message, status) ?? message) : message);
+    if (onStudentScreen()) loadStudentErrorWording();
+    this.serverMessage = message;
     this.name = "ApiClientError";
     this.code = code;
     this.status = status;

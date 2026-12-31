@@ -66,7 +66,7 @@ export function AppSeo() {
     upsertMeta('meta[name="twitter:image"]', { name: "twitter:image", content: seo.ogImage });
 
     upsertLink("canonical", url);
-    upsertLink("icon", ERG_ASSETS.favicon, { type: "image/png", sizes: "32x32" });
+    upsertLink("icon", ERG_ASSETS.favicon, { type: "image/png", sizes: "192x192" });
     upsertLink("shortcut icon", ERG_ASSETS.favicon, { type: "image/png" });
     upsertLink("apple-touch-icon", ERG_ASSETS.appleTouchIcon, { sizes: "180x180" });
   }, [location.pathname]);
