@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiClientError } from "@/lib/api-client/errors";
+import { ApiClientError, loadStudentErrorWording, studentErrorWording } from "@/lib/api-client/errors";
 import { studentErrorText, vietnameseErrorMessage } from "@/lib/api-client/student-error-text";
 
 const go = (path: string) => window.history.replaceState(null, "", path);
@@ -23,8 +23,10 @@ describe("errors a student reads", () => {
     }
   });
 
-  it("an API error on a student screen carries Vietnamese and keeps the server text aside", () => {
+  it("an API error on a student screen carries Vietnamese and keeps the server text aside", async () => {
     go("/student/assignments");
+    loadStudentErrorWording();
+    await vi.waitFor(() => expect(studentErrorWording.message).toBe(vietnameseErrorMessage));
     const error = new ApiClientError("attempt already submitted", "BAD_REQUEST", 400);
     expect(error.message).toContain("đã được nộp");
     expect(error.serverMessage).toBe("attempt already submitted");

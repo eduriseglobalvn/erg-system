@@ -51,11 +51,6 @@ export function vietnameseErrorMessage(message: string, status: number): string 
   return KNOWN.find(([part]) => lower.includes(part))?.[1] ?? byStatus(status);
 }
 
-/** The student portal and its quiz player live under /student. */
-export function onStudentScreen(): boolean {
-  return typeof window !== "undefined" && window.location.pathname.startsWith("/student");
-}
-
 const GENERIC = byStatus(-1);
 
 /**
