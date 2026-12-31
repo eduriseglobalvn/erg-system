@@ -79,7 +79,8 @@ export default function SchoolDirectoryScreen() {
   }
 
   async function createSchool(draft: SchoolDraft) {
-    const id = await saveSchool(draft);
+    // The dialog says a taken name at the name field.
+    const id = await saveSchool(draft, undefined, { conflictShownHere: true });
     if (id) void navigate({ href: `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(id)}` });
   }
 

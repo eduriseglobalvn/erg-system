@@ -16,8 +16,8 @@ export function useSaveSchool(schools: PartnerSchool[]) {
         const location = locationToSend(draft, schools.find((school) => school.id === schoolId));
         return await (schoolId ? updateSchool(schoolId, version, draft, location) : createSchool(draft, location));
       } catch (error) {
-        // Backend gửi câu tiếng Anh khi trùng tên; đổi sang tiếng Việt cho người dùng.
-        if (error instanceof ApiClientError && error.status === 409 && /name already exists/i.test(error.message)) {
+        // Trùng tên cũng là 409 CONFLICT, chỉ khác ở câu server gửi.
+        if (error instanceof ApiClientError && error.status === 409 && /Tên trường đã tồn tại|name already exists/i.test(error.message)) {
           throw new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", NAME_TAKEN, error.status, undefined, error.requestId);
         }
         throw error;
