@@ -1,6 +1,6 @@
 # #584 — Chấm thêm tại trường: thiết kế FE
 
-Ngày 30/12/2026. Theo issue eduriseglobalvn/erg-system#584 (mục 2, 5, 7, 8). Đường dẫn tính từ `src/features/timekeeping/`, đã kiểm trên `origin/dev` (f331faf5). Tên trường dữ liệu là **đề xuất**, chờ so với contract BE.
+Ngày 30/12/2026. Theo issue eduriseglobalvn/erg-system#584 (mục 2, 5, 7, 8). Đường dẫn tính từ `src/features/timekeeping/`, đã kiểm trên `origin/dev` (f331faf5). Tên trường dữ liệu theo contract BE đã đồng bộ (`contracts/backend/`). Khi khác ticket thì ticket (mục 8) đúng.
 
 Nguyên tắc: máy chủ quyết định ngày, khung giờ, trạng thái; FE chỉ hiện. BE chưa trả trường mới → FE y như cũ.
 
@@ -41,7 +41,8 @@ Từ ngày [01/01/2027]   Đến ngày [31/03/2027]
 | Đang tải | khung xương (`ErgSkeleton`) |
 | Lỗi | «Có lỗi xảy ra» / «Không tải được danh sách lượt gán.» + «Tải lại» |
 | Trống | «Chưa gán ai» / «Người được gán sẽ chấm thêm vào/ra tại trường. Ngày công không đổi.» |
-| Trường chưa có địa điểm | «Trường này chưa có địa điểm chấm công.» + nút «Thêm địa điểm» (mở tab «Địa điểm & làm từ xa»); khoá «Gán người» |
+| Trường chưa có địa điểm | «Trường này chưa có địa điểm chấm công.» + nút «Thêm địa điểm» (mở tab «Địa điểm & làm từ xa»); khoá «Gán người». Trong hộp thoại, chọn trường chưa có địa điểm cũng có nút đó (mở đúng trường đang chọn) và khoá «Lưu lượt gán» — kể cả khi chỉ đổi «Đến ngày», vì máy chủ từ chối mọi lần sửa (`SCHOOL_HAS_NO_SITE`) |
+| Không tải được người hoặc tiết trong hộp thoại | câu lỗi + «Tải lại» |
 | Đổi tiết của lượt đã bắt đầu | «Đổi tiết áp dụng từ ngày mai. Hôm nay vẫn theo các tiết cũ.»; khoá «Từ ngày» |
 | Người không có tiết | «Người này chưa có tiết dạy đã công bố ở trường này từ ngày đã chọn.» |
 | Người không có quyền chấm công | hiện nguyên câu BE trả về |
@@ -115,12 +116,13 @@ Hôm nay …  Công của tôi …  [Tạo đơn]
 - Tiêu đề: «Bạn chưa chấm vào tại trường» / «Bạn chưa chấm ra tại trường».
 - Dùng lại `PunchReminderDialog` (đã lo: không hiện khi đang làm quiz, toàn màn hình, «Để sau»). Khoá «Để sau» tính riêng theo trường.
 - Mỗi lần một popup; tại trường hiện **trước** công ngày (khung giờ ngắn hơn).
-- «Chấm ngay» mở `/timekeeping#tai-truong` và cuộn tới khối đó. Thông báo đẩy của BE nên trỏ cùng địa chỉ.
+- «Chấm ngay» mở `/timekeeping#tai-truong-<schoolId>` và cuộn tới thẻ của trường đó; `#tai-truong` trơn hoặc trường không còn thì cuộn tới khối đầu. Thông báo đẩy của BE dùng cùng địa chỉ.
+- Máy chủ quyết định lúc nào còn nhắc: nhắc vào còn hiệu lực tới 90 phút sau khi tiết đầu bắt đầu (hoặc tới hết tiết cuối nếu sớm hơn); hệ thống quét 5 phút một lần.
 - ⚠️ BE **không được** dùng lại `today.reminder` cho lượt tại trường: FE bản cũ sẽ hiện «Bạn chưa chấm vào» (công ngày).
 
 ## 4. Admin theo dõi
 
-Thẻ mới «Chấm tại trường» trong `AdminTodayPage`, dưới danh sách chấm công, dùng chung bộ lọc cơ sở và ngày đang có. Ngày hoặc cơ sở không có lượt gán nào → ẩn thẻ.
+Thẻ mới «Chấm tại trường» trong `AdminTodayPage`, dưới danh sách chấm công, dùng chung bộ lọc cơ sở và ngày đang có. Ngày hoặc cơ sở không có lượt gán nào → ẩn thẻ. Xem từng ngày (khoảng ngày làm sau). Người đã nghỉ việc hoặc mất quyền chấm công không hiện «Thiếu» (máy chủ lọc). Chip lọc và ô tìm cao 44 px.
 
 ```
 Chấm tại trường
@@ -173,14 +175,15 @@ Lê C        Cơ sở B    07:30–09:00   07:10   —       ● Thiếu ra
 
 «Cấu hình chấm công» → «Chính sách công», nhóm riêng «Chấm tại trường», áp dụng toàn công ty, tách khỏi giờ công ngày.
 
-| Trường API (đề xuất, chờ contract BE) | Nhãn | Mặc định (máy chủ) | Khoảng |
+| Trường API | Nhãn | Mặc định (máy chủ) | Khoảng |
 |---|---|---|---|
 | `schoolInOpensBeforeMin` | Mở chấm vào trước tiết đầu | 60 phút | 5–240 |
 | `schoolInRemindBeforeMin` | Nhắc chấm vào trước tiết đầu | 30 phút | 0 đến mốc mở |
 | `schoolOutClosesAfterMin` | Đóng chấm ra sau tiết cuối | 60 phút | 5–240 |
 
 - Dùng ô số, kiểm khoảng, «có thay đổi» và nút lưu sẵn có. Nhắc sớm hơn giờ mở: «Nhắc chấm vào không được sớm hơn giờ mở chấm vào», khoá lưu.
-- Ví dụ sống dưới nhóm: «Tiết 14:00–15:30: chấm vào từ 13:00, nhắc lúc 13:30, chấm ra tới 16:30».
+- Ví dụ sống dưới nhóm: «Tiết 14:00–15:30: chấm vào từ 13:00, nhắc lúc 13:30, chấm ra tới 16:30». Một mốc đang sai thì ẩn dòng ví dụ.
+- Đổi mốc áp dụng ngay từ hôm nay, ngày đã qua giữ nguyên. Khung giờ không lấn sang ngày khác (mở sớm nhất 00:00, đóng muộn nhất 23:59:59) — máy chủ tính.
 - BE cũ không trả trường: ẩn cả nhóm, không gửi trường nào.
 - Thẻ, popup và bảng theo dõi chỉ hiện giờ máy chủ trả về, không tự cộng trừ.
 
@@ -204,3 +207,8 @@ Test trước: bảng trạng thái của `school-punch-state.ts`; không đư�
 3. Tiết dời sang hôm khác: admin thấy «Tiết này không còn trong lịch» và gán lại.
 4. Nghỉ nửa ngày chỉ miễn tiết của buổi đó (máy chủ xử lý).
 5. Theo dõi theo từng ngày. Không chụp ảnh khuôn mặt.
+6. Một ngày nhiều tiết ở cùng trường: một cặp vào/ra. Nhiều trường: mỗi trường một cặp, nhắc riêng.
+7. Tiết đổi giờ trong cùng thứ, cùng buổi (cùng số tiết, hoặc trùng ít nhất một số tiết) thì tự đi theo.
+8. Thứ 7 đặt là ngày nghỉ nhưng có tiết được gán: vẫn chấm tại trường.
+9. Thiếu hoặc trễ không trừ công, không tính đi muộn.
+10. (31/12) Ba mốc giờ ở mục 5b thay mọi số 30 phút cố định trước đó.
