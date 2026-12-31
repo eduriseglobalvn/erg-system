@@ -55,12 +55,12 @@ type View = "active" | "closed";
 
 export function MaintenanceView() {
   const query = useAmsIncidents();
-  const { canManage } = useAmsAccess();
+  const { canReportIncident, canResolveIncident } = useAmsAccess();
   const [tab, setTab] = useState<View>("active");
   const [selected, setSelected] = useState<AmsIncident | null>(null);
   return (
     <AmsPageFrame
-      actions={<PendingBackendButton label="Ghi sự cố" />}
+      actions={canReportIncident ? <PendingBackendButton label="Ghi sự cố" /> : undefined}
       crumb="Vận hành"
       description="Sự cố do giáo viên quét QR báo hoặc nhân viên IT ghi; bảo trì định kỳ lên lịch theo phòng máy"
       title="Bảo trì & sự cố"
@@ -94,7 +94,7 @@ export function MaintenanceView() {
           );
         }}
       </AmsQueryState>
-      <IncidentDrawer canManage={canManage} incident={selected} onClose={() => setSelected(null)} />
+      <IncidentDrawer canManage={canResolveIncident} incident={selected} onClose={() => setSelected(null)} />
     </AmsPageFrame>
   );
 }

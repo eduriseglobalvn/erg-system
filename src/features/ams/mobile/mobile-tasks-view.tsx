@@ -8,6 +8,7 @@ import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { useAmsTasks } from "@/features/ams/api/ams-query";
 import { AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, MobileChoice, useGo } from "@/features/ams/mobile/mobile-ui";
 import { taskStatusLabel, taskStatusTone } from "@/features/ams/mobile/task-labels";
@@ -17,17 +18,18 @@ type Tab = "mine" | "todo";
 export function MobileTasksView() {
   const go = useGo();
   const query = useAmsTasks();
+  const { canReportIncident } = useAmsAccess();
   const [tab, setTab] = useState<Tab>("mine");
 
   return (
     <>
       <MobileTopBar
         title="Việc của tôi"
-        trailing={
+        trailing={canReportIncident ? (
           <IconButton aria-label="Ghi sự cố mới" onClick={() => go("/ams/m/scan")} sx={{ height: 44, width: 44 }}>
             <AddRoundedIcon />
           </IconButton>
-        }
+        ) : undefined}
       />
       <AmsQueryState empty={{ title: "Chưa có việc nào", description: "Việc mới được giao sẽ hiện ở đây." }} query={query}>
         {(tasks) => {

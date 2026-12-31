@@ -9,6 +9,7 @@ import { ErgButton, ErgConfirmDialog, ErgDataTableShell, ErgMetricStrip, ErgStat
 import { todayInput } from "@/domain/formatters/format-date";
 import { useAmsCloseDepreciationMutation, useAmsDepreciation } from "@/features/ams/api/ams-query";
 import { AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { TruncatedName } from "@/features/ams/schools/schools-common";
 import { formatVnd } from "@/features/ams/utils/ams-format";
 
@@ -18,14 +19,17 @@ export function DepreciationView() {
   const [period, setPeriod] = useState(() => todayInput().slice(0, 7));
   const [confirming, setConfirming] = useState(false);
   const query = useAmsDepreciation(period);
+  const { canCloseDepreciation } = useAmsAccess();
   const close = useAmsCloseDepreciationMutation();
   const closed = query.data?.summary.closed ?? false;
   return (
     <AmsPageFrame
       actions={
-        <ErgButton disabled={!query.data || closed} onClick={() => setConfirming(true)} variant="contained">
-          Chốt sổ tháng {period.slice(5, 7)}
-        </ErgButton>
+        canCloseDepreciation ? (
+          <ErgButton disabled={!query.data || closed} onClick={() => setConfirming(true)} variant="contained">
+            Chốt sổ tháng {period.slice(5, 7)}
+          </ErgButton>
+        ) : undefined
       }
       crumb="Tài chính"
       description="Khấu hao đường thẳng theo tháng"

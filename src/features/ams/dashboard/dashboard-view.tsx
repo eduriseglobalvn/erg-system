@@ -11,15 +11,14 @@ import { AmsCard, AmsKeyValue, AmsPageFrame, AmsQueryState } from "@/features/am
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { formatVnd } from "@/features/ams/utils/ams-format";
 
-function metrics(d: AmsDashboard, canSeeCost: boolean): ErgMetricItem[] {
+function metrics(d: AmsDashboard, canSeeTotals: boolean): ErgMetricItem[] {
   const items: ErgMetricItem[] = [
     { label: "Đang quản lý", value: d.assetTotal },
     { label: "Đang ở trường", value: d.deployed },
     { label: "Trong kho", value: d.inStock },
     { label: "Cần xử lý", value: d.openIncidents, hint: `${d.inRepair} đang sửa` },
   ];
-  // Money KPIs are hidden for roles without ams.finance.
-  if (canSeeCost) items.push({ label: "Giá trị còn lại", value: formatVnd(d.bookValue) });
+  if (canSeeTotals) items.push({ label: "Giá trị còn lại", value: formatVnd(d.bookValue) });
   return items;
 }
 
@@ -39,11 +38,11 @@ function StatusBar({ label, value, total }: { label: string; value: number; tota
 
 export function DashboardView() {
   const query = useAmsDashboard();
-  const { canManage, canSeeCost } = useAmsAccess();
+  const { canManageMovements, canSeeTotals } = useAmsAccess();
   const navigate = useNavigate();
   return (
     <AmsPageFrame
-      actions={canManage ? <ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Bàn giao cho trường</ErgButton> : undefined}
+      actions={canManageMovements ? <ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Bàn giao cho trường</ErgButton> : undefined}
       crumb="Tổng quan"
       description="Số liệu tài sản CNTT theo thời gian thực"
       title="Bảng điều khiển"
@@ -51,7 +50,7 @@ export function DashboardView() {
       <AmsQueryState query={query}>
         {(d) => (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <ErgMetricStrip items={metrics(d, canSeeCost)} />
+            <ErgMetricStrip items={metrics(d, canSeeTotals)} />
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" } }}>
               <AmsCard subtitle={`${d.assetTotal} tài sản`} title="Tình trạng tài sản">
                 <StatusBar label="Đang ở trường" total={d.assetTotal} value={d.deployed} />

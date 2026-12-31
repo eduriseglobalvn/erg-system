@@ -12,6 +12,7 @@ import { ErgButton, ErgSearchField, ErgStatusChip, ergChipTabsSx } from "@/compo
 import { useAmsAssets, useAmsPrintJobs } from "@/features/ams/api/ams-query";
 import type { AmsAsset, AmsBlankLabelBatch } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { BlankLabelsDialog } from "@/features/ams/labels/blank-labels-dialog";
 import { PrintSheet } from "@/features/ams/labels/print-sheet";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
@@ -61,6 +62,7 @@ function RecentJobs() {
 }
 
 export function QrLabelsView() {
+  const { canManageLabels } = useAmsAccess();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<TabKey>("all");
   const [picked, setPicked] = useState<string[]>([]);
@@ -73,12 +75,12 @@ export function QrLabelsView() {
   const toggle = (id: string) => { setBlank(null); setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
   return (
     <AmsPageFrame
-      actions={
+      actions={canManageLabels ? (
         <>
           <ErgButton leadingIcon={<PrintIcon />} onClick={() => setBlankOpen(true)} variant="outlined">In tem trắng</ErgButton>
           <ErgButton disabled={selected.length === 0 || blank !== null} leadingIcon={<PrintIcon />} onClick={() => window.print()}>{`In ${selected.length} tem đã chọn`}</ErgButton>
         </>
-      }
+      ) : undefined}
       crumb="Tài sản"
       description="Dán tem lên máy. Quét bằng app hoặc camera thường đều mở đúng tài sản"
       title="Tem QR"

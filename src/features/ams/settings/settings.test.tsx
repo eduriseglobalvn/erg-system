@@ -6,6 +6,13 @@ import { amsActivityLog, amsRoleUsers, amsSheetLinks } from "@/test/fixtures/ams
 
 const api = vi.hoisted(() => ({ listSheetLinks: vi.fn(), listRoleUsers: vi.fn(), listActivityLog: vi.fn() }));
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
+const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => nav.navigate }));
+const access = vi.hoisted(() => ({ readRoles: true }));
+vi.mock("@/features/ams/hooks/use-ams-access", async () => {
+  const { amsAccessStub } = await import("@/features/ams/assets/test-utils");
+  return { useAmsAccess: () => amsAccessStub(access) };
+});
 
 import { ActivityLogView } from "./activity-log-view";
 import { RolesView } from "./roles-view";
@@ -28,11 +35,19 @@ describe("SheetsView", () => {
 });
 
 describe("RolesView", () => {
-  it("shows users and the permission matrix", async () => {
+  it("shows users and sends a reader of roles to the access console, which holds what each role may do", async () => {
     renderWithQuery(<RolesView />);
     expect(await screen.findByText(amsRoleUsers[0].name)).toBeTruthy();
-    expect(screen.getByText("Ma trận quyền")).toBeTruthy();
-    expect(screen.getByText("In tem QR, ghép tem")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Xem và sửa quyền từng vai trò" }));
+    expect(nav.navigate).toHaveBeenCalledWith({ href: "/admin/access?tab=roles" });
+  });
+
+  it("does not offer the console to someone who may not open it", async () => {
+    access.readRoles = false;
+    renderWithQuery(<RolesView />);
+    expect(await screen.findByText(amsRoleUsers[0].name)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Xem và sửa quyền từng vai trò" })).toBeNull();
+    access.readRoles = true;
   });
 
   it("shows the empty state without users", async () => {
