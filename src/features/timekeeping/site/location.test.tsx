@@ -4,11 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import Dialog from "@mui/material/Dialog";
 import { LocationFields } from "./location-fields";
-import { BLANK_LOCATION, mapsUrl, SWAPPED, validateLocation, type LocationForm } from "./location-model";
+import { BLANK_LOCATION, locationSignature, mapsUrl, SWAPPED, validateLocation, type LocationForm } from "./location-model";
 
 const GOOD: LocationForm = { address: "12 Đường A", lat: "10.73687", lng: "106.627142", radiusM: "100" };
 
 describe("location rules", () => {
+  // The server keeps six decimals, so more of them are not a change.
+  it("compares coordinates as the server stores them", () => {
+    expect(locationSignature({ ...GOOD, lat: "10.73687000004" })).toEqual(locationSignature(GOOD));
+    expect(locationSignature({ ...GOOD, lat: "10.736871" })).not.toEqual(locationSignature(GOOD));
+  });
+
   it("asks for the address and both coordinates, with 100 m filled in", () => {
     expect(validateLocation(BLANK_LOCATION)).toEqual({ address: "Nhập địa chỉ", lat: "Nhập vĩ độ", lng: "Nhập kinh độ" });
     expect(BLANK_LOCATION.radiusM).toBe("100");

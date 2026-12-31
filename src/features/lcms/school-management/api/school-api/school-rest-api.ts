@@ -36,7 +36,8 @@ export async function updateSchool(schoolId: string, version: number | undefined
       version,
       name: draft.name.trim(),
       schoolType: toApiSchoolType(draft.schoolType),
-      address: draft.address.trim() || null,
+      // Left out when empty: a school with no location would lose its address to a null.
+      address: draft.address.trim() || undefined,
       location,
       district: draft.district || null,
       principalName: draft.principal || null,

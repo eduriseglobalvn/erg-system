@@ -15,11 +15,11 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
-import { draftSignature, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
+import { draftSignature, isDraftIncomplete, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { useSchoolFormErrors } from "@/features/lcms/school-management/hooks/use-school-form-errors";
 import { LocationFields } from "@/features/timekeeping/site/location-fields";
-import { validateLocation } from "@/features/timekeeping/site/location-model";
+import { ChangedElsewhereAlert } from "@/features/timekeeping/site/changed-elsewhere-alert";
 
 /** Called before the flow leaves this step; it runs `go` itself once the changes are saved or undone. */
 export type SchoolStepLeaveGuard = (go: () => void) => void;
@@ -44,7 +44,7 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
   const [saving, setSaving] = useState(false);
   const hasOperationalData = school.classes.length > 0 || (school.studentCount ?? 0) > 0;
   const nameMissing = draft.name.trim() === "";
-  const incomplete = nameMissing || Object.keys(validateLocation(draft)).length > 0;
+  const incomplete = isDraftIncomplete(draft);
   const { attempt, edited, fields, nameError, refused, serverErrors, stale, tried } = useSchoolFormErrors();
   const typeChanged = draft.schoolType !== school.schoolType;
   const dirty = draftSignature(draft) !== draftSignature(toDraft(school));
@@ -55,15 +55,12 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
     return () => onLeaveGuard(null);
   }, [dirty, onLeaveGuard]);
 
-  function field<K extends keyof SchoolDraft>(key: K, value: SchoolDraft[K]) {
-    edited(key === "name");
-    setDraft((current) => ({ ...current, [key]: value }));
-  }
-
   function patch(change: Partial<SchoolDraft>) {
-    edited();
+    edited("name" in change);
     setDraft((current) => ({ ...current, ...change }));
   }
+
+  const field = <K extends keyof SchoolDraft>(key: K, value: SchoolDraft[K]) => patch({ [key]: value });
 
   async function confirmSave() {
     if (incomplete || !pendingLeave) return;
@@ -119,7 +116,7 @@ function SchoolInformationForm({ onLeaveGuard, reload, saveSchool, school }: { o
         <TextField label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
         <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
-      {stale ? <Alert action={<Button onClick={reload} variant="text">Tải dữ liệu mới</Button>} severity="warning">Thông tin trường (có thể là vị trí) vừa được đổi ở nơi khác. Tải dữ liệu mới rồi sửa lại; những gì bạn đang gõ sẽ được thay.</Alert> : null}
+      {stale ? <ChangedElsewhereAlert onReload={reload} /> : null}
       <Box sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
         <Typography variant="subtitle2">Vị trí</Typography>
         {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}

@@ -14525,6 +14525,7 @@ export interface components {
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteConfig: {
@@ -14537,6 +14538,7 @@ export interface components {
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteCount: {

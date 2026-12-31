@@ -87,8 +87,6 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     await queryClient.invalidateQueries({ queryKey: schoolManagementQueryKeys.directory(tenantId, accountId) });
     // Classes and rosters edited here are what the teacher class pages read; drop them so this user sees the change at once.
     void queryClient.invalidateQueries({ queryKey: lmsAssignmentReadQueryKeys.classWorkspaceRoot });
-    // The school's location is a punch site: the settings screen reads it again.
-    void queryClient.invalidateQueries({ queryKey: configRoot });
     if (schoolId) {
       await queryClient.invalidateQueries({
         queryKey: schoolManagementQueryKeys.operations(tenantId, accountId, schoolId),
@@ -120,9 +118,11 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     const result = await saveMutation.mutateAsync({ draft, schoolId, version, ...options });
     const resolvedId = result.id;
     setSelectedSchoolId(resolvedId);
+    // The school's location is a punch site: the settings screen reads it again.
+    void queryClient.invalidateQueries({ queryKey: configRoot });
     await refreshSchoolData(resolvedId);
     return resolvedId;
-  }, [refreshSchoolData, saveMutation, schools, selectedSchool]);
+  }, [queryClient, refreshSchoolData, saveMutation, schools, selectedSchool]);
 
   // Archive keeps the school selected: the detail screen then shows it as archived with a restore button.
   const archiveSchoolById = useCallback(async (schoolId: string) => {

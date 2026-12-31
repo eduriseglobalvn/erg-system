@@ -6,11 +6,15 @@ export const RADIUS_MIN = 50;
 export const RADIUS_MAX = 500;
 export const BLANK_LOCATION: LocationForm = { address: "", lat: "", lng: "", radiusM: "100" };
 export const SWAPPED = "Có thể bạn nhập ngược vĩ độ và kinh độ.";
-const RADIUS_ERROR = `Bán kính từ ${RADIUS_MIN} đến ${RADIUS_MAX} m`;
+export const RADIUS_ERROR = `Bán kính từ ${RADIUS_MIN} đến ${RADIUS_MAX} m`;
 
 export const coordinate = (text: string) => (text.trim() === "" ? Number.NaN : Number(text.trim().replace(",", ".")));
 /** Compared instead of the raw text, so "10,50" for 10.5 or a trailing space is not a change. */
-export const locationSignature = (f: LocationForm) => [f.address.trim(), ...[f.lat, f.lng, f.radiusM].map((text) => (Number.isFinite(coordinate(text)) ? coordinate(text) : text.trim()))];
+export const locationSignature = (f: LocationForm) => [f.address.trim(), ...[f.lat, f.lng, f.radiusM].map((text) => {
+  const value = coordinate(text);
+  // Six decimals: what the server keeps.
+  return Number.isFinite(value) ? Number(value.toFixed(6)) : text.trim();
+})];
 const within = (value: number, limit: number) => value >= -limit && value <= limit;
 const coordinateError = (text: string, limit: number, name: string) => {
   if (!text.trim()) return `Nhập ${name.toLowerCase()}`;

@@ -1,5 +1,5 @@
 import type { LocationErrors, LocationForm } from "@/features/timekeeping/site/location-model";
-import { BLANK_LOCATION, coordinate, locationSignature } from "@/features/timekeeping/site/location-model";
+import { BLANK_LOCATION, coordinate, locationSignature, RADIUS_ERROR, SWAPPED, validateLocation } from "@/features/timekeeping/site/location-model";
 import { ApiClientError } from "@/lib/api-client";
 import type { PartnerSchool, SchoolDraft } from "./school-management-types";
 
@@ -17,6 +17,8 @@ export function toSchoolDraft(school: PartnerSchool): SchoolDraft {
 export function draftSignature({ name, address, lat, lng, radiusM, ...rest }: SchoolDraft) {
   return JSON.stringify([name.trim(), locationSignature({ address, lat, lng, radiusM }), rest]);
 }
+
+export const isDraftIncomplete = (draft: SchoolDraft) => draft.name.trim() === "" || Object.keys(validateLocation(draft)).length > 0;
 
 const point = (f: LocationForm) => ({ lat: coordinate(f.lat), lng: coordinate(f.lng), radiusM: Number(f.radiusM) });
 
@@ -37,9 +39,9 @@ export const isNameTaken = (error: unknown) => error instanceof ApiClientError &
 const SERVER_CODES: Record<string, LocationErrors> = {
   ADDRESS_REQUIRED: { address: "Nhập địa chỉ" },
   ADDRESS_TOO_LONG: { address: "Địa chỉ quá 500 ký tự" },
-  LOCATION_SWAPPED: { lat: "Có thể bạn nhập ngược vĩ độ và kinh độ." },
+  LOCATION_SWAPPED: { lat: SWAPPED },
   INVALID_LOCATION: { lat: "Vĩ độ chưa đúng", lng: "Kinh độ chưa đúng" },
-  INVALID_RADIUS: { radiusM: "Bán kính từ 50 đến 500 m" },
+  INVALID_RADIUS: { radiusM: RADIUS_ERROR },
 };
 
 /** The server names a code, not a field: this puts its refusal at the field it is about. */

@@ -14,11 +14,10 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { AcademicYearFields } from "@/features/lcms/school-management/components/academic-year-fields";
-import { emptySchoolDraft, isNameTaken } from "@/features/lcms/school-management/types/school-draft";
+import { emptySchoolDraft, isDraftIncomplete, isNameTaken } from "@/features/lcms/school-management/types/school-draft";
 import type { SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { useSchoolFormErrors } from "@/features/lcms/school-management/hooks/use-school-form-errors";
 import { LocationFields } from "@/features/timekeeping/site/location-fields";
-import { validateLocation } from "@/features/timekeeping/site/location-model";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
 
 export function SchoolFormDialog({ onClose, onSave }: { onClose: () => void; onSave: (draft: SchoolDraft) => void | Promise<void> }) {
@@ -27,12 +26,12 @@ export function SchoolFormDialog({ onClose, onSave }: { onClose: () => void; onS
   const [error, setError] = useState("");
   const { attempt, edited, fields, nameError: taken, refused, serverErrors, tried } = useSchoolFormErrors();
   const nameError = tried && !draft.name.trim() ? "Nhập tên trường" : taken;
-  function field<K extends keyof SchoolDraft>(key: K, value: SchoolDraft[K]) { edited(key === "name"); setDraft((current) => ({ ...current, [key]: value })); }
-  function patch(change: Partial<SchoolDraft>) { edited(); setDraft((current) => ({ ...current, ...change })); }
+  function patch(change: Partial<SchoolDraft>) { edited("name" in change); setDraft((current) => ({ ...current, ...change })); }
+  const field = <K extends keyof SchoolDraft>(key: K, value: SchoolDraft[K]) => patch({ [key]: value });
 
   async function submit() {
     attempt();
-    if (!draft.name.trim() || Object.keys(validateLocation(draft)).length) return;
+    if (isDraftIncomplete(draft)) return;
     try {
       setSaving(true);
       setError("");

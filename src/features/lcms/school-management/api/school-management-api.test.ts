@@ -113,6 +113,13 @@ describe("school management API", () => {
     expect(JSON.parse(apiRequest.mock.calls[1][1].body).location).toEqual({ ...location, revision: "r1" });
   });
 
+  // For a school with no location yet, an empty address would be saved as "no address".
+  it("leaves the address out of an update when there is none to send", async () => {
+    apiRequest.mockResolvedValue({ id: "s1", version: 1 });
+    await updateSchool("s1", 4, { ...draft, address: "" });
+    expect(JSON.parse(apiRequest.mock.calls[0][1].body)).not.toHaveProperty("address");
+  });
+
   it("asks GraphQL for the school's location", async () => {
     graphQlRequest.mockRejectedValue(new Error("stop"));
     await getSchoolDirectory().catch(() => {});
