@@ -37,10 +37,10 @@ describe("SiteEditor", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("Bán kính (m)"), { target: { value: "40" } });
     expect(screen.getByText("Bán kính từ 50 đến 500 m")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Vĩ độ"), { target: { value: "95" } });
-    expect(screen.getByText("Vĩ độ không hợp lệ")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Kinh độ"), { target: { value: "181" } });
-    expect(screen.getByText("Kinh độ không hợp lệ")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Vĩ độ/), { target: { value: "95" } });
+    expect(screen.getByText("Vĩ độ từ -90 đến 90")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Kinh độ/), { target: { value: "181" } });
+    expect(screen.getByText("Kinh độ từ -180 đến 180")).toBeInTheDocument();
   });
 
   it("opens Google Maps in a new tab without leaking the opener", () => {
@@ -51,9 +51,14 @@ describe("SiteEditor", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("offers no map link for a new site without coordinates", () => {
+  it("still offers Maps for a new site without coordinates", () => {
     render(<Harness initial={BLANK_SITE} />);
-    expect(screen.queryByRole("link", { name: "Mở trên Google Maps" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở trên Google Maps" })).toHaveAttribute("href", "https://www.google.com/maps");
+  });
+
+  it("requires the address of a saved site too", () => {
+    render(<Harness initial={{ ...siteToForm(SITE), address: " " }} />);
+    expect(screen.getByText("Nhập địa chỉ")).toBeInTheDocument();
   });
 });
 
