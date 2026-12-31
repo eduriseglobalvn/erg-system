@@ -17,22 +17,20 @@ import { useOpenDirect } from "./use-open-direct";
 const useContacts = () =>
   useQuery({ queryKey: chatKeys.contacts, queryFn: ({ signal }) => loadContacts(studentChatPortal(), signal) }).data ?? [];
 
-/** A name that opens a card with «Nhắn tin»; plain `children` for anyone the viewer may not message. */
-export function ChatNameCard({ userId, onOpened, children, face = false }: {
+/** A teacher's name opens a card with «Nhắn tin»; plain `children` for anyone else: students do not message each other. */
+export function ChatNameCard({ userId, onOpened, children }: {
   userId: string;
   onOpened: (conversationId: string) => void;
   children: ReactNode;
-  /** `children` is an `OnlineFace`: a fixed-width button named after the whole person. */
-  face?: boolean;
 }) {
-  const contact = useContacts().find((c) => c.userId === userId);
+  const contact = useContacts().find((c) => c.userId === userId && c.role !== "STUDENT");
   const presence = usePresence(userId);
   const start = useOpenDirect(studentChatPortal(), onOpened);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!contact) return children;
   return (
     <>
-      <Button aria-haspopup="dialog" aria-label={face ? contact.displayName ?? undefined : undefined} onClick={(event) => setAnchor(event.currentTarget)} sx={face ? onlineFaceSx : { color: "text.primary", gap: 1, minWidth: 0, p: 0.5 }} variant="text">
+      <Button aria-haspopup="dialog" onClick={(event) => setAnchor(event.currentTarget)} sx={{ color: "text.primary", gap: 1, minWidth: 0, p: 0.5 }} variant="text">
         {children}
       </Button>
       <Popover anchorEl={anchor} anchorOrigin={{ horizontal: "left", vertical: "bottom" }} onClose={() => setAnchor(null)} open={Boolean(anchor)}>
@@ -53,7 +51,7 @@ const CARD_PREVIEW = 8;
  * The classmates of `classId` who are online now; nothing while nobody is. Its height does not grow with the class:
  * `row` is one line that scrolls sideways, `card` (the side column) is two rows with the rest behind «Xem tất cả».
  */
-export function ChatPresenceBar({ classId, layout, onOpened }: { classId: string; layout: "row" | "card"; onOpened: (conversationId: string) => void }) {
+export function ChatPresenceBar({ classId, layout }: { classId: string; layout: "row" | "card" }) {
   const online = useOnlineContacts(useContacts().filter((c) => c.role === "STUDENT" && c.academicClassId === classId));
   const [all, setAll] = useState(false);
   if (!online.length) return null;
@@ -65,9 +63,9 @@ export function ChatPresenceBar({ classId, layout, onOpened }: { classId: string
         <Typography component="h2" sx={{ flex: 1 }} variant="subtitle1">Đang hoạt động</Typography>
         <Typography sx={{ bgcolor: t.statusTint.success.bg, borderRadius: `${t.radius.chip}px`, color: t.statusTint.success.color, px: 1, py: 0.25 }} variant="caption">{`${online.length} bạn`}</Typography>
       </Box>
-      <Box sx={card ? { display: "grid", gap: 0.5, gridTemplateColumns: "repeat(4, minmax(0, 1fr))", maxHeight: 300, overflowY: "auto" } : onlineRowSx}>
+      <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, ...(card ? { display: "grid", gap: 0.5, gridTemplateColumns: "repeat(4, minmax(0, 1fr))", maxHeight: 300, overflowY: "auto" } : onlineRowSx) }}>
         {shown.map((contact) => (
-          <ChatNameCard face key={contact.userId} onOpened={onOpened} userId={contact.userId}><OnlineFace contact={contact} /></ChatNameCard>
+          <Box component="li" key={contact.userId} sx={onlineFaceSx}><OnlineFace contact={contact} /></Box>
         ))}
       </Box>
       {card && online.length > CARD_PREVIEW ? (
