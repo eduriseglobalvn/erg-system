@@ -57,6 +57,7 @@ export function SaturdayModesCard({ compact = false, footer, hasHolidays, holida
               <Typography color="text.secondary" sx={{ flex: 1 }} variant="body2">{saturday ? NOT_WORKING : "—"}</Typography>
             ) : (
               <ToggleButtonGroup
+                data-erg-track
                 aria-label={`Chế độ thứ 7 ${dayMonth(date)}`}
                 exclusive
                 onChange={(_, next: SaturdayMode | null) => { if (next) change(date, next); }}

@@ -1,3 +1,4 @@
+import { lunarOffset } from "./lunar-new-year";
 import { activeNoelPhase } from "./noel-season";
 import { activePreview } from "./season-preview";
 
@@ -12,6 +13,15 @@ export function newYearPhase(date: Date): NewYearPhase | null {
 }
 
 export const activeNewYearPhase = () => (activePreview ? (activePreview.event === "tet" ? activePreview.phase : null) : newYearPhase(new Date()));
+
+/** Tết Nguyên Đán: admin, teacher and sign-in pages only, so it is apart from the phase students and popups read. */
+function lunarPhase(): NewYearPhase | null {
+  if (activePreview) return activePreview.event === "tet-am" ? activePreview.phase : null;
+  const offset = lunarOffset(new Date());
+  return offset === null ? null : offset < 0 ? "countdown" : "day";
+}
+
+export const activeStaffPhase = () => activeNewYearPhase() ?? lunarPhase();
 
 /** A Tet chunk that fails to load falls back to the plain look, so main.tsx must not reload the page for it. */
 export const softChunks = { loading: 0 };

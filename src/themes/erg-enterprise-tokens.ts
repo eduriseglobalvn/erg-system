@@ -150,3 +150,6 @@ export const ergEnterpriseTokens = {
 } as const;
 
 export type ErgEnterpriseTokens = typeof ergEnterpriseTokens;
+
+/** Grey track of segmented controls; a season that darkens the dividers keeps it light through `--erg-color-track`. */
+export const ergTrackBg = `var(--erg-color-track, ${ergEnterpriseTokens.color.divider})`;

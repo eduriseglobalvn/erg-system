@@ -95,3 +95,12 @@ it("hands over nothing out of season or with reduced motion", async () => {
     expect(hook.result.current).toBe(false);
   }
 });
+
+// The lunar preview's first day is date 0.
+it("keeps the season's page on the first lunar day of a preview", async () => {
+  on(3, 10);
+  const { setSeasonPreview } = await import("@/domain/seasonal/season-preview");
+  setSeasonPreview({ event: "tet-am", phase: "day", date: 0, time: null, setTime: () => {} }, (url) => url);
+  await backdrop();
+  expect(screen.getByRole("main").getAttribute("data-new-year")).toBe("0day");
+});

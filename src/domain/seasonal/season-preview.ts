@@ -3,11 +3,12 @@
  * more, and nobody without the params downloads the rest. Cookie (BFF) sign-in never previews.
  */
 export type SeasonPreview = {
-  event: "tet" | "noel" | "off";
+  /** "tet-am": Tết Nguyên Đán, on admin, teacher and sign-in pages only. */
+  event: "tet" | "tet-am" | "noel" | "off";
   phase: "countdown" | "day";
   /** preview=fireworks: the New Year's Eve show plays by itself. */
   live?: true;
-  /** Tet only: the day of the month shown. */
+  /** "tet": the day of the month shown. "tet-am": days from the first lunar day. */
   date: number;
   /** The URL's `time`, then the student picker's last choice. */
   time: "day" | "evening" | null;

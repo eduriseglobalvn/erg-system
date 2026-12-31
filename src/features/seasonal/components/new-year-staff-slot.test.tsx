@@ -6,9 +6,9 @@ import { greetingOwed, greetingShown, oweGreeting } from "@/domain/seasonal/new-
 
 import { NewYearStaffSlot } from "./new-year-staff-slot";
 
-const season = vi.hoisted(() => ({ phase: "day" as "day" | "countdown" | null, maySend: true }));
+const season = vi.hoisted(() => ({ phase: "day" as "day" | "countdown" | null, maySend: true, lunar: false }));
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock("@/themes/use-new-year-phase", () => ({ useNewYearPhase: () => season.phase }));
+vi.mock("@/themes/use-new-year-phase", () => ({ useNewYearPhase: () => (season.lunar ? null : season.phase), useStaffNewYearPhase: () => season.phase }));
 vi.mock("@/platform/auth/api/auth-storage", () => ({ getAuthScope: () => ({ accountId: "gv1" }) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/features/notification-campaigns/model/can-send-campaigns", () => ({ canSendCampaigns: () => season.maySend }));
@@ -38,6 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2027, 0, 1, 9) });
   season.phase = "day";
   season.maySend = true;
+  season.lunar = false;
   // Watched already: these are about the greeting card (the question has its own tests with the gate).
   localStorage.setItem("erg-eve-2027-01-01", '["gv1"]');
 });
@@ -143,5 +144,16 @@ describe("the staff banner", () => {
     season.phase = null;
     await open();
     expect(document.querySelector("section")).toBeNull();
+  });
+
+  it("offers no solar-year wish or popup at Tết Nguyên Đán", async () => {
+    // Owed from 1/1, so only the lunar day itself keeps the popup away.
+    oweGreeting();
+    season.lunar = true;
+    vi.setSystemTime(new Date(2027, 1, 6, 9));
+    await open();
+    expect(document.querySelector("section")).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

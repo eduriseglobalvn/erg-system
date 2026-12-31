@@ -38,6 +38,10 @@ export type SeasonMoment = {
   daysLeft: number;
   /** "Còn N ngày nữa là đến năm Y" or "Chúc mừng năm mới Y"; draw it with shared/greeting-line. */
   greeting: string;
+  /** The day's own line; absent (a day outside the table): the part keeps its fixed words. */
+  line?: string;
+  /** Tết Nguyên Đán: no solar-year wording. */
+  lunar?: boolean;
 };
 
 export type LoginProps = SeasonMoment & {
@@ -87,12 +91,18 @@ export type LeaveProps = { time: SeasonTime; year: number };
 
 export type ChromeSx = SystemStyleObject<Theme>;
 export type ChromeLook = {
+  /** The same ground and the text straight on it, for the MUI palette: its colours are real values, out of reach of CSS variables. */
+  pageText?: { error: string; ground: string; secondary: string };
+  /** Staff shell behind and above the pages. */
+  pageSx?: ChromeSx;
   /** Sidebar card (also collapsed, and the phone drawer). Staff: ".erg-nav-bottom", ".erg-nav-badge", ".erg-brand-tile", "[aria-current='page']". */
   sidebarSx: ChromeSx;
   /** Phone dock: "& > button", "& > button[data-selected]". */
   dockSx: ChromeSx;
   /** Tiles of the phone menu sheet. */
   tileSx: { icon: ChromeSx; badge: ChromeSx };
+  /** Staff only: the whole phone menu sheet, on its paper; the parts carry data-erg-sheet. */
+  menuSx?: ChromeSx;
   /** Art above the brand header. */
   Top?: ComponentType;
   /** Art at the foot of the sidebar. */

@@ -129,7 +129,7 @@ export function PortalHeaderActions({
       ) : null}
 
       <Tooltip title={`Tìm kiếm nhanh (${SEARCH_SHORTCUT_LABEL})`}>
-        <Box component="button" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))} type="button" sx={{ alignItems: "center", bgcolor: "rgba(145,158,171,0.06)", border: "1px solid rgba(145,158,171,0.14)", borderRadius: "8px", color: "#637381", cursor: "pointer", display: { xs: "none", md: "inline-flex" }, gap: 0.75, height: 32, ml: 0.5, px: 1, transition: "all 140ms ease", "&:hover": { bgcolor: "rgba(145,158,171,0.12)", color: "#1C252E" } }}>
+        <Box component="button" data-erg-search onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }))} type="button" sx={{ alignItems: "center", bgcolor: "rgba(145,158,171,0.06)", border: "1px solid rgba(145,158,171,0.14)", borderRadius: "8px", color: "#637381", cursor: "pointer", display: { xs: "none", md: "inline-flex" }, gap: 0.75, height: 32, ml: 0.5, px: 1, transition: "all 140ms ease", "&:hover": { bgcolor: "rgba(145,158,171,0.12)", color: "#1C252E" } }}>
           <SearchRoundedIcon sx={{ fontSize: 16 }} />
           <Box component="span" sx={{ color: "#919EAB", fontSize: 11.5, fontWeight: 500 }}>Tìm kiếm...</Box>
           <Box component="span" sx={{ bgcolor: "#FFFFFF", border: "1px solid rgba(145,158,171,0.2)", borderRadius: "4px", color: "#637381", fontSize: 10, fontWeight: 600, px: 0.5, py: 0.05 }}>{SEARCH_SHORTCUT_LABEL}</Box>

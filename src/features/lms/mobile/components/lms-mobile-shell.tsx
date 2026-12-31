@@ -22,6 +22,8 @@ import { useServiceWorkerUpdate } from "@/hooks/use-service-worker-update";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { SeasonPageTheme } from "@/components/seasonal/season-page-theme";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 
 const { radius, size } = ergEnterpriseTokens;
 
@@ -40,6 +42,7 @@ export function LmsMobileShell<TSection extends string>({
   onClassChange: (classId: string) => void; onNavigate: (path: string) => void;
   onSchoolChange: (schoolId: string) => void; onSignOut: () => void;
 }) {
+  const season = useStaffSeasonIcons();
   const network = useOfflineShellStatus();
   const installPrompt = useInstallPrompt();
   const notifications = usePwaNotifications();
@@ -60,7 +63,8 @@ export function LmsMobileShell<TSection extends string>({
   }
 
   return (
-    <Box sx={{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }}>
+    <SeasonPageTheme text={season?.pageText}>
+    <Box sx={[{ bgcolor: "background.default", color: "text.primary", display: { xs: "flex", xl: "none" }, flex: 1, flexDirection: "column", height: "100dvh", maxHeight: "100dvh", minHeight: "100dvh", ...ERG_FULL_VIEWPORT_FALLBACK, minWidth: 0, overflow: "hidden", width: "100%" }, season?.pageSx ?? null]}>
       <LmsMobileTopBar
         activeLabel={activeLabel} canInstall={installPrompt.canInstall} selectedClassName={selectedClassName}
         installed={installPrompt.installed} online={network.online}
@@ -74,7 +78,7 @@ export function LmsMobileShell<TSection extends string>({
 
       <OfflineShellStatus network={network} />
 
-      <Box component="main" data-testid="lms-mobile-scroll-region" sx={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", pb: ergMobileDockClearance() }}>{children}</Box>
+      <Box data-erg-page="main" component="main" data-testid="lms-mobile-scroll-region" sx={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", pb: ergMobileDockClearance() }}>{children}</Box>
       <ErgMobileDock
         activeId={activeSection}
         ariaLabel="Điều hướng giáo viên"
@@ -89,13 +93,14 @@ export function LmsMobileShell<TSection extends string>({
         header={<ErgSheetIdentity badges={["Giáo viên", schoolName].filter(Boolean)} email={teacherEmail} initials={nameInitials(teacherName) || "GV"} name={teacherName} />}
         onOpenChange={setAccountOpen}
         open={accountOpen}
+        paperSx={season?.menuSx}
         title={teacherName}
       >
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75 }}>
           {[...new Set(moreItems.map((item) => item.group))].map((group) => (
             <ErgSheetTileGroup items={moreItems.filter((item) => item.group === group)} key={group} label={group} onNavigate={navigate} />
           ))}
-          <Box component="section" aria-label="Tài khoản" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
+          <Box component="section" aria-label="Tài khoản" data-erg-sheet="card" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, overflow: "hidden" }}>
             {/* "Lịch sử đăng nhập" opens from the profile page. */}
             <AccountRow icon={<BadgeRoundedIcon />} label="Hồ sơ" onClick={() => navigate(teacherPath("/account"))} />
             <AccountRow icon={<InstallMobileRoundedIcon />} label="Ứng dụng & thông báo" onClick={() => { setAccountOpen(false); setPwaOpen(true); }} />
@@ -115,6 +120,7 @@ export function LmsMobileShell<TSection extends string>({
 
       <LmsPwaSetupSheet installPrompt={installPrompt} notifications={notifications} onOpenChange={setPwaOpen} open={pwaOpen} />
     </Box>
+    </SeasonPageTheme>
   );
 }
 

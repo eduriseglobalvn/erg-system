@@ -43,4 +43,17 @@ describe("MobileBottomSheet", () => {
     fireEvent.pointerUp(heading, { clientY: 260, pointerId: 1 });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  // A long list used to squeeze the title row, and a tall header slid under the list.
+  it("lets only the list shrink", () => {
+    render(
+      <MobileBottomSheet open title="Menu" onOpenChange={vi.fn()} header={<span>Tên giáo viên</span>}>
+        Nội dung
+      </MobileBottomSheet>,
+    );
+    expect(getComputedStyle(screen.getByText("Tên giáo viên").parentElement!).flexShrink).toBe("0");
+    const list = screen.getByText("Nội dung");
+    expect(getComputedStyle(list).minHeight).toBe("0px");
+    expect(getComputedStyle(list).overflowY).toBe("auto");
+  });
 });

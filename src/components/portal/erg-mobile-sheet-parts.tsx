@@ -18,8 +18,8 @@ export function ErgSheetTileGroup({ items, label, onNavigate }: { items: ErgShee
   if (!items.length) return null;
   return (
     <Box component="section" sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
-      <Typography color="text.secondary" component="h3" sx={{ px: 0.5 }} variant="subtitle2">{label}</Typography>
-      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", p: 0.5 }}>
+      <Typography color="text.secondary" component="h3" data-erg-sheet="title" sx={{ px: 0.5 }} variant="subtitle2">{label}</Typography>
+      <Box data-erg-sheet="card" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", p: 0.5 }}>
         {items.map((item) => <ErgSheetTile item={item} key={item.path} onClick={() => onNavigate(item.path)} />)}
       </Box>
     </Box>
@@ -51,7 +51,7 @@ function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () =
 /** Avatar, name, email and role badges at the top of the account sheet. */
 export function ErgSheetIdentity({ badges, email, initials, name, primaryAvatar = false }: { badges: string[]; email: string; initials: string; name: string; primaryAvatar?: boolean }) {
   return (
-    <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, minWidth: 0 }}>
+    <Box data-erg-sheet="identity" sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, minWidth: 0 }}>
       <Box aria-hidden sx={{ alignItems: "center", bgcolor: primaryAvatar ? "primary.main" : color.primarySofter, borderRadius: "50%", color: primaryAvatar ? "primary.contrastText" : "primary.dark", display: "flex", flexShrink: 0, height: 56, justifyContent: "center", typography: "h4", width: 56 }}>{initials}</Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography component="h2" noWrap variant="h4">{name}</Typography>
@@ -59,7 +59,7 @@ export function ErgSheetIdentity({ badges, email, initials, name, primaryAvatar 
         {badges.length ? (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.75 }}>
             {badges.map((badge, index) => (
-              <Box component="span" key={badge} sx={{ bgcolor: index === 0 ? statusTint.info.bg : statusTint.neutral.bg, borderRadius: `${radius.chip}px`, color: index === 0 ? statusTint.info.color : statusTint.neutral.color, lineHeight: "24px", px: 1.25, typography: "caption", fontWeight: "fontWeightMedium" }}>{badge}</Box>
+              <Box component="span" data-erg-sheet="badge" key={badge} sx={{ bgcolor: index === 0 ? statusTint.info.bg : statusTint.neutral.bg, borderRadius: `${radius.chip}px`, color: index === 0 ? statusTint.info.color : statusTint.neutral.color, lineHeight: "24px", px: 1.25, typography: "caption", fontWeight: "fontWeightMedium" }}>{badge}</Box>
             ))}
           </Box>
         ) : null}
@@ -75,7 +75,7 @@ export type ErgWorkspaceOption = { label: string; path: string; active?: boolean
 export function ErgWorkspaceSwitch({ options, onNavigate }: { options: ErgWorkspaceOption[]; onNavigate: (path: string) => void }) {
   if (options.length < 2) return null;
   return (
-    <Box sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
+    <Box data-erg-sheet="card" sx={{ alignItems: "center", bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
       <SwapHorizRoundedIcon sx={{ color: "text.secondary" }} />
       <Typography noWrap sx={{ flex: 1, minWidth: 0 }} variant="subtitle2">Không gian</Typography>
       <Box role="group" aria-label="Chuyển không gian" sx={{ bgcolor: "action.hover", borderRadius: `${radius.control}px`, display: "flex", gap: 0.25, p: 0.375 }}>
@@ -96,5 +96,5 @@ export function ErgWorkspaceSwitch({ options, onNavigate }: { options: ErgWorksp
 }
 
 export function ErgSheetSignOut({ onSignOut }: { onSignOut: () => void }) {
-  return <Button color="error" fullWidth onClick={onSignOut} startIcon={<LogoutRoundedIcon />} sx={{ bgcolor: "background.paper", borderColor: "error.light", color: "error.main", minHeight: 44, "&:hover": { bgcolor: statusTint.error.bg, borderColor: "error.main" } }} variant="outlined">Đăng xuất</Button>;
+  return <Button color="error" data-erg-sheet="signout" fullWidth onClick={onSignOut} startIcon={<LogoutRoundedIcon />} sx={{ bgcolor: "background.paper", borderColor: "error.light", color: "error.main", minHeight: 44, "&:hover": { bgcolor: statusTint.error.bg, borderColor: "error.main" } }} variant="outlined">Đăng xuất</Button>;
 }
