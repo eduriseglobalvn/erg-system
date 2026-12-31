@@ -8,7 +8,7 @@ import { activeStaffTheme } from "@/domain/seasonal/new-year-theme";
 import { ergSchemeCssVars } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import { loadPart, usePart } from "../pack";
+import { loadStaffPart, usePart } from "../pack";
 import type { LoginProps, NewYearPhase } from "../types";
 import { useSeasonMoment } from "./use-season-moment";
 
@@ -30,7 +30,7 @@ export default function LoginSlot({ phase, signIn }: { phase: NewYearPhase; sign
   // After the scene, so neither competes with it: the leave overlay, then the menu art the portal opens with.
   const rendered = Login !== undefined;
   useEffect(() => {
-    if (signIn && rendered) void preloadNoelHandover().then(() => loadPart("chrome"));
+    if (signIn && rendered) void preloadNoelHandover().then(() => loadStaffPart("chrome"));
   }, [signIn, rendered]);
   return (
     <>
