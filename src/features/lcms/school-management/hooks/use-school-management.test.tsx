@@ -62,5 +62,7 @@ describe("useSchoolManagement roster changes", () => {
     await act(() => result.current.enrollStudentsInClass(["s1"], "c1"));
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: lmsAssignmentReadQueryKeys.classWorkspaceRoot });
+    // The punch settings read the school's location again after anything saved here.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["timekeeping", "admin", "config"] });
   });
 });

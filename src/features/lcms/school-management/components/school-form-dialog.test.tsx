@@ -17,6 +17,13 @@ it("sends nothing while fields are missing, says which, and goes to the first", 
   expect(screen.getByLabelText(/^Tên trường/)).toHaveFocus();
 });
 
+it("does not send a school that has a name but no location", () => {
+  const { onSave } = show();
+  type(/^Tên trường/, "THCS A");
+  create();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
 it("sends the school and its location together", async () => {
   const { onClose, onSave } = show();
   fill();

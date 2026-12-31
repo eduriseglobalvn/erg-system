@@ -1,3 +1,4 @@
+import { timekeepingKeys } from "@/features/timekeeping/api/timekeeping-query";
 import { locationToSend } from "@/features/lcms/school-management/types/school-draft";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -99,6 +100,8 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     await queryClient.invalidateQueries({ queryKey: schoolManagementQueryKeys.directory(tenantId, accountId) });
     // Classes and rosters edited here are what the teacher class pages read; drop them so this user sees the change at once.
     void queryClient.invalidateQueries({ queryKey: lmsAssignmentReadQueryKeys.classWorkspaceRoot });
+    // The school's location is a punch site: the settings screen reads it again.
+    void queryClient.invalidateQueries({ queryKey: [...timekeepingKeys.root, "admin", "config"] });
     if (schoolId) {
       await queryClient.invalidateQueries({
         queryKey: schoolManagementQueryKeys.operations(tenantId, accountId, schoolId),

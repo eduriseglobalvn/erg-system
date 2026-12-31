@@ -7,6 +7,8 @@ import { BLANK_SITE, siteToForm, type SiteForm } from "./settings-model";
 import { SettingsForm } from "./settings-form";
 import { SiteEditor } from "./site-editor";
 
+const canAccess = vi.hoisted(() => vi.fn(() => true));
+vi.mock("@/features/lcms/admin-shell-context", async () => ({ AdminShellContext: (await import("react")).createContext({ canAccess }) }));
 vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle", proceed: undefined, reset: undefined }) }));
 vi.mock("@/lib/graphql-client", () => ({ getDefaultTenantId: () => "t1" }));
 vi.mock("@/features/employee-management/hooks/use-employee-management", () => ({ useEmployees: () => ({ data: { users: [] }, isPending: false, isError: false }) }));
@@ -92,5 +94,35 @@ describe("SettingsForm (per school)", () => {
   it("shows neither QR nor overtime anywhere in the first tab", () => {
     const { container } = renderForm();
     expect(container.textContent).not.toMatch(/\bQR\b|Làm thêm|\bOT\b/);
+  });
+});
+
+describe("the main location", () => {
+  const MAIN = { ...SITE, main: true } as SiteConfig;
+  const show = (sites: SiteConfig[]) => render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={sites} />);
+  const askDelete = () => fireEvent.click(screen.getByRole("button", { name: "Xoá địa điểm" }));
+
+  it("is labelled and links to the school", () => {
+    show([MAIN, { ...SITE, id: "s2", name: "Cơ sở 2" }]);
+    expect(screen.getAllByText("Địa điểm chính")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Mở trang trường" })).toHaveAttribute("href", "/admin/schools/detail?schoolId=sc1&step=0");
+  });
+
+  it("offers no link to someone who may not open the school", () => {
+    canAccess.mockReturnValueOnce(false);
+    show([MAIN]);
+    expect(screen.queryByRole("link", { name: "Mở trang trường" })).not.toBeInTheDocument();
+  });
+
+  it("says another one takes over when it is deleted", () => {
+    show([MAIN, { ...SITE, id: "s2", name: "Cơ sở 2" }]);
+    askDelete();
+    expect(screen.getByText(/Địa điểm khác sẽ thành địa điểm chính\./)).toBeInTheDocument();
+  });
+
+  it("says the school is left without a location when it was the only one", () => {
+    show([MAIN]);
+    askDelete();
+    expect(screen.getByText(/Trường sẽ hiện «Chưa có vị trí»\./)).toBeInTheDocument();
   });
 });

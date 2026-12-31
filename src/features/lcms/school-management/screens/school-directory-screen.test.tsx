@@ -120,3 +120,11 @@ it("shows working schools first and reaches paused or archived ones through the 
   fireEvent.click(screen.getByRole("button", { name: "Tạm dừng 1" }));
   expect(names()).toEqual(["THCS Nghỉ"]);
 });
+
+it("marks a school without a location, in the table and on the cards", () => {
+  context.value = { ...context.value, schools: [{ ...school("s1", "THCS Nguyễn Du", "active", 1, 1), hasLocation: false }, { ...school("s2", "THCS Lê Lợi", "active", 1, 1), hasLocation: true }] };
+  show();
+  expect(screen.getAllByText("Chưa có vị trí")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Thẻ" }));
+  expect(screen.getAllByText("Chưa có vị trí")).toHaveLength(1);
+});
