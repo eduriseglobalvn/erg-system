@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AllFunctionsSheet } from "@/components/portal/all-functions-sheet";
 import { setSeasonPreview } from "@/domain/seasonal/season-preview";
-import { LmsMobileShell } from "@/features/lms/mobile/components/lms-mobile-shell";
+import { LmsMobileShell } from "./lms-mobile-shell";
 import { createErgTheme } from "@/themes/erg-enterprise-theme";
 
 // The shell patches the app theme, so it needs one around it.
