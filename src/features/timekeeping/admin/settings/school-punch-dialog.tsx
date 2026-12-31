@@ -26,14 +26,18 @@ import type { SchoolOption } from "../school-filter";
 import { fromPicker, toPicker } from "../days-off/add-holiday-form";
 import { MISSING_SLOT, slotText, validateAssignment, type AssignmentForm } from "./school-punch-model";
 
-type Props = { assignment?: SchoolAssignment; schoolId: string; schools: readonly SchoolOption[]; onClose: () => void };
+type Props = { assignment?: SchoolAssignment; schoolId: string; schools: readonly SchoolOption[]; onClose: () => void; /** Closes this and opens the school's sites tab. */ onAddSite: (schoolId: string) => void };
 
 function Problem({ text }: { text: string }) {
   return text ? <Typography color="error" role="alert" variant="caption">{text}</Typography> : null;
 }
 
+function Retry({ onClick }: { onClick: () => unknown }) {
+  return <ErgButton onClick={() => void onClick()} sx={{ justifySelf: "start" }} variant="text">Tải lại</ErgButton>;
+}
+
 /** School first, then one of its own teachers, then their weekly lessons. An edit keeps who and where. */
-export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Props) {
+export function SchoolPunchDialog({ assignment, onAddSite, onClose, schoolId, schools }: Props) {
   const today = todayInput();
   const started = Boolean(assignment && assignment.from <= today);
   const form = useForm({
@@ -126,7 +130,7 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
               renderInput={(params) => <TextField {...params} label="Chọn người" size="small" />}
               value={person}
             />
-            {candidates.isError ? <Problem text={requestErrorText(candidates.error)} /> : null}
+            {candidates.isError ? <><Problem text={requestErrorText(candidates.error)} /> <Retry onClick={candidates.refetch} /></> : null}
             {attempted ? <Problem text={problems.userId} /> : null}
           </Box>
           <Box aria-labelledby="school-punch-slots" role="group">
@@ -134,11 +138,17 @@ export function SchoolPunchDialog({ assignment, onClose, schoolId, schools }: Pr
             {!values.userId ? (
               <Typography color="text.secondary" variant="body2">Chọn người để xem các tiết.</Typography>
             ) : options.isError ? (
-              <Problem text={requestErrorText(options.error)} />
+              <Box sx={{ display: "grid" }}>
+                <Problem text={requestErrorText(options.error)} />
+                <Retry onClick={options.refetch} />
+              </Box>
             ) : !options.data ? (
               <ErgSkeleton height={72} />
             ) : noSite ? (
-              <Problem text="Trường này chưa có địa điểm chấm công." />
+              <Box sx={{ display: "grid" }}>
+                <Problem text="Trường này chưa có địa điểm chấm công." />
+                <ErgButton onClick={() => onAddSite(values.schoolId)} sx={{ justifySelf: "start" }} variant="text">Thêm địa điểm</ErgButton>
+              </Box>
             ) : slots.length === 0 ? (
               <Typography color="text.secondary" variant="body2">Người này chưa có tiết dạy đã công bố ở trường này từ ngày đã chọn.</Typography>
             ) : (

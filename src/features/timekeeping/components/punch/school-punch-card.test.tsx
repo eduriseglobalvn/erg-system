@@ -240,3 +240,25 @@ describe("the «Tại trường» block", () => {
     await block("Tại trường Cơ sở B");
   });
 });
+
+describe("opened from a reminder", () => {
+  const two = [SCHOOL, { ...SCHOOL, schoolId: "s2", schoolName: "Cơ sở B" }];
+  afterEach(() => {
+    window.location.hash = "";
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  it.each([
+    ["#tai-truong-s2", "tai-truong-s2"],
+    ["#tai-truong", "tai-truong"],
+    ["#tai-truong-gone", "tai-truong"],
+  ])("scrolls %s to #%s", async (hash, id) => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id); };
+    window.location.hash = hash;
+    h.api.today.mockResolvedValue({ ...COMPANY_TODAY, schoolPunches: two });
+    open();
+    await block("Tại trường Cơ sở B");
+    await waitFor(() => expect(scrolled).toEqual([id]));
+  });
+});

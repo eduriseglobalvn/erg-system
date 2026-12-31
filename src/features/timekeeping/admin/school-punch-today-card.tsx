@@ -14,13 +14,14 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
-import { ergChipTabsSx, ErgTabCount } from "@/components/erg-mui/erg-tabs";
+import { ErgTabCount } from "@/components/erg-mui/erg-tabs";
 import { matchesStudentName } from "@/domain/school/student-name-order";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { useSchoolPunchRows } from "../api/school-punch-query";
 import { PunchCard } from "../components/punch/punch-card";
 import { hhmm } from "../components/punch/punch-format";
 import { FILTERS, resultChips, type Filter } from "./school-punch-rows";
+import { filterTabsSx } from "./today-people-card";
 
 const time = (value?: string | null) => hhmm(value) || "—";
 
@@ -56,19 +57,19 @@ export function SchoolPunchTodayCard({ date, isToday, schoolId }: { date: string
         <Tabs
           aria-label="Lọc chấm tại trường"
           onChange={(_, value: Filter) => setFilter(value)}
-          sx={{ ...ergChipTabsSx, maxWidth: "100%", "& .MuiTabs-flexContainer, & .MuiTabs-list": { flexWrap: "wrap", gap: 1 } }}
+          sx={filterTabsSx}
           value={filter}
         >
           {FILTERS.map(({ key, label, matches }) => {
             const count = rows.filter(matches).length;
-            return <Tab aria-label={`${label} ${count}`} icon={count ? <ErgTabCount count={count} /> : undefined} iconPosition="end" key={key} label={count ? label : `${label} (0)`} sx={{ minHeight: 44 }} value={key} />;
+            return <Tab aria-label={`${label} ${count}`} icon={count ? <ErgTabCount count={count} /> : undefined} iconPosition="end" key={key} label={count ? label : `${label} (0)`} value={key} />;
           })}
         </Tabs>
         <ErgSearchField
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Tìm nhân sự"
           slotProps={{ htmlInput: { "aria-label": "Tìm nhân sự" } }}
-          sx={{ flexShrink: 0, ml: { md: "auto" }, width: { xs: "100%", md: 220 } }}
+          sx={{ flexShrink: 0, ml: { md: "auto" }, width: { xs: "100%", md: 220 }, "& .MuiInputBase-root": { minHeight: 44 } }}
           value={search}
         />
       </Box>

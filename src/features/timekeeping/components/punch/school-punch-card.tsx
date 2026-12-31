@@ -9,7 +9,7 @@ import { useGeolocation } from "../../hooks/use-geolocation";
 import { PunchCard } from "./punch-card";
 import { DEFAULT_MAX_ACCURACY_M } from "./punch-checks";
 import { hhmm } from "./punch-format";
-import { schoolPunchState } from "./school-punch-state";
+import { schoolBlockId, schoolPunchState } from "./school-punch-state";
 import { StatusLine } from "./status-line";
 import { useSchoolPunch } from "./use-school-punch";
 
@@ -51,7 +51,7 @@ export function SchoolPunchCard({ school, date, online, maxAccuracyM = DEFAULT_M
   };
 
   return (
-    <PunchCard aria-label={title} component="section" sx={{ display: "grid", gap: 1.25 }}>
+    <PunchCard aria-label={title} component="section" id={schoolBlockId(school.schoolId)} sx={{ display: "grid", gap: 1.25 }}>
       <Box>
         <Typography component="h2" sx={{ overflowWrap: "anywhere" }} variant="h6">{title}</Typography>
         <Typography color="text.secondary" variant="body2">{`Tiết ${hhmm(school.periodStart)}–${hhmm(school.periodEnd)}`}</Typography>

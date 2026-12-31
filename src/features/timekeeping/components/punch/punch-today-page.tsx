@@ -91,8 +91,10 @@ export function PunchTodayPage() {
   const primarySchool = blocked !== null && !lost.stored ? schools.findIndex((s) => s.nextDirection && !s.blockCode) : -1;
   const hasSchools = schools.length > 0;
   useEffect(() => {
-    // The reminder and the push notification open the page at the block they are about.
-    if (hasSchools && window.location.hash === `#${SCHOOL_BLOCK_ID}`) document.getElementById(SCHOOL_BLOCK_ID)?.scrollIntoView?.({ block: "start" });
+    // The reminder and the push notification open the page at the card they are about; an unknown school, at the first.
+    const hash = window.location.hash.slice(1);
+    if (!hasSchools || !(hash === SCHOOL_BLOCK_ID || hash.startsWith(`${SCHOOL_BLOCK_ID}-`))) return;
+    (document.getElementById(hash) ?? document.getElementById(SCHOOL_BLOCK_ID))?.scrollIntoView?.({ block: "start" });
   }, [hasSchools]);
   const time = clock.ready ? hms(serverNow) : "--:--:--";
   const { color, radius } = ergEnterpriseTokens;

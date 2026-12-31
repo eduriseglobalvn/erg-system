@@ -104,3 +104,10 @@ describe("resultChips when a direction is not expected (the school has no active
     expect(resultChips({ onLeave: false, ...states }).map((chip) => chip.label)).toEqual([label]);
   });
 });
+
+it("gives the filter chips and the search field a 44 px touch target", async () => {
+  open();
+  await screen.findByText("Đủ Đúng");
+  expect(getComputedStyle(screen.getByRole("tab", { name: /^Tất cả/ })).height).toBe("44px");
+  expect(getComputedStyle(screen.getByLabelText("Tìm nhân sự").parentElement as HTMLElement).minHeight).toBe("44px");
+});

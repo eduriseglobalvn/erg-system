@@ -25,7 +25,7 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["key"];
 
 /** Chips that wrap instead of scrolling: two per row below `md`. */
-const filterTabsSx = {
+export const filterTabsSx = {
   ...ergChipTabsSx,
   maxWidth: "100%",
   width: { xs: "100%", md: "auto" },

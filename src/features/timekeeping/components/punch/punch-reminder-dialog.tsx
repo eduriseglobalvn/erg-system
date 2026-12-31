@@ -8,7 +8,7 @@ import { useQuizActive } from "@/features/notifications/push/use-html-flags";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { useTimekeepingToday } from "../../api/timekeeping-query";
 import { hhmm } from "./punch-format";
-import { SCHOOL_BLOCK_ID } from "./school-punch-state";
+import { schoolBlockId } from "./school-punch-state";
 
 /** It runs on every page, so it asks far less often than the punch screens. */
 const ASK_EVERY_MS = 5 * 60_000;
@@ -68,7 +68,7 @@ export function PunchReminderDialog({ enabled, pathname, onOpen }: PunchReminder
       actions={
         <>
           <ErgButton onClick={later} variant="text">Để sau</ErgButton>
-          <ErgButton onClick={() => { setOpenedFrom(pathname); onOpen(school ? `#${SCHOOL_BLOCK_ID}` : ""); }} variant="contained">Chấm ngay</ErgButton>
+          <ErgButton onClick={() => { setOpenedFrom(pathname); onOpen(school ? `#${schoolBlockId(school.schoolId)}` : ""); }} variant="contained">Chấm ngay</ErgButton>
         </>
       }
       maxWidth="xs"

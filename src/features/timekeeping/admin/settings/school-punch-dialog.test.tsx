@@ -19,9 +19,10 @@ const GONE: SchoolSlot = { ...SLOT, slotId: "3-AM-1", weekday: 3, start: "07:30"
 const STARTED: SchoolAssignment = { id: "a1", userId: "u1", userName: "Nguyễn A", schoolId: "s1", from: "2020-01-06", to: "2099-05-31", status: "ACTIVE", slots: [SLOT] };
 const NAME = "Thứ 2 · 14:00–15:30 · 6A1 · Tin học";
 
+const onAddSite = vi.fn();
 const open = (assignment?: SchoolAssignment) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <SchoolPunchDialog assignment={assignment} onClose={vi.fn()} schoolId="s1" schools={[{ id: "s1", name: "Cơ sở A" }, { id: "s2", name: "Cơ sở B" }]} />
+    <SchoolPunchDialog assignment={assignment} onAddSite={onAddSite} onClose={vi.fn()} schoolId="s1" schools={[{ id: "s1", name: "Cơ sở A" }, { id: "s2", name: "Cơ sở B" }]} />
   </QueryClientProvider>,
 );
 const date = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -97,5 +98,32 @@ describe("another person or school", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Cơ sở B" }));
     await pick("Nguyễn A");
     expect(await screen.findByRole("checkbox", { name: NAME })).not.toBeChecked();
+  });
+});
+
+describe("what does not load, or is not there yet", () => {
+  it("offers a retry when the people fail", async () => {
+    h.api.candidates.mockRejectedValueOnce(new Error("x"));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Tải lại" }));
+    await pick("Nguyễn A");
+  });
+
+  it("offers a retry when the lessons fail", async () => {
+    h.api.periodOptions.mockRejectedValueOnce(new Error("x"));
+    open();
+    await pick("Nguyễn A");
+    fireEvent.click(await screen.findByRole("button", { name: "Tải lại" }));
+    expect(await screen.findByRole("checkbox", { name: NAME })).toBeInTheDocument();
+  });
+
+  it("leads to the sites tab of the chosen school when it has no location", async () => {
+    h.api.periodOptions.mockResolvedValue({ hasSite: false, slots: [] });
+    open();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Trường" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Cơ sở B" }));
+    await pick("Nguyễn A");
+    fireEvent.click(await screen.findByRole("button", { name: "Thêm địa điểm" }));
+    expect(onAddSite).toHaveBeenCalledWith("s2");
   });
 });

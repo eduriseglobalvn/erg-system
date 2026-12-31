@@ -173,7 +173,7 @@ describe("the reminder at a school (#584)", () => {
     expect(await screen.findByRole("dialog", { name: "Bạn chưa chấm vào tại trường" })).toBeInTheDocument();
     expect(screen.getByText("Cơ sở A · tiết 14:00–15:30")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Chấm ngay" }));
-    expect(onOpen).toHaveBeenCalledWith("#tai-truong");
+    expect(onOpen).toHaveBeenCalledWith("#tai-truong-s1");
   });
 
   it("is put off per school, then the daily one shows", async () => {

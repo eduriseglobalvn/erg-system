@@ -87,7 +87,15 @@ export function SchoolPunchPanel({ onAddSite }: { onAddSite: () => void }) {
           })}
         </Box>
       )}
-      {editing ? <SchoolPunchDialog assignment={editing.assignment} onClose={() => setEditing(null)} schoolId={schoolId} schools={schools.data} /> : null}
+      {editing ? (
+        <SchoolPunchDialog
+          assignment={editing.assignment}
+          onAddSite={(id) => { update({ schoolId: id }); setEditing(null); onAddSite(); }}
+          onClose={() => setEditing(null)}
+          schoolId={schoolId}
+          schools={schools.data}
+        />
+      ) : null}
       {stopping ? (
         <ErgConfirmDialog
           confirmLabel="Dừng"

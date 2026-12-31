@@ -51,6 +51,7 @@ export function useSchoolPunch() {
     if (sending.current) return;
     sending.current = true;
     const slot = ["timekeeping", "lost-school-punch", date, body.schoolId ?? "", body.direction ?? ""];
+    client.setQueryDefaults(slot.slice(0, 2), { gcTime: Infinity });
     const key = client.getQueryData<string>(slot) ?? newIdempotencyKey();
     client.setQueryData(slot, key);
     setError(undefined);
