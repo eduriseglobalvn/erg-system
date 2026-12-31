@@ -60,7 +60,8 @@ export type SchoolReview = {
 };
 
 /** The school's main punch site; its address is the school's own `address`. */
-export type SchoolLocation = { siteId?: string; lat: number; lng: number; radiusM: number };
+import type { SchoolLocation } from "@/features/lcms/school-management/api/school-api/types";
+export type { SchoolLocation };
 
 export type PartnerSchool = {
   location?: SchoolLocation | null;

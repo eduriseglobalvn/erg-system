@@ -15,9 +15,6 @@ import { RemoteWorkPanel } from "./remote-work-panel";
 import type { SiteForm } from "./settings-model";
 import { SiteEditor } from "./site-editor";
 
-/** The server marks the site the school form edits. */
-const isMain = (site: SiteConfig | undefined) => Boolean((site as { main?: boolean } | undefined)?.main);
-
 type LocationsTabProps = {
   schoolId: string;
   sites: readonly SiteConfig[];
@@ -38,7 +35,7 @@ export function LocationsTab(props: LocationsTabProps) {
   const current = sites.find((s) => s.id === selectedId);
   // Outside the admin shell (tests) there is nobody to link for.
   const shell = useContext(AdminShellContext);
-  const schoolLink = isMain(current) && shell?.canAccess(adminPath("/schools/detail")) ? `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(schoolId)}&step=0` : null;
+  const schoolLink = current?.main && shell?.canAccess(adminPath("/schools/detail")) ? `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(schoolId)}&step=0` : null;
   // One site is edited at a time; switching is held back until the edit is saved or cancelled.
   const locked = siteDirty;
   const removeAndSelect = {
@@ -59,7 +56,7 @@ export function LocationsTab(props: LocationsTabProps) {
               sx={{ alignItems: "flex-start", bgcolor: item.id === selectedId ? "action.selected" : "transparent", border: 1, borderColor: "divider", borderRadius: 2, display: "grid", p: 1.5, textAlign: "left", "&.Mui-disabled": { opacity: 0.5 } }}
             >
               <Typography variant="subtitle2">{item.name}</Typography>
-              {isMain(item) ? <Typography color="primary" variant="caption">Địa điểm chính</Typography> : null}
+              {item.main ? <Typography color="primary" variant="caption">Địa điểm chính</Typography> : null}
               <Typography color="text.secondary" variant="caption">{[item.address, `bán kính ${item.radiusM} m`].filter(Boolean).join(" · ")}</Typography>
             </ButtonBase>
           ))}
@@ -74,7 +71,7 @@ export function LocationsTab(props: LocationsTabProps) {
       <RemoteWorkPanel schoolId={schoolId} />
       {deleting?.id ? (
         <DeleteConfirm
-          description={`Địa điểm đã có dữ liệu chấm công chỉ ngừng áp dụng, lịch sử vẫn giữ nguyên.${isMain(deleting) ? (sites.length > 1 ? " Địa điểm khác sẽ thành địa điểm chính." : " Trường sẽ hiện «Chưa có vị trí».") : ""}`}
+          description={`Địa điểm đã có dữ liệu chấm công chỉ ngừng áp dụng, lịch sử vẫn giữ nguyên.${deleting?.main ? (sites.length > 1 ? " Địa điểm khác sẽ thành địa điểm chính." : " Trường sẽ hiện «Chưa có vị trí».") : ""}`}
           id={deleting.id}
           mutation={removeAndSelect}
           onClose={() => { remove.reset(); setDeleting(null); }}

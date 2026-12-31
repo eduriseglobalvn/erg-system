@@ -16,15 +16,12 @@ export function toSchoolDraft(school: PartnerSchool): SchoolDraft {
 
 const point = (f: LocationForm) => ({ lat: coordinate(f.lat), lng: coordinate(f.lng), radiusM: Number(f.radiusM) });
 
-/**
- * The `location` to send: nothing when it was not entered or not changed, so saving a phone number never
- * writes over a point that was moved in the punch settings meanwhile.
- */
+/** The `location` to send, with the revision it was read at; nothing when none was entered. */
 export function locationToSend(draft: SchoolDraft, school?: PartnerSchool) {
   const next = point(draft);
   if (!Number.isFinite(next.lat) || !Number.isFinite(next.lng)) return undefined;
-  const saved = school?.location;
-  return saved && saved.lat === next.lat && saved.lng === next.lng && saved.radiusM === next.radiusM ? undefined : next;
+  const revision = school?.location?.revision;
+  return revision ? { ...next, revision } : next;
 }
 
 const SERVER_CODES: Record<string, LocationErrors> = {
@@ -43,4 +40,4 @@ export function serverLocationErrors(error: unknown): LocationErrors {
 
 /** 409 other than a taken name: someone saved this school meanwhile, here or in the punch settings. */
 export const isStaleSchool = (error: unknown) =>
-  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE"].includes(typeof error.details === "string" ? error.details : error.code);
+  error instanceof ApiClientError && error.status === 409 && ["CONFLICT", "STALE_WRITE", "SCHOOL_LOCATION_CHANGED"].includes(typeof error.details === "string" ? error.details : error.code);

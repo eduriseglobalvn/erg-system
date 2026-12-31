@@ -98,7 +98,7 @@ describe("SettingsForm (per school)", () => {
 });
 
 describe("the main location", () => {
-  const MAIN = { ...SITE, main: true } as SiteConfig;
+  const MAIN: SiteConfig = { ...SITE, main: true };
   const show = (sites: SiteConfig[]) => render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={sites} />);
   const askDelete = () => fireEvent.click(screen.getByRole("button", { name: "Xoá địa điểm" }));
 
