@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ensureUsableStorage, fillMissingMethods } from "./browser-baseline";
+import { ensureUsableStorage, fillMissingMethods, fillRandomUuid } from "./browser-baseline";
 
 describe("ensureUsableStorage", () => {
   it("replaces storage the browser blocks with one that works until the page closes", () => {
@@ -41,5 +41,15 @@ describe("fillMissingMethods", () => {
     expect(list.findLast((value) => value < 3)).toBe(2);
     expect(list.findLastIndex((value) => value > 9)).toBe(-1);
     expect(objectCtor.hasOwn).toBe(kept);
+  });
+});
+
+describe("fillRandomUuid", () => {
+  it("adds a version 4 UUID where the browser has none", () => {
+    const target: { randomUUID?: () => string } = {};
+    fillRandomUuid(target);
+    const first = target.randomUUID!();
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(target.randomUUID!()).not.toBe(first);
   });
 });
