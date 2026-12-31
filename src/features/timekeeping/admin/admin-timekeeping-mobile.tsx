@@ -14,7 +14,7 @@ import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { formatDateVi, formatTimeVi, isIsoDate, todayInput } from "@/domain/formatters/format-date";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 import { useAdminToday, usePunchReview, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { useApprovalDecision, useApprovals } from "../api/timekeeping-approval-query";
 import type { ActionItem } from "../api/timekeeping-types";
@@ -47,11 +47,11 @@ function Count({ label, value, tone }: { label: string; value?: number; tone?: "
   );
 }
 
-const { color, radius, shadow, statusTint } = ergEnterpriseTokens;
+const { radius, shadow, statusTint } = ergEnterpriseTokens;
 
 // Canvas `.seg`: the three queues as an equal-width segmented control (still MUI tabs underneath).
 const segmentedTabs = {
-  bgcolor: color.divider,
+  bgcolor: ergTrackBg,
   borderRadius: `${radius.control}px`,
   minHeight: 0,
   p: "3px",

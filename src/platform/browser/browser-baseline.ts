@@ -2,6 +2,7 @@
  * Runs before anything else in main.tsx (keep it the first import): fills what some browsers lack at startup.
  * - Site data blocked ("block all cookies"): even reading window.localStorage throws, which left a blank page.
  * - Safari 15.0-15.3 and Chrome 88-91 miss a few small methods the bundle uses; older ones get public/browser-check.js.
+ * - Plain http on a host other than localhost (LAN, lms.erg.edu.local), and Safari before 15.4, have no crypto.randomUUID.
  */
 
 function createMemoryStorage(): Storage {
@@ -50,5 +51,16 @@ export function fillMissingMethods(arrayProto: object = Array.prototype, stringP
   define(objectCtor, "hasOwn", (value: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
+export function fillRandomUuid(target: object = globalThis.crypto) {
+  define(target, "randomUUID", () => {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+  });
+}
+
 if (typeof window !== "undefined") ensureUsableStorage(window);
 fillMissingMethods();
+if (globalThis.crypto) fillRandomUuid();

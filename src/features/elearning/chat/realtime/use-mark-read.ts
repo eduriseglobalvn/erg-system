@@ -4,19 +4,21 @@ import { useEffect } from "react";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 
 import { chatKeys, markRead } from "../api/chat-api";
-import { refreshQuery } from "./refresh-query";
+import { refreshSoon } from "./refresh-query";
 
 /** Marks the thread read up to `messageId` once it is actually on screen. */
 export function useMarkRead(portal: GraphQlPortal, conversationId: string, messageId: string | null) {
   const queryClient = useQueryClient();
   useEffect(() => {
     if (!messageId) return;
+    let sent = false;
     const mark = () => {
-      if (document.visibilityState !== "visible") return;
+      if (sent || document.visibilityState !== "visible") return;
+      sent = true;
       markRead(portal, conversationId, messageId).then(() => {
-        refreshQuery(queryClient, ["chat", "conversations"]);
-        refreshQuery(queryClient, chatKeys.unread);
-      }, () => {}); // the next message or visit retries
+        refreshSoon(queryClient, ["chat", "conversations"]);
+        refreshSoon(queryClient, chatKeys.unread);
+      }, () => void (sent = false)); // the next message or visit retries
     };
     mark();
     document.addEventListener("visibilitychange", mark);

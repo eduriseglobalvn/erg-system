@@ -64,7 +64,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
   hideFilters?: boolean;
   /** Title row above the search box (desktop). */
   header?: ReactNode;
-  /** Teachers, IT staff and classmates: the tab of their group lists them under its conversations. */
+  /** Who the viewer may message (teachers or their students, and IT staff): the tab of their group lists them under its conversations. */
   people?: readonly RailPerson[];
   onOpenPerson?: (person: RailPerson) => void;
 }) {
@@ -74,7 +74,7 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
     ["ALL", "Tất cả"],
     ["UNREAD", "Chưa đọc"],
     ["GROUP", "Nhóm"],
-    ...(role === "STUDENT" ? [["TEACHER", "Giáo viên"], ["SUPPORT", "IT"], ["STUDENT", "Bạn cùng lớp"]] as [Filter, string][] : [["STUDENT", "Học sinh"], ["SUPPORT", "IT"]] as [Filter, string][]),
+    ...(role === "STUDENT" ? [["TEACHER", "Giáo viên"], ["SUPPORT", "IT"]] as [Filter, string][] : [["STUDENT", "Học sinh"], ["SUPPORT", "IT"]] as [Filter, string][]),
   ];
   const wanted = foldSearchText(keyword);
   const shown = conversations.filter((c) => {

@@ -10,7 +10,7 @@ const contacts = Array.from({ length: 40 }, (_, i) => ({ userId: `u${i}`, displa
 const onOpenPerson = vi.fn();
 const list = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
-    <ChatMobileList contacts={contacts} onCompose={vi.fn()} onGroup={vi.fn()} onOpenPerson={onOpenPerson} onReport={vi.fn()} onShowNotices={vi.fn()}>{null}</ChatMobileList>
+    <ChatMobileList contacts={contacts} onCompose={vi.fn()} onOpenPerson={onOpenPerson} onReport={vi.fn()} onShowNotices={vi.fn()}>{null}</ChatMobileList>
   </QueryClientProvider>,
 );
 

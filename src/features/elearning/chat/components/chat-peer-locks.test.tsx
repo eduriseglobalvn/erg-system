@@ -13,7 +13,7 @@ const row = (scope: string, scopeId: string, extra: Partial<ChatPeerLock> = {}) 
   scope, scopeId, name: scopeId, schoolId: "s1", schoolName: "THCS A", locked: false, lockedAt: null, lockedByName: null, lockedAbove: null, ...extra,
 }) as ChatPeerLock;
 const show = (ui: ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
-const toggle = (name: string) => screen.findByRole("switch", { name: `Cho học sinh nhắn tin với nhau: ${name}` });
+const toggle = (name: string) => screen.findByRole("switch", { name: `Cho học sinh nhắn trong phòng lớp và nhóm: ${name}` });
 
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(setPeerLock).mockResolvedValue(true); });
 afterEach(cleanup);

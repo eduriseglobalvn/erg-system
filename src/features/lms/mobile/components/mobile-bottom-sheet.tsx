@@ -7,6 +7,8 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
+import type { ChromeSx } from "@/components/seasonal/new-year/types";
+
 /** Pulled this far (px), or flicked this fast (px/ms), the sheet closes; otherwise it springs back. */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.6;
@@ -16,6 +18,7 @@ export function MobileBottomSheet({
   description,
   header,
   open,
+  paperSx,
   title,
   onOpenChange,
 }: {
@@ -24,6 +27,8 @@ export function MobileBottomSheet({
   /** Replaces the title block (the title still names the dialog for assistive tech). */
   header?: ReactNode;
   open: boolean;
+  /** A season's own colours for one sheet, over the usual paper. */
+  paperSx?: ChromeSx;
   title: string;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -83,15 +88,16 @@ export function MobileBottomSheet({
             "@supports (height: 1dvh)": { maxHeight: "88dvh" },
             overflow: "hidden",
             pb: "calc(env(safe-area-inset-bottom, 0px) + 10px)",
+            ...(paperSx as object | undefined),
           },
         },
       }}
     >
       {/* Handle + title row are the drag zone; touch-action none stops the browser scrolling instead. */}
-      <Box {...dragZone} sx={{ cursor: "grab", pb: 0.5, pt: 1.5, touchAction: "none" }}>
-        <Box sx={{ bgcolor: "text.disabled", borderRadius: 4, height: 6, mx: "auto", opacity: 0.45, width: 48 }} />
+      <Box {...dragZone} data-erg-sheet="head" sx={{ cursor: "grab", flexShrink: 0, pb: 0.5, pt: 1.5, touchAction: "none" }}>
+        <Box data-erg-sheet="handle" sx={{ bgcolor: "text.disabled", borderRadius: 4, height: 6, mx: "auto", opacity: 0.45, width: 48 }} />
       </Box>
-      <Stack {...dragZone} direction="row" spacing={1.5} sx={{ alignItems: "flex-start", justifyContent: "space-between", minHeight: 64, px: 2, py: 1.5, touchAction: "none" }}>
+      <Stack {...dragZone} data-erg-sheet="head" direction="row" spacing={1.5} sx={{ alignItems: "flex-start", flexShrink: 0, justifyContent: "space-between", minHeight: 64, px: 2, py: 1.5, touchAction: "none" }}>
         {header ?? (
           <Box sx={{ minWidth: 0 }}>
             <Typography id={titleId} noWrap variant="h4">{title}</Typography>
@@ -103,7 +109,8 @@ export function MobileBottomSheet({
         </IconButton>
       </Stack>
       <Divider />
-      <Box sx={{ bgcolor: "background.default", maxHeight: "calc(88vh - 82px)", overflowY: "auto", "@supports (height: 1dvh)": { maxHeight: "calc(88dvh - 82px)" }, px: 2, py: 1.5 }}>
+      {/* Only the list gives way: it takes what the header leaves and scrolls. */}
+      <Box data-erg-sheet="body" sx={{ bgcolor: "background.default", flex: "0 1 auto", minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {children}
       </Box>
     </Drawer>

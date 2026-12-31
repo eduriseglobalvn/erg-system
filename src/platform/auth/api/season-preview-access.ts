@@ -8,6 +8,9 @@ import { hasAdminLikeClaims } from "@/platform/auth/permissions/admin-like";
 // Read the sign-in under "Xem như học sinh", not the test student.
 const OWN_SIGN_IN = true;
 
+// A super admin holds only "*". Not in hasAdminLikeClaims: that one also picks the landing page.
+const isAdmin = (permissions?: readonly string[] | null) => permissions?.includes("*") === true || hasAdminLikeClaims(permissions);
+
 /** Nobody signed in, or an admin (also while viewing as a student). */
 function mayPreview() {
   // Cookie sign-in keeps no session in storage, so "nobody" cannot be told apart: no preview.
@@ -15,9 +18,9 @@ function mayPreview() {
   // The second read of each pair is a remembered or expired sign-in that still has to be refreshed.
   // Staff first: a student signed in or remembered in the same browser must not lock an admin out.
   const staff = [readStoredAuthSession("admin", OWN_SIGN_IN), readStoredAuthIdentity("admin", OWN_SIGN_IN)];
-  if (staff.some((signIn) => hasAdminLikeClaims(signIn?.permissions))) return true;
+  if (staff.some((signIn) => isAdmin(signIn?.permissions))) return true;
   const session = readStoredAuthSession("elearning", OWN_SIGN_IN) ?? readStoredAuthIdentity("elearning", OWN_SIGN_IN);
-  return !session || hasAdminLikeClaims(session.permissions);
+  return !session || isAdmin(session.permissions);
 }
 
 export function startAccountSeasonPreview() {

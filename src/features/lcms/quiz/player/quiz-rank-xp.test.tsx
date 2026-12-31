@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { QuizRankResult, isSelfPracticeRun, quizRankTarget } from "./quiz-rank-xp";
+import { QuizRankResult, QuizSelfPracticeXpNote, isSelfPracticeRun, quizRankTarget } from "./quiz-rank-xp";
 
 const api = vi.hoisted(() => ({ changes: vi.fn(), rank: vi.fn() }));
 vi.mock("@/features/elearning/student-tier/api/student-tier-api", async (importOriginal) => ({
@@ -58,4 +58,29 @@ describe("QuizRankResult", () => {
     expect(await screen.findByText("+66 XP", undefined, { timeout: 5_000 })).toBeInTheDocument();
     await waitFor(() => expect(api.rank).toHaveBeenCalledTimes(2));
   }, 10_000);
+});
+
+describe("QuizSelfPracticeXpNote", () => {
+  it("looks up this run's row and never polls the rank (erg-system#653)", async () => {
+    api.rank.mockReset();
+    api.changes.mockReset().mockResolvedValueOnce([]).mockResolvedValue([change("run", "2026-12-16T09:10:00+07:00", 12)]);
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    render(<QueryClientProvider client={client}><QuizSelfPracticeXpNote accountId="u1" attemptId="run-1" /></QueryClientProvider>);
+    expect(await screen.findByText("Lượt tự ôn này được +12 XP", undefined, { timeout: 5_000 })).toBeInTheDocument();
+    expect(api.changes.mock.calls.map(([id]) => id)).toEqual(["run-1", "run-1"]);
+    expect(api.rank).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["student-rank", "u1", "mine"] });
+  }, 10_000);
+
+  it("marks rank and PET old when the pupil leaves before the XP is written", async () => {
+    api.changes.mockReset().mockResolvedValue([]);
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const view = render(<QueryClientProvider client={client}><QuizSelfPracticeXpNote accountId="u1" attemptId="run-1" /></QueryClientProvider>);
+    await waitFor(() => expect(api.changes).toHaveBeenCalled());
+    expect(invalidate).not.toHaveBeenCalled();
+    view.unmount();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["student-rank"] });
+  });
 });

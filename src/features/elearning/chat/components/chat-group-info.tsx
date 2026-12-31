@@ -33,6 +33,8 @@ export function ChatGroupInfo({ conversation, me, portal, onAdd, onLeft }: {
   const { id, kind, ownerUserId, participants } = conversation;
   const editable = kind === "GROUP";
   const owner = editable && ownerUserId === me;
+  // A closed group (one a student made earlier) can only lose members.
+  const mayChange = owner && !conversation.readOnly;
   const [asking, setAsking] = useState<{ type: "rename" } | { type: "remove"; userId: string; name: string } | { type: "leave" } | null>(null);
   const [title, setTitle] = useState(conversation.title);
   const cache = useGroupCache();
@@ -52,8 +54,8 @@ export function ChatGroupInfo({ conversation, me, portal, onAdd, onLeft }: {
       <ChatProfileCard name={conversation.title} note={`${editable ? "Nhóm chat" : "Phòng chat của lớp"} · ${participants.length} thành viên`} role={kind} userId="" />
       {editable ? (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center", pb: 1.5 }}>
-          {owner ? <Button onClick={() => { setTitle(conversation.title); setAsking({ type: "rename" }); }} size="small" variant="outlined">Đổi tên</Button> : null}
-          {owner ? <Button onClick={onAdd} size="small" variant="outlined">Thêm người</Button> : null}
+          {mayChange ? <Button onClick={() => { setTitle(conversation.title); setAsking({ type: "rename" }); }} size="small" variant="outlined">Đổi tên</Button> : null}
+          {mayChange ? <Button onClick={onAdd} size="small" variant="outlined">Thêm người</Button> : null}
           <Button color="error" onClick={() => setAsking({ type: "leave" })} size="small" variant="text">Rời nhóm</Button>
         </Box>
       ) : null}

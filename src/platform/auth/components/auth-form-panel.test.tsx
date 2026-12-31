@@ -95,6 +95,48 @@ describe("sending the login", () => {
   });
 });
 
+describe("too many attempts", () => {
+  it("counts the wait down for that account only, then opens again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const onLoginSubmit = vi.fn().mockResolvedValueOnce(3).mockResolvedValue(undefined);
+      render(
+        <I18nProvider><AuthFormPanel
+          loginForm={{ email: "hs1", password: "matkhau1" }}
+          onForgotPassword={vi.fn()}
+          onLoginFormChange={vi.fn()}
+          onLoginSubmit={onLoginSubmit}
+          onRememberMeChange={vi.fn()}
+          onShowPasswordToggle={vi.fn()}
+          rememberMe={false}
+          showPassword={false}
+        /></I18nProvider>,
+      );
+      const form = document.querySelector("form")!;
+      const button = document.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      const email = document.querySelector<HTMLInputElement>('input[autocomplete="username"]')!;
+
+      fireEvent.submit(form);
+      await waitFor(() => expect(button.textContent).toMatch(/Thử lại sau [23] giây/));
+      expect(button.disabled).toBe(true);
+      fireEvent.submit(form);
+      expect(onLoginSubmit).toHaveBeenCalledTimes(1);
+
+      fireEvent.change(email, { target: { value: "hs2" } });
+      expect(button.disabled).toBe(false);
+      fireEvent.change(email, { target: { value: "hs1" } });
+      expect(button.disabled).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(4_000);
+      await waitFor(() => expect(button.disabled).toBe(false));
+      fireEvent.submit(form);
+      await waitFor(() => expect(onLoginSubmit).toHaveBeenCalledTimes(2));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("Vietnamese input method", () => {
   it("warns on marked letters and keeps the keyboard from changing what is typed", () => {
     renderPanel();

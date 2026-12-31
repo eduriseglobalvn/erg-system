@@ -12,7 +12,8 @@ import type { NewYearPhase } from "@/domain/seasonal/new-year-season";
 import { canSendCampaigns } from "@/features/notification-campaigns/model/can-send-campaigns";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { adminPath, teacherPath } from "@/platform/workspaces/workspace-paths";
-import { useNewYearPhase } from "@/themes/use-new-year-phase";
+import { activeStaffTheme } from "@/domain/seasonal/new-year-theme";
+import { useNewYearPhase, useStaffNewYearPhase } from "@/themes/use-new-year-phase";
 
 import { NewYearGreetingGate } from "./new-year-greeting-gate";
 
@@ -23,18 +24,21 @@ function Banner({ Part, phase, portal }: { Part: ComponentType<StaffBannerProps>
   const theme = useTheme();
   const moment = useSeasonMoment(phase, useMediaQuery(theme.breakpoints.down("md"), { noSsr: true }));
   const compose = portal === "lcms" ? adminPath("/notifications/compose") : teacherPath("/notifications/compose");
-  return <Part {...moment} onWish={canSendCampaigns(portal) ? () => void navigate({ href: `${compose}?greeting=new-year` }) : undefined} />;
+  // The prefilled wish speaks of the solar year, so it is not offered at Tết Nguyên Đán.
+  return <Part {...moment} onWish={!moment.lunar && canSendCampaigns(portal) ? () => void navigate({ href: `${compose}?greeting=new-year` }) : undefined} />;
 }
 
 export function NewYearStaffSlot({ portal }: { portal: Portal }) {
-  const phase = useNewYearPhase();
-  const Part = usePart("staff-banner");
+  const phase = useStaffNewYearPhase();
+  // The popups are the solar new year's only.
+  const greetingDay = useNewYearPhase() === "day";
+  const Part = usePart("staff-banner", activeStaffTheme);
   if (!phase) return null;
   // Holds the banner's height while it loads; a chunk that fails leaves no gap.
   return (
     <>
       {Part === undefined ? <Box aria-hidden sx={{ flexShrink: 0, height: { xs: 132, md: 200 } }} /> : Part ? <Banner Part={Part} phase={phase} portal={portal} /> : null}
-      {phase === "day" ? <NewYearGreetingGate accountId={getAuthScope(portal).accountId} role={portal === "lcms" ? "admin" : "teacher"} /> : null}
+      {greetingDay ? <NewYearGreetingGate accountId={getAuthScope(portal).accountId} role={portal === "lcms" ? "admin" : "teacher"} /> : null}
     </>
   );
 }
