@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { AccessConsole } from "@/features/iam/components/access-console";
 import type { AccessSearch } from "@/features/iam/lib/access-search";
-import { createIamApi, iamFailure, iamRoleDetails, roleDetail } from "@/test/fixtures/iam-fixtures";
+import { createIamApi, iamFailure, iamOverview, iamRoleDetails, roleDetail } from "@/test/fixtures/iam-fixtures";
 
 const state = vi.hoisted(() => ({ permissions: [] as string[], request: undefined as unknown }));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -368,6 +368,26 @@ describe("overview", () => {
     open({}, READ);
     expect(await screen.findByText("Người giữ từng vai trò")).toBeInTheDocument();
     expect(screen.queryByText(/Thao tác được ghi nhật ký/)).toBeNull();
+  });
+
+  test("a reader without the log gets no refused count and no activity chart", async () => {
+    api.on("GET", "overview", () => ({ ...iamOverview, activity: [], denied14Days: null }));
+    open({});
+    await waitFor(() => expect(screen.getAllByTestId("access-kpi")).toHaveLength(4));
+    expect(screen.queryByText("Bị từ chối")).toBeNull();
+    expect(screen.queryByText(/Thao tác được ghi nhật ký/)).toBeNull();
+  });
+
+  test("dormant accounts open as a filtered member list that can be cleared", async () => {
+    api.on("GET", "overview", () => ({ ...iamOverview, review: [{ code: "DORMANT_WITH_ACCESS", count: 1, detail: "", severity: "RISK", title: "Lâu không đăng nhập" }] }));
+    open({});
+    const look = await screen.findByRole("button", { name: "Xem: Lâu không đăng nhập" });
+    await waitFor(() => expect(look).toBeEnabled());
+    fireEvent.click(look);
+    const chip = (await screen.findByText("Không đăng nhập 90 ngày")).parentElement!;
+    await waitFor(() => expect(api.last("GET", "members")?.params.dormantDays).toBe("90"));
+    fireEvent.click(within(chip).getByTestId("CancelIcon"));
+    await waitFor(() => expect(api.last("GET", "members")?.params.dormantDays).toBeUndefined());
   });
 
   test("each finding leads to where it is fixed; an unknown one is still shown", async () => {

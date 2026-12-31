@@ -93,7 +93,7 @@ export type MemberDetail = Member & {
   products: Array<{ code: string; label: string; enabledActions: number; totalActions: number }>;
   screens: Array<{ code: string; label: string; portalLabel: string }>;
 };
-export type MemberFilters = { query?: string; roleId?: string; scopeType?: ScopeType; scopeId?: string; external?: boolean; page?: number; size?: number };
+export type MemberFilters = { query?: string; roleId?: string; scopeType?: ScopeType; scopeId?: string; external?: boolean; dormantDays?: number; page?: number; size?: number };
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 
 export type GroupSummary = { id: string; name: string; description: string | null; memberCount: number; grants: Grant[] };
@@ -132,7 +132,8 @@ export type AccessOverview = {
   groups: number;
   roles: { total: number; locked: number; builtIn: number; custom: number };
   grants: { total: number; withExpiry: number; expiringIn30Days: number };
-  denied14Days: number;
+  /** null without the right to read the log; `activity` is then empty. */
+  denied14Days: number | null;
   holders: Array<{ roleId: string; label: string; count: number }>;
   activity: Array<{ date: string; actions: number; denied: number }>;
   matrix: { products: Array<{ code: string; label: string }>; roles: Array<{ roleId: string; label: string; cells: Array<{ enabled: number; total: number }> }> };

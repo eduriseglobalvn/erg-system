@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
 import TablePagination from "@mui/material/TablePagination";
 import { useState } from "react";
 
@@ -32,6 +33,7 @@ export function MembersTab() {
   const [granting, setGranting] = useState<{ principal?: GrantPrincipal }>();
   const query = useDebouncedValue(text.trim());
   const members = useMembers({
+    dormantDays: search.dormantDays,
     external: external ? external === "true" : undefined,
     page,
     query,
@@ -40,7 +42,8 @@ export function MembersTab() {
     scopeType: scope?.type,
     size,
   });
-  const openMember = (id?: string) => go({ tab: "members", ...(search.role ? { role: search.role } : {}), ...(id ? { id } : {}) });
+  const dormant = search.dormantDays ? { dormantDays: search.dormantDays } : {};
+  const openMember = (id?: string) => go({ tab: "members", ...dormant, ...(search.role ? { role: search.role } : {}), ...(id ? { id } : {}) });
   const total = members.data?.total ?? 0;
 
   return (
@@ -51,7 +54,7 @@ export function MembersTab() {
             <ErgSearchField onChange={(event) => { setText(event.target.value); setPage(0); }} placeholder="Tìm theo tên hoặc email" slotProps={{ htmlInput: { "aria-label": "Tìm thành viên" } }} sx={{ flex: "1 1 240px", maxWidth: { sm: 340 } }} value={text} />
             <ErgSelect
               label="Vai trò"
-              onChange={(event) => { setPage(0); go({ tab: "members", ...(event.target.value ? { role: event.target.value } : {}) }); }}
+              onChange={(event) => { setPage(0); go({ tab: "members", ...dormant, ...(event.target.value ? { role: event.target.value } : {}) }); }}
               options={[{ label: "Tất cả", value: "" }, ...roles.map((role) => ({ label: role.label, value: role.id }))]}
               size="small"
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
@@ -60,6 +63,7 @@ export function MembersTab() {
             />
             <ScopeSearchField label="Phạm vi" onChange={(next) => { setScope(next); setPage(0); }} types={["CENTER", "SCHOOL", "CLASS"]} value={scope} />
             <ErgSelect label="Loại" onChange={(event) => { setExternal(event.target.value); setPage(0); }} options={KINDS} size="small" slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }} sx={{ width: 190 }} value={external} />
+            {search.dormantDays ? <Chip label={`Không đăng nhập ${search.dormantDays} ngày`} onDelete={() => { setPage(0); go({ tab: "members", ...(search.role ? { role: search.role } : {}) }); }} sx={{ alignSelf: "center" }} /> : null}
           </Box>
           {!members.data ? <QueryState query={members} title="Không tải được thành viên" /> : members.data.items.length === 0 ? (
             <ErgEmptyState description="Thử bỏ bớt bộ lọc hoặc tìm bằng email." title="Không có thành viên nào khớp" />

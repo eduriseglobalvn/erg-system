@@ -18,6 +18,9 @@ const SEVERITY = {
   WARN: { dot: t.statusTint.warning.dot, label: "Cần chú ý" },
 };
 
+/** The same limit the server counts this item with. */
+const DORMANT_DAYS = 90;
+
 /** "Cần xem lại": what the server flagged, each with the place to act on it. Unknown codes still show, without a button. */
 export function ReviewList({ items }: { items: ReviewItem[] }) {
   const { go } = useAccessConsole();
@@ -30,7 +33,7 @@ export function ReviewList({ items }: { items: ReviewItem[] }) {
   const toRole = (role?: { id: string }): AccessSearch => ({ tab: "roles", ...(role ? { id: role.id } : {}) });
   const targets: Record<string, () => void> = {
     ADMIN_HOLDERS: () => go({ tab: "members", ...(locked ? { role: locked.id } : {}) }),
-    DORMANT_WITH_ACCESS: () => go({ tab: "members" }),
+    DORMANT_WITH_ACCESS: () => go({ dormantDays: DORMANT_DAYS, tab: "members" }),
     GRANTS_EXPIRING: () => setExpiring(true),
     ROLES_ADJUSTED: () => go(toRole(adjusted)),
     ROLES_UNUSED: () => go(toRole(unused)),

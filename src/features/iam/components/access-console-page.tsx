@@ -9,7 +9,7 @@ import { adminPath } from "@/platform/workspaces/workspace-paths";
 const ACCESS_PATH = adminPath("/access");
 
 const hrefOf = (search: AccessSearch) => {
-  const query = new URLSearchParams(Object.entries(search)).toString();
+  const query = new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)])).toString();
   return query ? `${ACCESS_PATH}?${query}` : ACCESS_PATH;
 };
 
@@ -21,8 +21,8 @@ const staysInNewRole = (next: { pathname: string; search: unknown }) =>
 export function AccessConsolePage() {
   const navigate = useNavigate();
   const raw = useSearch({ strict: false }) as Record<string, unknown>;
-  const { id, mode, role, tab } = validateAccessSearch(raw);
-  const search = useMemo<AccessSearch>(() => validateAccessSearch({ id, mode, role, tab }), [id, mode, role, tab]);
+  const { dormantDays, id, mode, role, tab } = validateAccessSearch(raw);
+  const search = useMemo<AccessSearch>(() => validateAccessSearch({ dormantDays, id, mode, role, tab }), [dormantDays, id, mode, role, tab]);
   // A ref, not state: saving clears it and navigates in the same tick.
   const dirty = useRef(false);
   const setDirty = useCallback((next: boolean) => { dirty.current = next; }, []);
