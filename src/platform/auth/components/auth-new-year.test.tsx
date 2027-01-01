@@ -45,8 +45,22 @@ it.each([[12, 30, "#A8322A"], [3, 10, "#0071E3"]])("gives the form on %i/%i its 
 it("leaves the Christmas and the everyday backdrop alone", async () => {
   on(12, 23);
   await backdrop();
-  expect(screen.getByText("Giáng sinh an lành!")).toBeTruthy();
+  expect(await screen.findByText("Giáng sinh an lành!", undefined, { timeout: 15_000 })).toBeTruthy();
   expect(screen.queryByTestId("new-year-scene")).toBeNull();
+});
+
+it.each([
+  ["away from sign-in", false, 1],
+  ["on sign-in, which has its station instead", true, 0],
+])("draws the Christmas village %s", async (_name, signIn, villages) => {
+  on(12, 23);
+  const { AuthPageBackdrop } = await import("./auth-page-layout");
+  const { noel } = await import("@/themes/erg-seasonal-noel");
+  const { container } = render(<AuthPageBackdrop signIn={signIn}><section>form</section></AuthPageBackdrop>);
+  // The greeting comes from the same chunk as the village, so by then the village is decided.
+  await screen.findByText("Giáng sinh an lành!", undefined, { timeout: 15_000 });
+  if (signIn) await screen.findByTestId("noel-sign-in-train", undefined, { timeout: 15_000 });
+  expect(container.querySelectorAll(`img[src="${noel.scene}"]`)).toHaveLength(villages);
 });
 
 it.each([[12, 21, "Giáng sinh an lành!"], [12, 28, "new-year-scene"]])("keeps what is typed when the season starts on a form opened on %i/%i", async (month, day, sign) => {
@@ -58,7 +72,7 @@ it.each([[12, 21, "Giáng sinh an lành!"], [12, 28, "new-year-scene"]])("keeps 
   vi.setSystemTime(new Date(2026, month - 1, day + 1, 9));
   act(() => vi.advanceTimersByTime(60_000));
   if (sign === "new-year-scene") await screen.findByTestId(sign, undefined, { timeout: 15_000 });
-  else expect(screen.getByText(sign)).toBeTruthy();
+  else await screen.findByText(sign, undefined, { timeout: 15_000 });
   expect(screen.getByRole("textbox")).toBe(input);
   expect((input as HTMLInputElement).value).toBe("an");
 });

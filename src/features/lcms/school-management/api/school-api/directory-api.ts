@@ -10,7 +10,7 @@ const DIRECTORY_QUERY = `
   query LcmsSchoolDirectory($input: SchoolDirectoryInput) {
     lcms {
       schoolDirectory(input: $input) {
-        items { id name slug schoolType status district academicYear classCount scheduledClassCount studentCount version }
+        items { id name slug schoolType status district academicYear classCount scheduledClassCount studentCount version hasLocation }
         page size totalItems totalPages hasNext hasPrevious
       }
     }
@@ -21,7 +21,7 @@ const OPERATIONS_QUERY = `
   query LcmsSchoolOperations($input: SchoolOperationsInput!) {
     lcms {
       schoolOperations(input: $input) {
-        school { id name slug schoolType status address district principalName contactPhone contactEmail currentAcademicYearId version }
+        school { id name slug schoolType status address district principalName contactPhone contactEmail currentAcademicYearId version location { siteId lat lng radiusM revision } }
         summary {
           classCount activeClassCount studentCount gradeCount scoredStudentCount averageScore
           students { total atRisk studying profileComplete assigned }

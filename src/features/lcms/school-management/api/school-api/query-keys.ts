@@ -1,6 +1,8 @@
 export const schoolManagementQueryKeys = {
+  /** Every account's school data. */
+  all: ["lcms", "school-management"] as const,
   root: (tenantId: string, accountId: string) =>
-    ["lcms", "school-management", tenantId, accountId] as const,
+    [...schoolManagementQueryKeys.all, tenantId, accountId] as const,
   directory: (tenantId: string, accountId: string, search = "") =>
     [...schoolManagementQueryKeys.root(tenantId, accountId), "directory", search] as const,
   overviews: (tenantId: string, accountId: string) =>

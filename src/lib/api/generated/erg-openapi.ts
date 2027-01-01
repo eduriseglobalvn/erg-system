@@ -4014,6 +4014,22 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/lms/attempts/{attemptId}/timing": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["timing"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lms/attempts/import": {
         readonly parameters: {
             readonly query?: never;
@@ -7404,6 +7420,17 @@ export interface components {
         };
         readonly ApiResponseAttemptSyncResponse: {
             readonly data?: components["schemas"]["AttemptSyncResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseAttemptTimingResponse: {
+            readonly data?: components["schemas"]["AttemptTimingResponse"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10845,6 +10872,8 @@ export interface components {
             readonly assignmentId?: string;
             /** Format: int32 */
             readonly attemptLimit?: number;
+            /** Format: int32 */
+            readonly currentDurationMinutes?: number;
             /** Format: date-time */
             readonly deadlineAt?: string;
             /** Format: int32 */
@@ -10923,6 +10952,15 @@ export interface components {
         readonly AttemptSyncResponse: {
             readonly conflicts?: readonly string[];
             readonly serverAttempt?: components["schemas"]["AttemptResponse"];
+            readonly status?: string;
+        };
+        readonly AttemptTimingResponse: {
+            /** Format: int32 */
+            readonly currentDurationMinutes?: number;
+            /** Format: date-time */
+            readonly deadlineAt?: string;
+            /** Format: date-time */
+            readonly serverTime?: string;
             readonly status?: string;
         };
         readonly AudienceBreakdown: {
@@ -12129,6 +12167,7 @@ export interface components {
             readonly contactEmail?: string;
             readonly contactPhone?: string;
             readonly district?: string;
+            readonly location?: components["schemas"]["SchoolLocationInput"];
             readonly name: string;
             readonly principalName?: string;
             readonly schoolType: string;
@@ -15185,6 +15224,21 @@ export interface components {
             readonly schoolId?: string;
             readonly schoolName?: string;
         };
+        readonly SchoolLocation: {
+            readonly lat?: number;
+            readonly lng?: number;
+            /** Format: int32 */
+            readonly radiusM?: number;
+            readonly revision?: string;
+            readonly siteId?: string;
+        };
+        readonly SchoolLocationInput: {
+            readonly lat?: number;
+            readonly lng?: number;
+            /** Format: int32 */
+            readonly radiusM?: number;
+            readonly revision?: string;
+        };
         readonly SchoolPeriodOptions: {
             readonly hasSite?: boolean;
             readonly slots?: readonly components["schemas"]["SchoolSlot"][];
@@ -15291,6 +15345,7 @@ export interface components {
             readonly district?: string;
             readonly grades?: readonly components["schemas"]["GradeResponse"][];
             readonly id?: string;
+            readonly location?: components["schemas"]["SchoolLocation"];
             readonly name?: string;
             readonly principalName?: string;
             readonly schoolType?: string;
@@ -15594,6 +15649,7 @@ export interface components {
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteConfig: {
@@ -15602,9 +15658,11 @@ export interface components {
             readonly id?: string;
             readonly lat?: number;
             readonly lng?: number;
+            readonly main?: boolean;
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteCount: {
@@ -16405,6 +16463,7 @@ export interface components {
             readonly contactEmail?: string;
             readonly contactPhone?: string;
             readonly district?: string;
+            readonly location?: components["schemas"]["SchoolLocationInput"];
             readonly name?: string;
             readonly principalName?: string;
             readonly schoolType?: string;
@@ -23975,6 +24034,28 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseAttemptSyncResponse"];
+                };
+            };
+        };
+    };
+    readonly timing: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly attemptId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAttemptTimingResponse"];
                 };
             };
         };
