@@ -166,6 +166,14 @@ describe("roles", () => {
     expect(api.last("POST", "roles")?.body).toEqual({ actions: ["lms.grade:view"], basedOn: "role_x_books", label: "Sổ sách chỉ xem", scopeTypes: ["TENANT", "CENTER"] });
   });
 
+  test("a custom role tells which switch its screens still wait for", async () => {
+    open({ id: "role_x_guest", mode: "edit", tab: "roles" });
+    expect(await screen.findByText("Chưa mở được màn hình nào")).toBeInTheDocument();
+    expect(screen.getByText("Cần thêm: admin.workspace.access để mở «Bảng điểm lớp».")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Điểm · Xem" }));
+    await waitFor(() => expect(screen.queryByText(/^Cần thêm/)).toBeNull());
+  });
+
   test("a custom role saves its name and scopes too, and a role in use cannot be deleted", async () => {
     const { unmount } = open({ id: "role_x_guest", mode: "edit", tab: "roles" });
     fireEvent.change(await screen.findByRole("textbox", { name: /Tên vai trò/ }), { target: { value: "Hiệu trưởng trường liên kết" } });

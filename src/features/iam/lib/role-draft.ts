@@ -75,6 +75,8 @@ export function indexCatalog(catalog?: AccessCatalog) {
   return {
     actionCount: labels.size,
     labelOf: (ref: ActionRef) => labels.get(ref) ?? ref,
+    /** Whether a switch gives this permission. */
+    hasSwitch: (permission: string) => permissions.has(permission),
     money,
     /** The switch behind a permission name; the raw name when no switch covers it. */
     permissionLabel: (permission: string) => permissions.get(permission) ?? permission,

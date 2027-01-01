@@ -9,7 +9,7 @@ import { RoleChangePanel } from "@/features/iam/components/roles/role-change-pan
 import { RoleFormFields, validateRoleForm, type RoleForm } from "@/features/iam/components/roles/role-form-fields";
 import { RoleHeading } from "@/features/iam/components/roles/role-heading";
 import { RoleMoneyCard } from "@/features/iam/components/roles/role-money-card";
-import { RoleScreensCard } from "@/features/iam/components/roles/role-screens-card";
+import { DraftScreensCard, RoleScreensCard } from "@/features/iam/components/roles/role-screens-card";
 import { RoleSwitchBoard } from "@/features/iam/components/roles/role-switch-board";
 import { RolesLayout } from "@/features/iam/components/roles/roles-layout";
 import { NoteBox } from "@/features/iam/components/shared/access-parts";
@@ -93,7 +93,7 @@ export function RoleEditor({ catalog, detail, list }: { catalog: AccessCatalog; 
       side={
         <>
           <RoleMoneyCard enabled={draft} index={index} roleLabel={base.role.label} />
-          <RoleScreensCard roleLabel={base.role.label} />
+          {custom ? <DraftScreensCard catalog={catalog} enabled={draft} /> : <RoleScreensCard roleLabel={base.role.label} />}
         </>
       }
     >

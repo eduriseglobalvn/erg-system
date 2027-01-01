@@ -6,6 +6,7 @@ import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { useAccessConsole } from "@/features/iam/components/access-console-context";
 import { RoleFormFields, validateRoleForm, type RoleForm } from "@/features/iam/components/roles/role-form-fields";
 import { DiffList } from "@/features/iam/components/roles/role-change-panel";
+import { DraftScreensCard } from "@/features/iam/components/roles/role-screens-card";
 import { RoleSwitchBoard } from "@/features/iam/components/roles/role-switch-board";
 import { RolesLayout } from "@/features/iam/components/roles/roles-layout";
 import { AccessPanel, NoteBox, QueryState } from "@/features/iam/components/shared/access-parts";
@@ -70,6 +71,7 @@ export function RoleCreator({ catalog, list, roles, startFrom }: CreatorProps) {
           </Box>
         </AccessPanel>
       }
+      side={<DraftScreensCard catalog={catalog} enabled={draft} />}
     >
       <RoleFormFields
         basePicker={

@@ -104,8 +104,10 @@ export type GroupInput = { name: string; description?: string };
 export type ScopeOption = { id: string; type: ScopeType; label: string; parentLabel: string | null };
 export type ScopeFilters = { type: ScopeType; query?: string; parentId?: string };
 
-export type ScreenButton = { code: string; label: string; permission: string; roles: string[] };
-export type ScreenWidget = ScreenButton & { dataClass: DataClass };
+type ScreenItem = { code: string; label: string; permission: string; roles: string[] };
+/** `also`: permissions the click needs besides `permission`; usually empty. */
+export type ScreenButton = ScreenItem & { also: string[] };
+export type ScreenWidget = ScreenItem & { dataClass: DataClass };
 export type AccessScreen = {
   portal: string;
   portalLabel: string;
@@ -114,6 +116,8 @@ export type AccessScreen = {
   label: string;
   path: string;
   open: string[];
+  /** One name of each list must be held, `open` being the first; the right to enter the portal comes on top. */
+  requires: string[][];
   roles: string[];
   buttons: ScreenButton[];
   widgets: ScreenWidget[];

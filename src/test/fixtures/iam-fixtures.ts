@@ -103,12 +103,12 @@ const SCOPE_PARENT: Record<string, string> = { "k-1": "s-1", "s-1": "c-1" };
 
 export const iamScreens: AccessScreen[] = [
   {
-    buttons: [{ code: "admin.grades.finalize", label: "Chốt điểm", permission: "lms.grade.finalize", roles: ["Chức danh Gốc"] }],
-    code: "admin.grades", group: "Trường & lớp", label: "Bảng điểm lớp", open: ["lms.grade.read"], path: "/admin/grades", portal: "admin", portalLabel: "Cổng quản trị",
+    buttons: [{ code: "admin.grades.finalize", label: "Chốt điểm", also: [], permission: "lms.grade.finalize", roles: ["Chức danh Gốc"] }],
+    code: "admin.grades", group: "Trường & lớp", label: "Bảng điểm lớp", open: ["lms.grade.read"], path: "/admin/grades", portal: "ADMIN", requires: [["lms.grade.read"]], portalLabel: "Cổng quản trị",
     roles: ["Chức danh Gốc", "Chức danh Sổ sách", "Trường liên kết"], widgets: [],
   },
   {
-    buttons: [], code: "ams.dashboard", group: "Tài sản", label: "=Tổng quan \"tài sản\", lô mua", open: ["ams.read", "ams.unknown"], path: "/ams", portal: "ams", portalLabel: "Cổng tài sản IT", roles: ["Chức danh Gốc"],
+    buttons: [], code: "ams.dashboard", group: "Tài sản", label: "=Tổng quan \"tài sản\", lô mua", open: ["ams.read", "ams.unknown"], path: "/ams", portal: "AMS", requires: [["ams.read", "ams.unknown"]], portalLabel: "Cổng tài sản IT", roles: ["Chức danh Gốc"],
     widgets: [{ code: "ams.dashboard.value", dataClass: "MONEY", label: "Giá trị đầu tư theo tháng", permission: "ams.finance", roles: ["Chức danh Gốc", "Chức danh Sổ sách"] }],
   },
 ];

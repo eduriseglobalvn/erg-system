@@ -5,6 +5,7 @@ import { expiryText, foldText, initialsOf, lastSeenText, matchesText } from "@/f
 import { dayFromNow, expiryError, expiryInstant, grantRequest, grantStepError, type GrantDraft } from "@/features/iam/lib/grant-draft";
 import { iamErrorText } from "@/features/iam/lib/iam-errors";
 import { blankProducts, comparisonRefs, diffRefs, enabledRefs, indexCatalog, rebaseRefs, sortedRefs, toggleRef } from "@/features/iam/lib/role-draft";
+import { permissionsOf, requirementText, screenReach } from "@/features/iam/lib/screen-reach";
 import { buildScreensCsv } from "@/features/iam/lib/screens-csv";
 import { iamCatalog, iamFailure, iamRoleDetails, iamScreens } from "@/test/fixtures/iam-fixtures";
 
@@ -43,6 +44,34 @@ describe("role switches", () => {
     expect([...index.money]).toEqual(["ams.value:view"]);
     expect(index.permissionLabel("ams.finance")).toBe("Giá mua · Xem");
     expect(index.permissionLabel("nope.read")).toBe("nope.read");
+  });
+});
+
+describe("what the switches open", () => {
+  const index = indexCatalog(iamCatalog);
+  const [grades] = iamScreens;
+  const detail = { ...grades, code: "admin.detail", label: "Sổ điểm chi tiết", requires: [["lms.grade.read"], ["ams.read", "ams.finance"]] };
+  const reach = (...held: string[]) => {
+    const { open, short } = screenReach([grades, detail, iamScreens[1]], new Set(held), index);
+    return { open: open.map((screen) => screen.code), short: short.map(({ need, screens }) => `${need}: ${screens.map((screen) => screen.code).join()}`) };
+  };
+
+  test("switches stand for the permissions the catalog gives them", () => {
+    expect([...permissionsOf(iamCatalog, new Set(["lms.grade:view", "ams.value:view", "gone:view"]))].sort()).toEqual(["ams.finance", "lms.grade.read"]);
+  });
+
+  test("a screen opens when every group has one; one group short names the switch to add", () => {
+    expect(reach("admin.workspace.access", "lms.grade.read")).toEqual({ open: ["admin.grades"], short: ["Tài sản · Xem: admin.detail"] });
+    expect(reach("admin.workspace.access", "lms.grade.read", "ams.finance")).toEqual({ open: ["admin.grades", "admin.detail"], short: [] });
+  });
+
+  test("a portal the role does not enter is only a shortage when it enters none", () => {
+    expect(reach("admin.workspace.access", "ams.read").short).toEqual([]);
+    expect(reach("ams.read").short).toEqual(["ams.workspace.access: ams.dashboard"]);
+  });
+
+  test("the requirement reads as a sentence", () => {
+    expect(requirementText(detail.requires, index)).toBe("«Điểm · Xem» và «Tài sản · Xem» hoặc «Giá mua · Xem»");
   });
 });
 

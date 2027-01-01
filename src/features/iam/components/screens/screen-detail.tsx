@@ -9,8 +9,9 @@ import type { ReactNode } from "react";
 
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { AccessCard, AccessChip, ChipRow, Meta, RoleChip } from "@/features/iam/components/shared/access-parts";
-import { kindOfRoleLabel, uniqueText } from "@/features/iam/lib/access-text";
+import { kindOfRoleLabel } from "@/features/iam/lib/access-text";
 import type { CatalogIndex } from "@/features/iam/lib/role-draft";
+import { requirementText } from "@/features/iam/lib/screen-reach";
 import type { AccessScreen, RoleSummary, ScreenButton, ScreenWidget } from "@/features/iam/types/iam-types";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -35,7 +36,7 @@ export function ScreenDetail({ index, roles, screen }: { index: CatalogIndex; ro
         </Box>
         <Typography sx={{ color: "text.secondary", mt: 0.5 }} variant="body2">Đường dẫn {screen.path}. Danh sách này do máy chủ cung cấp; đổi vai trò là đổi ngay ở đây.</Typography>
       </Box>
-      <AccessCard note={`cần việc ${uniqueText(screen.open.map(index.permissionLabel)).map((label) => `«${label}»`).join(" hoặc ")}`} title="Mở màn hình">
+      <AccessCard note={`cần việc ${requirementText(screen.requires, index)}`} title="Mở màn hình">
         <Fact label="Ai mở được">{chips(screen.roles)}</Fact>
         <Fact label="Phạm vi dữ liệu thấy được"><Typography variant="body2">Theo phạm vi của lượt cấp: ai được cấp ở nơi nào thì thấy dữ liệu của nơi đó.</Typography></Fact>
       </AccessCard>
@@ -59,7 +60,7 @@ function ItemsCard({ chips, empty, index, items, note, title, what }: { chips: (
                   <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{item.label}</TableCell>
                   <TableCell>
                     <ChipRow>
-                      <Typography variant="body2">{index.permissionLabel(item.permission)}</Typography>
+                      <Typography variant="body2">{[item.permission, ...("also" in item ? item.also : [])].map(index.permissionLabel).join(" và ")}</Typography>
                       {"dataClass" in item && item.dataClass === "MONEY" ? <AccessChip tone="warning">Tiền</AccessChip> : null}
                       {"dataClass" in item && item.dataClass === "PERSONAL" ? <AccessChip tone="neutral">Thông tin cá nhân</AccessChip> : null}
                     </ChipRow>
