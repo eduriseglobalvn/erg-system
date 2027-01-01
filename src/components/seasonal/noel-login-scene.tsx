@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 
 import { noel } from "@/themes/erg-seasonal-noel";
-import { noelSnowSx } from "@/themes/erg-seasonal-noel-snow";
+import { noelSnowSx } from "@/themes/erg-seasonal-noel-flake";
 
 export function NoelSnow() {
   return Array.from({ length: 28 }, (_, i) => <Box key={i} sx={noelSnowSx(i)} />);

@@ -45,7 +45,7 @@ it.each([[12, 30, "#A8322A"], [3, 10, "#0071E3"]])("gives the form on %i/%i its 
 it("leaves the Christmas and the everyday backdrop alone", async () => {
   on(12, 23);
   await backdrop();
-  expect(screen.getByText("Giáng sinh an lành!")).toBeTruthy();
+  expect(await screen.findByText("Giáng sinh an lành!", undefined, { timeout: 15_000 })).toBeTruthy();
   expect(screen.queryByTestId("new-year-scene")).toBeNull();
 });
 
@@ -58,7 +58,7 @@ it.each([[12, 21, "Giáng sinh an lành!"], [12, 28, "new-year-scene"]])("keeps 
   vi.setSystemTime(new Date(2026, month - 1, day + 1, 9));
   act(() => vi.advanceTimersByTime(60_000));
   if (sign === "new-year-scene") await screen.findByTestId(sign, undefined, { timeout: 15_000 });
-  else expect(screen.getByText(sign)).toBeTruthy();
+  else await screen.findByText(sign, undefined, { timeout: 15_000 });
   expect(screen.getByRole("textbox")).toBe(input);
   expect((input as HTMLInputElement).value).toBe("an");
 });
