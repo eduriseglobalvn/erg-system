@@ -19,6 +19,7 @@ import { SchoolPage } from "@/features/lcms/school-management/components/school-
 import { SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
 import { SchoolClassTeachersDialog } from "@/features/lcms/school-management/components/setup/school-class-teachers-dialog";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
 import { SchoolPicker } from "@/features/lcms/school-management/monitoring/school-picker";
 import { trainingMonitorQuery } from "@/features/lcms/school-management/monitoring/training-monitor-api";
@@ -34,6 +35,7 @@ export default function SchoolClassTeachersScreen() {
   const { schools, selectSchool, selectedSchool } = useSchoolManagementContext();
   // The teacher → schools list is tenant-wide; it is read through whichever school is selected.
   const { clear, query } = useSchoolClassTeachers(selectedSchool?.id, true);
+  const { canAssignTeachers } = useSchoolActions();
   const remind = useRemindTeachers();
   const [editing, setEditing] = useState<{ teacherId?: string } | null>(null);
   const [order, setOrder] = useState<TeacherOrder>("remind");
@@ -73,10 +75,12 @@ export default function SchoolClassTeachersScreen() {
   const menu = (row: TeacherRow) => {
     const suffix = (school: TeacherSchool) => (row.schools.length > 1 ? `: ${school.schoolName}` : "");
     const actions: SchoolRowAction[] = [
-      ...(row.missing ? [{ label: "Nhắc báo giảng", onClick: () => remind.mutate([row.id], { onSuccess: () => toast.success(`Đã nhắc ${row.name}.`) }) }] : []),
-      ...row.schools.map((school) => ({ label: `Sửa lớp${suffix(school)}`, onClick: () => edit(school.schoolId, row.id) })),
-      { label: "Gán thêm trường", onClick: () => edit(undefined, row.id) },
-      ...row.schools.map((school) => ({ danger: true, label: `Gỡ khỏi trường${suffix(school)}`, onClick: () => setRemoving(school) })),
+      ...(row.missing && remind.canRemind ? [{ label: "Nhắc báo giảng", onClick: () => remind.mutate([row.id], { onSuccess: () => toast.success(`Đã nhắc ${row.name}.`) }) }] : []),
+      ...(canAssignTeachers ? [
+        ...row.schools.map((school) => ({ label: `Sửa lớp${suffix(school)}`, onClick: () => edit(school.schoolId, row.id) })),
+        { label: "Gán thêm trường", onClick: () => edit(undefined, row.id) },
+        ...row.schools.map((school) => ({ danger: true, label: `Gỡ khỏi trường${suffix(school)}`, onClick: () => setRemoving(school) })),
+      ] : []),
     ];
     return <SchoolRowMenu actions={actions} label={`Thao tác với ${row.name}`} />;
   };
@@ -86,14 +90,14 @@ export default function SchoolClassTeachersScreen() {
       actions={(
         <>
           <SchoolPicker onChange={(next) => { setSchoolId(next); if (next) selectSchool(next); }} schools={schools.filter((school) => isWorkingSchool(school) || school.id === schoolId)} value={schoolId} />
-          <ErgButton disabled={!selectedSchool} onClick={() => edit(undefined)} startIcon={<AddRoundedIcon />} variant="contained">Gán giáo viên</ErgButton>
+          {canAssignTeachers ? <ErgButton disabled={!selectedSchool} onClick={() => edit(undefined)} startIcon={<AddRoundedIcon />} variant="contained">Gán giáo viên</ErgButton> : null}
         </>
       )}
       facts={query.data ? `${covered} trên ${classCount} lớp đã có giáo viên · ${all.length} giáo viên` : undefined}
       section="/schools/class-teachers"
       title="Giáo viên phụ trách"
     >
-      {monitor.data ? <ClassTeachersPanels gaps={gaps} key={schoolId} monitor={monitor.data} onAssign={edit} /> : monitor.isPending ? <Skeleton height={280} variant="rounded" /> : null}
+      {monitor.data ? <ClassTeachersPanels gaps={gaps} key={schoolId} monitor={monitor.data} onAssign={canAssignTeachers ? edit : undefined} /> : monitor.isPending ? <Skeleton height={280} variant="rounded" /> : null}
       <SchoolPanel
         action={(
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, maxWidth: "100%" }}>
@@ -105,7 +109,7 @@ export default function SchoolClassTeachersScreen() {
       >
         {query.isError ? <Alert action={<ErgButton color="inherit" onClick={() => void query.refetch()} size="small" variant="text">Thử lại</ErgButton>} severity="error">Không tải được danh sách giáo viên phụ trách.</Alert> : null}
         {query.isPending ? <Skeleton height={320} variant="rounded" /> : rows.length ? <ClassTeachersTable menu={menu} rows={page.items} /> : query.isError ? null : (
-          <Box sx={{ color: "text.secondary", typography: "body2" }}>{all.length ? "Không có giáo viên nào khớp." : "Chưa có giáo viên nào phụ trách lớp. Bấm «Gán giáo viên» để bắt đầu."}</Box>
+          <Box sx={{ color: "text.secondary", typography: "body2" }}>{all.length ? "Không có giáo viên nào khớp." : `Chưa có giáo viên nào phụ trách lớp.${canAssignTeachers ? " Bấm «Gán giáo viên» để bắt đầu." : ""}`}</Box>
         )}
         <SchoolPager page={page} />
       </SchoolPanel>

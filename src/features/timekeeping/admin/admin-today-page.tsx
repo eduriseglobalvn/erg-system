@@ -12,6 +12,7 @@ import { formatDateVi, formatTimeVi, isIsoDate, todayInput } from "@/domain/form
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { useAdminToday, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { useCompanySettings } from "../api/timekeeping-config-query";
@@ -35,6 +36,7 @@ const APPROVALS = "/employees/teacher-absence";
 /** A01: who has punched today, who has not, and what needs action. Filters live in `?schoolId=&date=`. */
 export function AdminTodayPage() {
   const { search, update } = useAdminSearch("/employees/timekeeping");
+  const { canButton, canOpen } = useMyAccess();
   const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const schoolId = search.schoolId ?? "";
@@ -43,9 +45,9 @@ export function AdminTodayPage() {
   const { data: answer, isPlaceholderData, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
   // The hook keeps the previous day's or school's answer while the next one loads: never show, act on or export it here.
   const data = isPlaceholderData ? undefined : answer;
-  // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a single school's manager (403).
+  // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a viewer who cannot configure.
   const weekday = new Date(`${date}T00:00:00`).getDay() || 7;
-  const shifts = useCompanySettings().data?.shifts;
+  const shifts = useCompanySettings(canButton("admin.timekeeping_settings", "manage")).data?.shifts;
   const shift = date === today ? shifts?.find((item) => item.active && item.weekdays?.includes(weekday)) : undefined;
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const go = (href: string) => void navigate({ href: adminPath(href) });
@@ -61,7 +63,7 @@ export function AdminTodayPage() {
           <>
             <ErgButton disabled={!data} onClick={() => data && void exportTodayPunches(data.recentPunches ?? [], date, schools.data ?? [])} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất Excel</ErgButton>
             {/* Nothing waiting: the link stays, but no longer shouts as the page action. */}
-            <ErgButton onClick={() => go(APPROVALS)} variant={data?.pendingRequests ? "contained" : "outlined"}>Duyệt đơn · {data?.pendingRequests ?? 0}</ErgButton>
+            {canOpen(adminPath(APPROVALS)) ? <ErgButton onClick={() => go(APPROVALS)} variant={data?.pendingRequests ? "contained" : "outlined"}>Duyệt đơn · {data?.pendingRequests ?? 0}</ErgButton> : null}
           </>
         }
         title={date === today ? "Chấm công hôm nay" : `Chấm công ngày ${formatDateVi(date)}`}
@@ -97,7 +99,7 @@ export function AdminTodayPage() {
               people={data.people}
               isToday={date === today}
               onReview={setReviewing}
-              onOpen={(item) => go(`${APPROVALS}?id=${encodeURIComponent(item.targetId ?? "")}`)}
+              onOpen={canOpen(adminPath(APPROVALS)) ? (item) => go(`${APPROVALS}?id=${encodeURIComponent(item.targetId ?? "")}`) : undefined}
               onView={() => go(`/employees/timesheet${schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : ""}`)}
             />
           </Box>

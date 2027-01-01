@@ -19,6 +19,7 @@ import {
 } from "@/features/elearning/self-practice-topics/api/self-practice-topics-api";
 import { filterSelfPracticeTopics, groupSelfPracticeTopics, visibleCount } from "@/features/elearning/self-practice-topics/self-practice-topic-groups";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 
 const t = ergEnterpriseTokens;
 
@@ -83,6 +84,7 @@ export function AdminSelfPracticeTopicsRoute() {
     queryKey: selfPracticeTopicKeys.all,
     queryFn: ({ signal }) => loadSelfPracticeTopics(signal),
   });
+  const canManage = useMyAccess().canButton("admin.self_practice", "manage");
   const toggle = useMutation({
     mutationFn: ({ topicIds, visible }: { topicIds: string[]; visible: boolean }) => setSelfPracticeTopicsVisible(topicIds, visible),
     onSuccess: async (_, { topicIds, visible }) => {
@@ -126,13 +128,13 @@ export function AdminSelfPracticeTopicsRoute() {
           {!subjects.length ? <ErgEmptyState icon={<AutoStoriesRoundedIcon />} title="Không có chủ đề khớp" description="Thử từ khoá khác." /> : null}
           {subjects.map((subject) => (
             <Box key={subject.id} sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, overflow: "hidden" }}>
-              <ToggleRow label={subject.name} meta={topicMeta(subject.topics)} topics={subject.topics} level={0} pending={toggle.isPending} onToggle={onToggle} />
+              <ToggleRow label={subject.name} meta={topicMeta(subject.topics)} topics={subject.topics} level={0} pending={toggle.isPending || !canManage} onToggle={onToggle} />
               {subject.modules.map((module) => {
                 // A search shows its matches without another click.
                 const expanded = searching || open.has(module.id);
                 return (
                   <Box key={module.id}>
-                    <ToggleRow label={module.name} meta={topicMeta(module.topics)} topics={module.topics} level={1} pending={toggle.isPending} onToggle={onToggle} expanded={expanded} onExpand={searching ? undefined : () => flip(module.id)} />
+                    <ToggleRow label={module.name} meta={topicMeta(module.topics)} topics={module.topics} level={1} pending={toggle.isPending || !canManage} onToggle={onToggle} expanded={expanded} onExpand={searching ? undefined : () => flip(module.id)} />
                     {expanded ? module.topics.map((topic) => (
                       <ToggleRow
                         key={topic.topicId}
@@ -140,7 +142,7 @@ export function AdminSelfPracticeTopicsRoute() {
                         meta={topicMeta([topic])}
                         topics={[topic]}
                         level={2}
-                        pending={toggle.isPending}
+                        pending={toggle.isPending || !canManage}
                         onToggle={onToggle}
                       />
                     )) : null}

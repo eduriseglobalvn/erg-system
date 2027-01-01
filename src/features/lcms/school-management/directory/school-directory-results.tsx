@@ -18,6 +18,8 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 type Props = { menu: (row: DirectoryRow) => ReactNode; onOpen: (schoolId: string) => void; rows: ReadonlyArray<DirectoryRow> };
 
+// Only a school the server says has none; unknown stays quiet.
+const noLocation = (row: DirectoryRow) => row.school.hasLocation === false ? <Box sx={{ color: "warning.dark", ...t.type.note }}>Chưa có vị trí</Box> : null;
 const todoSx = (row: DirectoryRow) => ({ color: row.todo ? "error.dark" : "text.secondary", ...t.type.small });
 const todoText = (row: DirectoryRow) => row.todo || (row.missingTeachers === 0 ? "Đủ giáo viên" : "");
 
@@ -45,6 +47,7 @@ export function SchoolDirectoryTable({ menu, onOpen, rows }: Props) {
                 {/* The row takes the click anywhere; the name is the button for keyboards and screen readers. */}
                 <MonitorNameButton onClick={() => undefined}>{row.school.name}</MonitorNameButton>
                 <Box sx={{ color: "text.secondary", ...t.type.note }}>{row.where}</Box>
+                {noLocation(row)}
               </TableCell>
               <TableCell align="right" sx={{ typography: "h4" }}>{formatCount(row.quality)}</TableCell>
               <TableCell><QualityChip level={row.level} /></TableCell>
@@ -72,6 +75,7 @@ export function SchoolDirectoryCards({ menu, onOpen, rows }: Props) {
               <Box sx={{ minWidth: 0 }}>
                 <MonitorNameButton onClick={() => undefined}>{row.school.name}</MonitorNameButton>
                 <Box sx={{ color: "text.secondary", ...t.type.small }}>{row.where}</Box>
+                {noLocation(row)}
               </Box>
               {menu(row)}
             </Box>

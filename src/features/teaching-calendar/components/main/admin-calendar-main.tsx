@@ -20,6 +20,7 @@ import { useSchoolWeekNo } from "@/features/class-log";
 import { addDaysToDate, weekRangeLabel, weekStartOf, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { todayInput } from "@/domain/formatters/format-date";
 import { getDefaultTenantId } from "@/lib/graphql-client";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 import { RangeDeleteDialog } from "../bulk-delete/range-delete-dialog";
@@ -28,6 +29,7 @@ import { scheduleTokens } from "../shared/schedule-cell-sx";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { teacherTonesFor } from "../shared/teacher-tone";
 import { ReuseDialog } from "../reuse/reuse-dialog";
+import { useCanChangeSlot } from "../slot-change/use-can-change-slot";
 import { useSlotChangeDialogs } from "../slot-change/use-slot-change-dialogs";
 import { DaysOffLink } from "./days-off-link";
 import { DraftCard } from "./draft-card";
@@ -62,6 +64,8 @@ export function addMonthsToDate(date: string, delta: number) {
 /** Trang «Lịch giảng dạy» cua admin (6.1): thay admin-google-calendar-workspace. */
 function AdminCalendarDesktop() {
   const main = useCalendarMain();
+  const canEdit = useMyAccess().canButton("admin.schedule", "edit");
+  const canChangeSlot = useCanChangeSlot();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [reuseOpen, setReuseOpen] = useState(false);
@@ -109,8 +113,8 @@ function AdminCalendarDesktop() {
           <ErgButton onClick={() => go("/calendar/overview", `?week=${weekStartOf(main.anchor)}`)} sx={controlSx} variant="outlined">Bảng tổng</ErgButton>
           <DaysOffLink />
           {main.canDelete ? <ErgButton color="error" onClick={() => setRangeOpen(true)} sx={controlSx} variant="text">Xoá theo khoảng…</ErgButton> : null}
-          <ErgButton disabled={!reuseSchoolId} onClick={() => setReuseOpen(true)} sx={controlSx} variant="outlined">Dùng lại tuần này…</ErgButton>
-          <ErgButton onClick={() => go("/calendar/schedule")} sx={{ ...controlSx, px: 2, typography: "button" }} variant="contained">+ Xếp lịch</ErgButton>
+          {canEdit ? <ErgButton disabled={!reuseSchoolId} onClick={() => setReuseOpen(true)} sx={controlSx} variant="outlined">Dùng lại tuần này…</ErgButton> : null}
+          {canEdit ? <ErgButton onClick={() => go("/calendar/schedule")} sx={{ ...controlSx, px: 2, typography: "button" }} variant="contained">+ Xếp lịch</ErgButton> : null}
         </Stack>
       </Stack>
       <Stack direction={{ md: "row", xs: "column" }} spacing={1.5}>
@@ -120,13 +124,13 @@ function AdminCalendarDesktop() {
           schools={main.schoolOptions.map((school) => ({ id: school.schoolId, label: school.schoolName }))}
           teacherIds={main.teacherIds} teachers={main.teacherCounts.map((teacher) => ({ color: toneOf(teacher.id).border, id: teacher.id, label: teacher.name, meta: `${teacher.count} tiết` }))}
         >
-          {main.draftCards.map((draft) => <DraftCard draft={draft} events={main.events} key={draft.batch.id} shortNames={main.shortNames} />)}
+          {main.draftCards.map((draft) => <DraftCard canEdit={canEdit} draft={draft} events={main.events} key={draft.batch.id} shortNames={main.shortNames} />)}
         </MainSidePanel>
         <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
           {main.loading ? <ContentPendingSkeleton /> : main.error ? (
             <ErgErrorState action={<ErgButton onClick={main.refetch} variant="outlined">Thử lại</ErgButton>} description="Kiểm tra kết nối rồi thử lại." title="Không tải được lịch." />
           ) : !main.events.length && main.mode === "week" ? (
-            <ErgEmptyState action={<ErgButton onClick={() => go("/calendar/schedule")} variant="text">Xếp lịch</ErgButton>}  title="Chưa có tiết nào trong tuần này" />
+            <ErgEmptyState action={canEdit ? <ErgButton onClick={() => go("/calendar/schedule")} variant="text">Xếp lịch</ErgButton> : undefined}  title="Chưa có tiết nào trong tuần này" />
           ) : main.mode === "month" ? (
             <MainMonthGrid events={main.events} from={main.range.from} month={main.anchor.slice(0, 7)} onPickDay={(day) => { main.setAnchor(day); main.setMode("day"); }} />
           ) : (
@@ -146,7 +150,7 @@ function AdminCalendarDesktop() {
         />
       ) : null}
       <EventPopover
-        anchorEl={selected?.anchor ?? null} canDelete={main.canDelete} conflicts={main.conflicts} event={selected?.event ?? null}
+        anchorEl={selected?.anchor ?? null} canChange={canChangeSlot(selected?.event)} canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected?.event ?? null}
         onClose={() => setSelected(null)} onDelete={(event) => deleteEvent.mutateAsync(event).then(() => undefined)} onOpenSchedule={openSchedule}
         repeatUntil={main.repeatUntilOf(selected?.event.batchId)} toneOf={toneOf}
       />

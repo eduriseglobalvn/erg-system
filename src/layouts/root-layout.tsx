@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import Box from "@mui/material/Box";
 import { ErgToaster } from "@/components/erg-mui/erg-toaster";
+import { EnteredAccountBanner } from "@/components/portal/entered-account-banner";
 import { AppSeo } from "@/components/seo/app-seo";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
@@ -90,6 +91,7 @@ export function RootLayout() {
       <AppSeo />
       <Outlet />
       <DesktopUpdateSurface pathname={location.pathname} />
+      <EnteredAccountBanner />
       <ErgToaster richColors position="top-right" />
       <Suspense fallback={null}>
         <PushFloatingHost />

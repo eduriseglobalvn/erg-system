@@ -26,24 +26,24 @@ const STATUS_TABS: AssetStatus[] = ["deployed", "in_stock", "lent", "in_repair",
 /** Excel import/export need the backend; shown disabled so the layout matches the design. */
 export function AssetListActions() {
   const navigate = useNavigate();
-  const { canManage } = useAmsAccess();
+  const { canExportAssets, canManageLots } = useAmsAccess();
   return (
     <>
-      <Tooltip title="Có khi nối backend"><span><ErgButton disabled variant="outlined">Nhập từ Excel</ErgButton></span></Tooltip>
-      <Tooltip title="Có khi nối backend"><span><ErgButton disabled variant="outlined">Xuất Excel</ErgButton></span></Tooltip>
-      {canManage ? <ErgButton onClick={() => void navigate({ to: "/ams/lots/new" })} variant="contained">Thêm tài sản</ErgButton> : null}
+      {canManageLots ? <Tooltip title="Có khi nối backend"><span><ErgButton disabled variant="outlined">Nhập từ Excel</ErgButton></span></Tooltip> : null}
+      {canExportAssets ? <Tooltip title="Có khi nối backend"><span><ErgButton disabled variant="outlined">Xuất Excel</ErgButton></span></Tooltip> : null}
+      {canManageLots ? <ErgButton onClick={() => void navigate({ to: "/ams/lots/new" })} variant="contained">Thêm tài sản</ErgButton> : null}
     </>
   );
 }
 
 export function AssetListView() {
-  const { canSeeCost, canManage } = useAmsAccess();
+  const { canSeeCost, canManageAssets } = useAmsAccess();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<AssetListFilter>({ page: 0, size: 25 });
   const [selection, setSelection] = useState<RowSelectionState>({});
   const query = useAmsAssets(filter);
   const patch = useCallback((p: Partial<AssetListFilter>) => setFilter((f) => ({ ...f, ...p, page: 0 })), []);
-  const columns = useMemo(() => assetColumns(canSeeCost), [canSeeCost]);
+  const columns = useMemo(() => assetColumns(canSeeCost, canManageAssets), [canManageAssets, canSeeCost]);
   const data = useMemo(() => query.data?.items ?? [], [query.data]);
   const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel(), getRowId: (a) => a.id, state: { rowSelection: selection }, onRowSelectionChange: setSelection });
   const selected = Object.keys(selection).filter((id) => selection[id]);
@@ -59,7 +59,7 @@ export function AssetListView() {
       {selected.length > 0 ? (
         <Box sx={{ alignItems: "center", bgcolor: "action.selected", display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1 }}>
           <Typography sx={{ flexGrow: 1 }} variant="subtitle2">Đã chọn {selected.length} tài sản</Typography>
-          {canManage ? <ErgButton onClick={bulkEdit} size="small" variant="outlined">Sửa hàng loạt</ErgButton> : null}
+          {canManageAssets ? <ErgButton onClick={bulkEdit} size="small" variant="outlined">Sửa hàng loạt</ErgButton> : null}
           <ErgButton onClick={() => setSelection({})} size="small" variant="text">Bỏ chọn</ErgButton>
         </Box>
       ) : null}

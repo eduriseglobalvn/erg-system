@@ -19,6 +19,11 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
+const access = vi.hoisted(() => ({ manage: true }));
+vi.mock("@/features/ams/hooks/use-ams-access", async () => {
+  const { amsAccessStub } = await import("@/features/ams/assets/test-utils");
+  return { useAmsAccess: () => amsAccessStub(access) };
+});
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => nav.navigate }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({ useAuthSession: () => ({ account: { fullName: "Hoàng Đức Mạnh", email: "m@erg.edu.vn" }, session: { permissions: [] } }) }));
 const detector = vi.hoisted(() => ({ fail: false }));

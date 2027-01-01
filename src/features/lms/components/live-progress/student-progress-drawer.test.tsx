@@ -55,6 +55,12 @@ describe("StudentProgressDrawer", () => {
     expect(screen.getByText("Mở bài trên điện thoại")).toBeTruthy();
   });
 
+  it("lets the cheating note wrap, so the teacher can read all of it", async () => {
+    renderDrawer();
+    const cell = (await screen.findByText("Dấu hiệu gian lận")).nextElementSibling!;
+    expect(cell.className).not.toContain("noWrap");
+  });
+
   it("grants a retake only after the confirm dialog", async () => {
     apiRequest.mockImplementation((_url: string, init?: { method?: string }) =>
       Promise.resolve(init?.method === "POST" ? { assignmentId: "a1", studentId: "s1" } : activity));

@@ -1,35 +1,57 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const session = vi.hoisted(() => ({ permissions: [] as string[] }));
+import type { MyAccess } from "@/platform/auth/access/my-access-types";
+import { centreAccess, moneyReaderAccess } from "@/test/fixtures/my-access-fixtures";
+
+const state = vi.hoisted(() => ({ permissions: [] as string[], access: null as MyAccess | null }));
 vi.mock("@/platform/auth/hooks/use-auth-session", () => ({
-  useAuthSession: () => ({ session: { permissions: session.permissions } }),
+  useAuthSession: () => ({ session: { permissions: state.permissions } }),
 }));
+vi.mock("@/platform/auth/access/my-access-store", () => ({ isMyAccessPending: () => false, readMyAccess: () => state.access, subscribeMyAccess: () => () => undefined }));
 
 import { useAmsAccess } from "./use-ams-access";
 
+const access = () => renderHook(() => useAmsAccess()).result.current;
+const allowed = () => Object.entries(access()).filter(([, value]) => value === true).map(([key]) => key).sort();
+
+const MANAGE = [
+  "canManageAssets", "canManageContracts", "canManageLabels", "canManageLots", "canManageMovements", "canManageSites",
+  "canReportIncident", "canResolveIncident", "canRunAudit",
+];
+const DELETE = ["canDeleteAssets", "canDeleteContracts", "canDeleteSites"];
+
 describe("useAmsAccess", () => {
   beforeEach(() => {
-    session.permissions = [];
+    state.permissions = [];
+    state.access = null;
   });
 
-  it("read only is it_staff without cost", () => {
-    session.permissions = ["ams.read"];
-    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "it_staff", canSeeCost: false, canManage: false, canDelete: false, canAdmin: false });
+  it("falls back to the older wide names while the server's answer is missing", () => {
+    state.permissions = ["ams.read"];
+    expect(allowed()).toEqual([]);
+    state.permissions = ["ams.read", "ams.manage"];
+    expect(allowed()).toEqual(MANAGE);
+    state.permissions = ["ams.read", "ams.manage", "ams.delete", "ams.finance"];
+    expect(allowed()).toEqual([...MANAGE, ...DELETE, "canCloseDepreciation", "canEditCost", "canSeeCost", "canSeeTotals"].sort());
   });
 
-  it("manage + delete + finance is manager with cost", () => {
-    session.permissions = ["ams.read", "ams.manage", "ams.delete", "ams.finance"];
-    expect(renderHook(() => useAmsAccess()).result.current).toMatchObject({ role: "manager", canSeeCost: true, canManage: true, canDelete: true, canAdmin: false });
+  it("gives everything to a wildcard", () => {
+    state.permissions = ["*"];
+    expect(Object.entries(access()).filter(([, value]) => value === false)).toEqual([]);
   });
 
-  it("manage without delete is it_staff who cannot delete", () => {
-    session.permissions = ["ams.read", "ams.manage"];
-    expect(renderHook(() => useAmsAccess()).result.current).toMatchObject({ role: "it_staff", canManage: true, canDelete: false });
+  it("shows an accountant prices, depreciation and export, but nothing that changes an asset", () => {
+    state.access = moneyReaderAccess;
+    expect(allowed()).toEqual(["canCloseDepreciation", "canExportAssets", "canSeeCost", "canSeeTotals"]);
+    expect(access().canOpen("/ams/depreciation")).toBe(true);
+    expect(access().canOpen("/ams/lots/new")).toBe(false);
   });
 
-  it("wildcard is admin with everything", () => {
-    session.permissions = ["*"];
-    expect(renderHook(() => useAmsAccess()).result.current).toEqual({ role: "admin", canSeeCost: true, canManage: true, canDelete: true, canAdmin: true });
+  it("shows a centre manager assets without prices", () => {
+    state.access = centreAccess;
+    expect(allowed()).toEqual(["canReadRoles", "canReportIncident"]);
+    expect(access().canOpen("/ams/assets")).toBe(true);
+    expect(access().canOpen("/ams/depreciation")).toBe(false);
   });
 });

@@ -17,32 +17,35 @@ type Run<I> = (input: I & { dryRun: boolean }, signal?: AbortSignal) => Promise<
 export function useSlotChange<I extends object>(kind: "edit" | "swap", input: I | null, run: Run<I>, onDone: () => void) {
   const queryClient = useQueryClient();
   const tenantId = getDefaultTenantId();
+  /** STALE_VERSION: tai lai lich de dialog nhan tiet moi (version moi) roi tu xem truoc lai. */
+  const refetchIfStale = (error: unknown) => {
+    if (teachingScheduleErrorCode(error) === "STALE_VERSION") void queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", tenantId) });
+  };
+  const save = useMutation({
+    meta: { silent: true },
+    mutationFn: () => run({ ...(input as I), dryRun: false }),
+    onError: refetchIfStale,
+    onSuccess: (result) => {
+      toast.success(`Đã lưu thay đổi cho ${result.affectedCount} tiết`);
+      // Close first: the refresh below re-runs the preview, and with the version just replaced it would answer
+      // "stale" in a dialog whose change has already been saved.
+      onDone();
+      void queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", tenantId) });
+    },
+  });
+  const settled = save.isPending || save.isSuccess;
   const preview = useQuery({
-    enabled: input !== null,
+    enabled: input !== null && !settled,
     gcTime: 0,
     queryFn: ({ signal }) => run({ ...(input as I), dryRun: true }, signal),
     queryKey: teachingCalendarQueryKeys.slotChangePreview(tenantId, kind, input ?? {}),
     retry: false,
     staleTime: 0,
   });
-  /** STALE_VERSION: tai lai lich de dialog nhan tiet moi (version moi) roi tu xem truoc lai. */
-  const refetchIfStale = (error: unknown) => {
-    if (teachingScheduleErrorCode(error) === "STALE_VERSION") void queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", tenantId) });
-  };
   useEffect(() => { if (preview.error) refetchIfStale(preview.error); }, [preview.error]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = useMutation({
-    meta: { silent: true },
-    mutationFn: () => run({ ...(input as I), dryRun: false }),
-    onError: refetchIfStale,
-    onSuccess: async (result) => {
-      toast.success(`Đã lưu thay đổi cho ${result.affectedCount} tiết`);
-      await queryClient.invalidateQueries({ queryKey: teachingCalendarQueryKeys.portalRoot("lcms", tenantId) });
-      onDone();
-    },
-  });
   return {
     affected: preview.isFetching ? undefined : preview.data?.affectedCount,
-    previewError: preview.isError ? slotChangeErrorMessage(teachingScheduleErrorCode(preview.error)) : undefined,
+    previewError: preview.isError && !settled ? slotChangeErrorMessage(teachingScheduleErrorCode(preview.error)) : undefined,
     previewLoading: input !== null && preview.isFetching,
     previewState: previewState(preview.isFetching ? undefined : preview.data),
     saveError: save.isError ? slotChangeErrorMessage(teachingScheduleErrorCode(save.error)) : undefined,

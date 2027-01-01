@@ -6,6 +6,11 @@ import { amsDepreciationRows, amsDepreciationSummary } from "@/test/fixtures/ams
 
 const api = vi.hoisted(() => ({ depreciation: vi.fn(), closeDepreciation: vi.fn() }));
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
+const access = vi.hoisted(() => ({ money: true }));
+vi.mock("@/features/ams/hooks/use-ams-access", async () => {
+  const { amsAccessStub } = await import("@/features/ams/assets/test-utils");
+  return { useAmsAccess: () => amsAccessStub(access) };
+});
 
 import { DepreciationView } from "./depreciation-view";
 
@@ -13,6 +18,7 @@ const result = (closed: boolean) => ({ summary: { ...amsDepreciationSummary("202
 
 beforeEach(() => {
   vi.clearAllMocks();
+  access.money = true;
   api.depreciation.mockResolvedValue(result(false));
   api.closeDepreciation.mockResolvedValue(undefined);
 });
@@ -32,6 +38,13 @@ describe("DepreciationView", () => {
     renderWithQuery(<DepreciationView />);
     expect(await screen.findByText("Đã chốt")).toBeTruthy();
     expect((screen.getByRole("button", { name: /^Chốt sổ tháng/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows a reader the figures without the button that closes the month", async () => {
+    access.money = false;
+    renderWithQuery(<DepreciationView />);
+    expect(await screen.findByText("Giá trị còn lại")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Chốt sổ tháng/ })).toBeNull();
   });
 
   it("shows the error state and retries", async () => {

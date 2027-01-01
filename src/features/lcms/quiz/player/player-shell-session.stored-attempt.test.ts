@@ -9,7 +9,7 @@ const { startAttempt, markServerStarted } = vi.hoisted(() => ({ startAttempt: vi
 vi.mock("@/features/lcms/quiz/quiz-runtime", () => ({
   createRuntimeKey: (prefix: string) => `${prefix}-new`,
   hasServerResults: () => false,
-  localQuizAttemptStore: { markServerStarted },
+  localQuizAttemptStore: { markServerStarted, saveSession: vi.fn() },
   saveApprovedOfflineQuizSnapshot: vi.fn(),
   startAttempt,
 }));
@@ -51,6 +51,8 @@ it("moves the answers to the new attempt when the stored one was closed on the s
   expect(next.submitIdempotencyKey).toBe("submit-new");
   expect(next.clientEvents).toEqual([]);
   expect(next.deadlineAt).toBeUndefined();
+  // Nor do minutes given to the old attempt (#697).
+  expect((await ensureServerAttempt(stored("closed-9", { laterDurationMinutes: 45 }), quizPackage, "elearning")).laterDurationMinutes).toBeUndefined();
 });
 
 it("tells the student when the stored attempt is closed and no attempt is left", async () => {
@@ -68,4 +70,19 @@ it("leaves an interrupted hand-in alone", async () => {
   const session = stored("handing-in-5", { status: "submitting" });
   expect(await ensureServerAttempt(session, quizPackage, "elearning")).toBe(session);
   expect(startAttempt).not.toHaveBeenCalled();
+});
+
+it("takes the assignment's current minutes from the resume answer, and keeps what it had without them (#697)", async () => {
+  const policy = { deadlineAt: "2026-12-25T16:00:00Z", durationMinutes: 15 };
+  startAttempt.mockResolvedValueOnce({ attemptId: "open-7", policySnapshot: { ...policy, currentDurationMinutes: 45 } });
+  expect(await ensureServerAttempt(stored("open-7"), quizPackage, "elearning")).toMatchObject({ laterDurationMinutes: 45, deadlineAt: policy.deadlineAt });
+
+  startAttempt.mockResolvedValueOnce({ attemptId: "open-8", policySnapshot: policy });
+  expect(await ensureServerAttempt(stored("open-8", { laterDurationMinutes: 30 }), quizPackage, "elearning")).toMatchObject({ laterDurationMinutes: 30 });
+});
+
+it("refreshes the clock offset from the resume answer (#697)", async () => {
+  startAttempt.mockResolvedValue({ attemptId: "open-10", policySnapshot: { serverTime: new Date(Date.now() + 600_000).toISOString() } });
+  const next = await ensureServerAttempt(stored("open-10", { serverClockOffsetMs: 0 }), quizPackage, "elearning");
+  expect(next.serverClockOffsetMs).toBeGreaterThan(590_000);
 });

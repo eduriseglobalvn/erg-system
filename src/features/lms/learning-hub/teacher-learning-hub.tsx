@@ -36,15 +36,15 @@ const cardSx = { bgcolor: "background.paper", border: 1, borderColor: "divider",
 /** Học tập tab of the teacher mobile dock: entry tiles plus the class's open activities. */
 export function TeacherLearningHub() {
   // Same permission source as the dock tab that leads here.
-  const { deniedPermissions, grantedPermissions, navigate, runs = [] } = useLmsTeacherShellModel();
+  const { access, deniedPermissions, grantedPermissions, navigate, runs = [] } = useLmsTeacherShellModel();
   const open = (path: string) => (event: MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     void navigate({ href: path });
   };
-  const entries = ENTRIES.filter((entry) => canNavigateToLmsPath(entry.path, grantedPermissions, deniedPermissions));
+  const entries = ENTRIES.filter((entry) => canNavigateToLmsPath(entry.path, grantedPermissions, deniedPermissions, access));
   const progressPath = teacherPath("/homework/progress");
-  const canOpenProgress = canNavigateToLmsPath(progressPath, grantedPermissions, deniedPermissions);
+  const canOpenProgress = canNavigateToLmsPath(progressPath, grantedPermissions, deniedPermissions, access);
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, px: 2, py: 1 }}>

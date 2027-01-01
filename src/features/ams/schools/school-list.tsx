@@ -14,7 +14,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { radius } = ergEnterpriseTokens;
 
-function SchoolCard({ school, canSeeCost }: { school: AmsSchool; canSeeCost: boolean }) {
+function SchoolCard({ school, canSeeTotals }: { school: AmsSchool; canSeeTotals: boolean }) {
   const navigate = useNavigate();
   const state = ONBOARD_STATE[school.onboardState];
   return (
@@ -33,7 +33,8 @@ function SchoolCard({ school, canSeeCost }: { school: AmsSchool; canSeeCost: boo
         <AmsKeyValue label="Thiết bị" value={school.assetCount} />
         <AmsKeyValue label="Phòng máy" value={school.roomCount} />
         <AmsKeyValue label="Sự cố mở" value={school.openIncidents} />
-        {canSeeCost ? <AmsKeyValue label="Giá trị còn lại" value={formatVnd(school.bookValue)} /> : null}
+        {canSeeTotals ? <AmsKeyValue label="Đã đầu tư" value={formatVnd(school.cost)} /> : null}
+        {canSeeTotals ? <AmsKeyValue label="Giá trị còn lại" value={formatVnd(school.bookValue)} /> : null}
       </Box>
     </ButtonBase>
   );
@@ -43,7 +44,7 @@ const sum = (schools: AmsSchool[], pick: (s: AmsSchool) => number) => schools.re
 
 export function SchoolList() {
   const query = useAmsSchools();
-  const { canSeeCost } = useAmsAccess();
+  const { canSeeTotals } = useAmsAccess();
   return (
     <AmsPageFrame
       crumb="Trường học"
@@ -61,11 +62,14 @@ export function SchoolList() {
                 { label: "Trường đang có thiết bị", value: schools.length },
                 { label: "Phòng máy", value: sum(schools, (s) => s.roomCount), hint: `${sum(schools, (s) => s.assetCount)} thiết bị` },
                 { label: "Sự cố đang mở", value: sum(schools, (s) => s.openIncidents) },
-                ...(canSeeCost ? [{ label: "Giá trị còn lại", value: formatVnd(sum(schools, (s) => s.bookValue ?? 0)) }] : []),
+                ...(canSeeTotals ? [
+                  { label: "Đã đầu tư", value: formatVnd(sum(schools, (s) => s.cost ?? 0)) },
+                  { label: "Giá trị còn lại", value: formatVnd(sum(schools, (s) => s.bookValue ?? 0)) },
+                ] : []),
               ]}
             />
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-              {schools.map((school) => <SchoolCard canSeeCost={canSeeCost} key={school.id} school={school} />)}
+              {schools.map((school) => <SchoolCard canSeeTotals={canSeeTotals} key={school.id} school={school} />)}
             </Box>
           </Box>
         )}

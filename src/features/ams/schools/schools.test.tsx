@@ -21,9 +21,10 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
-vi.mock("@/features/ams/hooks/use-ams-access", () => ({
-  useAmsAccess: () => ({ role: "manager", canSeeCost: access.canSeeCost, canManage: true, canDelete: false, canAdmin: false }),
-}));
+vi.mock("@/features/ams/hooks/use-ams-access", async () => {
+  const { amsAccessStub } = await import("@/features/ams/assets/test-utils");
+  return { useAmsAccess: () => amsAccessStub({ money: access.canSeeCost }) };
+});
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => nav.navigate,
   useParams: () => nav.params,
@@ -36,7 +37,7 @@ import { SchoolDetail } from "./school-detail";
 import { SchoolList } from "./school-list";
 
 const LONG = "Trường Trung học cơ sở Nguyễn Thị Minh Khai Liên cấp Quốc tế Song ngữ Anh Việt Thành phố Hồ Chí Minh";
-const school: AmsSchool = { id: "s1", name: LONG, address: "139 Nguyễn Du", roomCount: 2, assetCount: 92, bookValue: 710000000, contractCount: 1, openIncidents: 4, onboardState: "reconciled" };
+const school: AmsSchool = { id: "s1", name: LONG, address: "139 Nguyễn Du", roomCount: 2, assetCount: 92, bookValue: 710000000, contractCount: 1, openIncidents: 4, onboardState: "reconciled", cost: 1100000000, monthlyFee: 6500000 };
 const room: AmsRoom = {
   id: "r1", schoolId: "s1", name: "Phòng máy 1", seatCount: 4, rows: 1, cols: 4,
   seats: [
@@ -46,7 +47,7 @@ const room: AmsRoom = {
     { seatNo: 4, assetIds: [], state: "empty" },
   ],
 };
-const contract: AmsContract = { id: "c1", code: "HĐT-2026-03", kind: "rental", schoolId: "s1", schoolName: LONG, startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null };
+const contract: AmsContract = { id: "c1", code: "HĐT-2026-03", kind: "rental", schoolId: "s1", schoolName: LONG, startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null, assetCost: 504000000, assetBookValue: 410000000 };
 const asset = { id: "a1", code: "ERG-PC-0001", model: "Dell 7010", serial: "SN1", status: "in_stock" };
 
 function renderUi(ui: ReactElement) {

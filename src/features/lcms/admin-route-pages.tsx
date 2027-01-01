@@ -11,7 +11,7 @@ import { adminContentPathForSection, adminContentSectionForPath } from "@/featur
 import { AdminContentOverview } from "@/features/lcms/admin-content/components/admin-content-overview";
 import { useAdminShellModel } from "@/features/lcms/admin-shell-context";
 
-const RolePermissionPage = lazy(() => import("@/features/rbac/components/role-permission-workspace").then((m) => ({ default: m.RolePermissionWorkspace })));
+const AccessConsolePage = lazy(() => import("@/features/iam/components/access-console-page").then((m) => ({ default: m.AccessConsolePage })));
 const AuditLogPage = lazy(() => import("@/features/audit/components/audit-log-page").then((m) => ({ default: m.AuditLogPage })));
 const EmployeeManagementPage = lazy(() => import("@/features/employee-management/components/employee-list-workspace").then((m) => ({ default: m.EmployeeListWorkspace })));
 const EmployeeAccessLogPage = lazy(() => import("@/features/employee-management/components/employee-access-log-workspace").then((m) => ({ default: m.EmployeeAccessLogWorkspace })));
@@ -36,13 +36,8 @@ export function AdminHomeRoute() {
   return <Suspense fallback={<ContentPendingSkeleton />}><AdminHomePage tenantId={tenantId} /></Suspense>;
 }
 
-// settings/permissions is an alias of settings/roles: one merged screen.
-export function AdminPermissionsRoute() {
-  return <AdminRolesRoute />;
-}
-
-export function AdminRolesRoute() {
-  return <Suspense fallback={<ContentPendingSkeleton />}><RolePermissionPage /></Suspense>;
+export function AdminAccessRoute() {
+  return <Suspense fallback={<ContentPendingSkeleton />}><AccessConsolePage /></Suspense>;
 }
 
 export function AdminAuditLogRoute() {

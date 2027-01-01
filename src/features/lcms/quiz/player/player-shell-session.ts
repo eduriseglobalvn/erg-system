@@ -1,3 +1,4 @@
+import { withServerTiming } from "@/features/lcms/quiz/player/server-timing";
 import {
   createRuntimeKey,
   hasServerResults,
@@ -142,7 +143,13 @@ export async function ensureServerAttempt(
   }
   confirmedAttemptIds.add(startedAttempt.attemptId);
   if (stored && startedAttempt.attemptId === session.attemptId) {
-    return session;
+    // The teacher may have changed the time since the device stored it (#697); without a socket nothing else says so.
+    // deadlineAt and currentDurationMinutes are current; the server's durationMinutes stays the value at start.
+    const policy = startedAttempt.policySnapshot;
+    if (!policy) return session;
+    const current = withServerTiming(session, policy);
+    await localQuizAttemptStore.saveSession(current);
+    return current;
   }
 
   // A stored attempt that the server replaced: the answers on the device move to the new attempt under new keys.
@@ -153,6 +160,7 @@ export async function ensureServerAttempt(
       clientEvents: [],
       deadlineAt: undefined,
       durationMinutes: undefined,
+      laterDurationMinutes: undefined,
       startIdempotencyKey: startKey,
       submitIdempotencyKey: createRuntimeKey("submit"),
     }

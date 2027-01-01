@@ -20,8 +20,8 @@ function Text({ children, meta }: { children: string; meta?: boolean }) {
 
 const dash = (v: string | null | undefined) => (v ? v : "—");
 
-/** Nguyên giá / Còn lại columns exist only when `canSeeCost`; Nhân viên IT never receives them. */
-export function assetColumns(canSeeCost: boolean): ColumnDef<AmsAsset>[] {
+/** Nguyên giá / Còn lại columns exist only when `canSeeCost`; the tick boxes serve bulk edit only. */
+export function assetColumns(canSeeCost: boolean, canSelect = true): ColumnDef<AmsAsset>[] {
   const cols: ColumnDef<AmsAsset>[] = [
     {
       id: "select",
@@ -78,6 +78,7 @@ export function assetColumns(canSeeCost: boolean): ColumnDef<AmsAsset>[] {
       { id: "bookValue", header: "Còn lại", cell: ({ row }) => <Text>{formatVnd(row.original.bookValue)}</Text> },
     );
   }
+  if (!canSelect) cols.shift();
   cols.push({ id: "warranty", header: "Bảo hành đến", cell: ({ row }) => <Text>{dash(formatDateVi(row.original.warrantyUntil))}</Text> });
   return cols;
 }

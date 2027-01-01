@@ -7,6 +7,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { todayInput } from "@/domain/formatters/format-date";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
@@ -52,7 +53,8 @@ export function TeachingHoursPage() {
   const periods = useTeachingPeriods({ ...filters, page }, isTotal);
   const printing = usePrintPeriods(filters, periods.data, JSON.stringify([filters, q, search.sheet]));
   const month = useTeachingMonthSheet(isTotal ? "" : search.sheet, search.role, !isTotal);
-  const roster = useTeachingTeachers(isTotal);
+  const mayListTeachers = useMyAccess().mayRead("users.read");
+  const roster = useTeachingTeachers(isTotal && mayListTeachers);
   const people = (roster.data ?? []).map((u) => ({ label: u.fullName.trim() || u.email, value: u.id, type: u.teacherType })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
   const teachers = people.filter((x) => !search.teacherType || x.type === search.teacherType);
   // A chosen teacher outside the list (a shared link) is still shown, by name when known.
@@ -135,7 +137,7 @@ export function TeachingHoursPage() {
           initialType={search.teacherType}
           onClose={() => setExporting(false)}
           people={people}
-          rosterFailed={roster.isError}
+          rosterFailed={roster.isError || !mayListTeachers}
           schoolId={search.schoolId || undefined}
           schoolName={search.schoolId ? schools.data?.find((s) => s.id === search.schoolId)?.name ?? "trường đang lọc" : ALL_SCHOOLS_LABEL}
           year={search.year}

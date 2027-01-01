@@ -24,6 +24,7 @@ import { type DirectoryMark, type DirectoryOrder, type DirectoryRow, directoryRo
 import { SchoolDirectoryCards, SchoolDirectoryTable } from "@/features/lcms/school-management/directory/school-directory-results";
 import { formatCount, QUALITY_META } from "@/features/lcms/school-management/monitoring/monitor-model";
 import { trainingMonitorQuery } from "@/features/lcms/school-management/monitoring/training-monitor-api";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -51,6 +52,7 @@ const ROW_LINKS = [
 export default function SchoolDirectoryScreen() {
   const { error, isLoading, refetch, saveSchool, schools, selectSchool } = useSchoolManagementContext();
   const { canAccess } = useAdminShellModel();
+  const { canCreate } = useSchoolActions();
   const navigate = useNavigate();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"), { noSsr: true });
   const [adding, setAdding] = useState(false);
@@ -79,7 +81,8 @@ export default function SchoolDirectoryScreen() {
   }
 
   async function createSchool(draft: SchoolDraft) {
-    const id = await saveSchool(draft);
+    // The dialog says a taken name at the name field.
+    const id = await saveSchool(draft, undefined, { conflictShownHere: true });
     if (id) void navigate({ href: `${adminPath("/schools/detail")}?schoolId=${encodeURIComponent(id)}` });
   }
 
@@ -97,7 +100,7 @@ export default function SchoolDirectoryScreen() {
       actions={(
         <>
           <ErgButton disabled={!shown.length} onClick={() => void exportDirectory(shown)} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Xuất danh sách</ErgButton>
-          <ErgButton onClick={() => setAdding(true)} startIcon={<AddRoundedIcon />} variant="contained">Thêm trường</ErgButton>
+          {canCreate ? <ErgButton onClick={() => setAdding(true)} startIcon={<AddRoundedIcon />} variant="contained">Thêm trường</ErgButton> : null}
         </>
       )}
       facts={schools.length ? `${working.length} trường đang hợp tác · ${total("students")} học sinh · ${total("classes")} lớp` : undefined}
@@ -107,7 +110,7 @@ export default function SchoolDirectoryScreen() {
       {error && !schools.length ? (
         <ErgErrorState action={<ErgButton onClick={() => void refetch()} variant="outlined">Thử lại</ErgButton>} description="Vui lòng kiểm tra kết nối, phiên đăng nhập hoặc quyền truy cập rồi thử lại." title="Không tải được danh sách trường" />
       ) : isLoading ? <DirectorySkeleton /> : !schools.length ? (
-        <Paper variant="outlined"><ErgEmptyState description="Bấm «Thêm trường» để tạo trường đầu tiên." title="Chưa có trường nào" /></Paper>
+        <Paper variant="outlined"><ErgEmptyState description={canCreate ? "Bấm «Thêm trường» để tạo trường đầu tiên." : undefined} title="Chưa có trường nào" /></Paper>
       ) : (
         <>
           {state === "working" && monitor.data ? <CountStrip items={MARKS.map((item) => ({ ...item, count: found.filter((row) => matchesMark(row, item.value)).length }))} label="Lọc theo đánh giá" onChange={setMark} value={mark} /> : null}

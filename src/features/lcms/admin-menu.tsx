@@ -1,4 +1,5 @@
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
+import AdminPanelSettingsRoundedIcon from "@mui/icons-material/AdminPanelSettingsRounded";
 import ApartmentRoundedIcon from "@mui/icons-material/ApartmentRounded";
 import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
@@ -16,7 +17,6 @@ import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
-import LockRoundedIcon from "@mui/icons-material/LockRounded";
 import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
@@ -173,7 +173,13 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
             path: "/employees",
             description: "Quản lý hồ sơ, tài khoản, trạng thái và nhóm quyền của nhân sự.",
           },
-          { label: "Vai trò & quyền", icon: <LockRoundedIcon />, path: "/settings/roles" },
+          {
+            id: "access-console",
+            label: "Quản lý truy cập",
+            icon: <AdminPanelSettingsRoundedIcon />,
+            path: "/access",
+            description: "Ai được làm gì, ở đâu: thành viên, nhóm, vai trò và quyền từng màn hình.",
+          },
           {
             id: "employee-access-logs",
             label: "Nhật ký đăng nhập",

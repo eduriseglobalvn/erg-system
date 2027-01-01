@@ -2,6 +2,8 @@ import { lazy, Suspense } from "react";
 import { createRoute, Navigate } from "@tanstack/react-router";
 
 import { hasAdminLikeClaims } from "@/platform/auth/permissions/admin-like";
+import { useMyAccess } from "@/platform/auth/access/my-access";
+import { readMyAccess } from "@/platform/auth/access/my-access-store";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { resolveWorkspaceLandingTarget } from "@/platform/auth/utils/access-denied";
 import { getCurrentStudentSession } from "@/platform/auth/api/student-auth-storage";
@@ -28,10 +30,12 @@ function PortalIndexPage() {
   const activePortal = resolveActivePortal();
   const auth = useAuthSession();
   const studentSession = getCurrentStudentSession();
+  const accessPending = useMyAccess(auth.session).pending;
 
   if (getDesktopRuntime() === "tauri") {
     if (studentSession) return <Navigate to="/student" replace />;
     if (auth.isHydratingProfile) return <RoutePendingSkeleton />;
+    if (accessPending) return <RoutePendingSkeleton />;
     if (auth.account) {
       const landingTarget = resolveDesktopWorkspaceLanding({
         workspaces: auth.session?.workspaces,
@@ -39,6 +43,7 @@ function PortalIndexPage() {
         portals: auth.session?.portals,
         permissions: auth.session?.permissions,
         deniedPermissions: auth.session?.deniedPermissions,
+        access: readMyAccess(),
       });
       return landingTarget
         ? <Navigate to={landingTarget.path} replace />
@@ -56,7 +61,7 @@ function PortalIndexPage() {
   if (activePortal === "lcms") return <Navigate to="/admin" replace />;
   if (activePortal === "crm") return withPortalAuth("crm", <CrmPage />, "crm.workspace.access");
   if (activePortal === "lms" || activePortal === null) {
-    if (auth.isHydratingProfile) return <RoutePendingSkeleton />;
+    if (auth.isHydratingProfile || accessPending) return <RoutePendingSkeleton />;
     const isPlatformAdmin = auth.account?.role === "admin"
       || hasAdminLikeClaims(auth.session?.permissions);
     const storedWorkspace = typeof window !== "undefined" ? window.localStorage?.getItem("erg_last_workspace") : null;
@@ -73,6 +78,7 @@ function PortalIndexPage() {
           portals: auth.session?.portals,
           permissions: auth.session?.permissions,
           deniedPermissions: auth.session?.deniedPermissions,
+          access: readMyAccess(),
         })
       : undefined;
 

@@ -10,6 +10,7 @@ import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import PaidRoundedIcon from "@mui/icons-material/PaidRounded";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import QrCodeScannerRoundedIcon from "@mui/icons-material/QrCodeScannerRounded";
@@ -22,20 +23,7 @@ import BuildRoundedIcon from "@mui/icons-material/BuildRounded";
 
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 import type { ErgMobileDockItem } from "@/components/portal/erg-mobile-dock";
-import type { AmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { amsPath } from "@/features/ams/utils/ams-format";
-
-/** Who may see a menu entry; unlisted paths need only `ams.read`. Mirrors the permission matrix rows. */
-const REQUIRES: Record<string, keyof Pick<AmsAccess, "canSeeCost" | "canManage" | "canAdmin">> = {
-  "/ams/lots/new": "canManage",
-  "/ams/onboard": "canManage",
-  "/ams/handover/new": "canManage",
-  "/ams/depreciation": "canSeeCost",
-  "/ams/sheets": "canSeeCost",
-  "/ams/roles": "canAdmin",
-  "/ams/catalog": "canAdmin",
-  "/ams/activity-log": "canAdmin",
-};
 
 const item = (id: string, label: string, path: string, icon: typeof HomeRoundedIcon): MenuItem => ({ id, label, path, icon: createElement(icon) });
 
@@ -67,7 +55,13 @@ export const AMS_MENU_GROUPS: MenuGroup[] = [
       item("ams-audit", "Kiểm kê", amsPath("/audit"), AssignmentTurnedInRoundedIcon),
     ],
   },
-  { label: "Tài chính", items: [item("ams-depreciation", "Khấu hao & báo cáo", amsPath("/depreciation"), BarChartRoundedIcon)] },
+  {
+    label: "Tài chính",
+    items: [
+      item("ams-investment", "Đầu tư theo trường", amsPath("/investment"), PaidRoundedIcon),
+      item("ams-depreciation", "Khấu hao & báo cáo", amsPath("/depreciation"), BarChartRoundedIcon),
+    ],
+  },
   {
     label: "Nhân sự",
     items: [
@@ -85,15 +79,10 @@ export const AMS_MENU_GROUPS: MenuGroup[] = [
   },
 ];
 
-/** Drops entries the role cannot open, then groups left empty. */
-export function amsMenuGroupsFor(access: AmsAccess): MenuGroup[] {
-  return AMS_MENU_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((entry) => {
-      const needs = entry.path ? REQUIRES[entry.path] : undefined;
-      return !needs || access[needs];
-    }),
-  })).filter((group) => group.items.length > 0);
+/** Drops entries whose page would be refused, then groups left empty. */
+export function amsMenuGroupsFor(canOpen: (path: string) => boolean): MenuGroup[] {
+  return AMS_MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter((entry) => !entry.path || canOpen(entry.path)) }))
+    .filter((group) => group.items.length > 0);
 }
 
 export type AmsDockId = "home" | "tasks" | "scan" | "school" | "menu";

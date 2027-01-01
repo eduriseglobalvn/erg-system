@@ -7,15 +7,16 @@ import { applySharedDeviceParam, isSharedDevice } from "@/platform/auth/api/shar
 import { getCurrentStudentSession } from "@/platform/auth/api/student-auth-storage";
 import { AuthFormPanel } from "@/platform/auth/components/auth-form-panel";
 import {
-  accessDeniedPath,
   defaultPortalRedirect,
   handleLoginSubmit,
   handleStudentLoginSubmit,
+  postLoginPath,
   resolveDefaultPostLoginRedirect,
   sanitizeRedirect,
 } from "@/platform/auth/components/portal-login-controller";
 import { getPortalLoginCopy, type PortalKey } from "@/platform/auth/components/portal-login-copy";
 import { NoticeBanner, PortalLoginShell } from "@/platform/auth/components/portal-login-presentation";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { isStudentOnlySession, misroutedStudentHome } from "@/platform/auth/permissions/student-only";
 import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
@@ -39,6 +40,7 @@ export function PortalLoginPage({ badge, description, onSignedIn, portal, title 
   const auth = useAuthSession(portal);
   const location = useLocation();
   const navigate = useNavigate();
+  const access = useMyAccess(auth.session);
   const [studentNotice, setStudentNotice] = useState<AuthSession["notice"] | null>(null);
   // ?shared-device=on|off on the login page marks this computer as shared (see shared-device.ts).
   const [sharedDevice] = useState(() => {
@@ -84,16 +86,21 @@ export function PortalLoginPage({ badge, description, onSignedIn, portal, title 
 
   const sessionWorkspaces = projectVerifiedWorkspaces({ ...(auth.session ?? teacherSession) });
   const redirectPath = redirect.split(/[?#]/, 1)[0];
-  const redirectTarget = canAccessPortal({ portal, studentSession, teacherAccount, teacherSession })
-    ? redirect
-    : portal !== "elearning" && auth.account
-      ? isAuthOnlyRedirect(portal, redirect)
-        ? redirect
-        // A learner-only account on a staff page goes to the student home, never to the denial page.
-        : misroutedStudentHome({ workspaces: sessionWorkspaces, lifecycle: auth.account.lifecycle }, redirectPath)
-          // Already on its way to a student page (a signed-in learner opening /login): let the student guard decide.
-          ?? (isStudentOnlySession(sessionWorkspaces) && canonicalWorkspaceForPath(redirectPath) === "STUDENT" ? redirect : accessDeniedPath(portal, auth.account.email, redirect))
-      : null;
+  const destination = access.loaded && auth.account ? postLoginPath(auth.account, portal, redirect, { hasExplicitRedirect, session: teacherSession }) : redirect;
+  const redirectTarget = access.pending
+    ? null
+    : canAccessPortal({ portal, studentSession, teacherAccount, teacherSession })
+      ? destination
+      : portal !== "elearning" && auth.account
+        ? isAuthOnlyRedirect(portal, redirect)
+          ? redirect
+          // A learner-only account on a staff page goes to the student home, never to the denial page.
+          : misroutedStudentHome({ workspaces: sessionWorkspaces, lifecycle: auth.account.lifecycle }, redirectPath)
+            // Already on its way to a student page (a signed-in learner opening /login): let the student guard decide.
+            ?? (isStudentOnlySession(sessionWorkspaces) && canonicalWorkspaceForPath(redirectPath) === "STUDENT"
+              ? redirect
+              : postLoginPath(auth.account, portal, redirect, { hasExplicitRedirect, session: teacherSession }))
+        : null;
 
   // A string dependency navigates once per target. <Navigate> re-fires on every render while the
   // lazy destination is pending, which loops into "Maximum update depth exceeded".

@@ -16,6 +16,7 @@ export function ErgToaster(props: ToasterProps) {
   return (
     <Sonner
       theme={theme.palette.mode}
+      toastOptions={{ closeButtonAriaLabel: "Đóng thông báo" }}
       icons={{
         success: <CheckCircleOutlineIcon sx={{ ...iconSx, color: "success.main" }} />,
         info: <InfoOutlinedIcon sx={{ ...iconSx, color: "info.main" }} />,

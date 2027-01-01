@@ -55,7 +55,7 @@ const adminGuide: HelpGuide = {
         { text: "Mở một người trong danh sách để xem hồ sơ. Ở thẻ vai trò, dùng «Gán nhóm quyền» để chọn quyền cho người đó." },
         { text: "Người nghỉ việc: dùng «Khoá tài khoản». Khi cần mở lại: «Mở khoá tài khoản».", note: "Khoá thay vì xoá để giữ lại lịch sử dạy và chấm công." },
         { text: "«Hệ thống» → «Nhật ký đăng nhập» cho biết ai đăng nhập khi nào và từ đâu." },
-        { text: "«Hệ thống» → «Vai trò & quyền»: xem mỗi vai trò được xem và được sửa những chức năng nào.", note: "Danh sách vai trò do hệ thống định nghĩa sẵn, chỉ xem. Muốn đổi quyền của một người thì gán nhóm quyền khác cho người đó." },
+        { text: "«Hệ thống» → «Quản lý truy cập»: xem ai được làm gì, ở đâu; cấp hoặc thu hồi quyền cho từng người hay cả nhóm; bật tắt từng việc của một vai trò. Chỉ muốn xem một vai trò làm được gì thì mở thẻ «Vai trò» rồi chọn vai trò đó.", note: "Bật một việc cho vai trò là mọi người đang giữ vai trò đó làm được ngay. Xem ô «Thay đổi chưa lưu» trước khi lưu." },
         { text: "«Hệ thống» → «Nhật ký hệ thống»: ai đã làm gì, lúc nào, trên toàn hệ thống. Có bộ lọc và nút xuất file." },
       ],
     },

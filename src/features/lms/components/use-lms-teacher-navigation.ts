@@ -10,6 +10,7 @@ import { withUnreadBadges } from "@/features/lms/components/lms-teacher-shell-ut
 import { canNavigateToLmsPath, filterLmsNavigation } from "@/features/lms/navigation/lms-navigation";
 import { studentPreviewHref } from "@/features/elearning/student-dashboard/utils/student-preview-class";
 import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
+import { useMyAccessAnswer } from "@/platform/auth/access/my-access";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 type Permissions = { grantedPermissions?: readonly string[]; deniedPermissions?: readonly string[] };
@@ -36,32 +37,33 @@ export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, 
     () => bootstrapPermissions?.deniedPermissions ?? session?.deniedPermissions ?? [],
     [bootstrapPermissions?.deniedPermissions, session?.deniedPermissions],
   );
+  const access = useMyAccessAnswer();
   // The entry needs the permission (filter below) and a session that only previews: a real student would land on their own portal.
   const canPreview = useIsStudentPreview();
   const previewPath = canPreview ? studentPreviewHref(previewClassId ?? "") : undefined;
   const filteredMenuGroups = useMemo(
-    () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions).map((group) => ({
+    () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions, access).map((group) => ({
       ...group,
       // Same unread counts as the bell and the mobile dock.
       items: withUnreadBadges(group.items, { "notifications-inbox": unreadNotificationCount, messages: unreadMessageCount })
         .flatMap((item) => withPreview(item, previewPath)),
     })),
-    [deniedPermissions, grantedPermissions, previewPath, unreadMessageCount, unreadNotificationCount],
+    [access, deniedPermissions, grantedPermissions, previewPath, unreadMessageCount, unreadNotificationCount],
   );
   const mobileDockItems = useMemo(
     () =>
-      visibleLmsDockItems((path) => canNavigateToLmsPath(path, grantedPermissions, deniedPermissions))
+      visibleLmsDockItems((path) => canNavigateToLmsPath(path, grantedPermissions, deniedPermissions, access))
         // Messages open from the "Tất cả" sheet.
         .map((item) => (item.id === "inbox" ? { ...item, badgeCount: unreadNotificationCount } : item.id === "all" ? { ...item, badgeCount: unreadMessageCount, badgeNoun: "tin nhắn chưa đọc" } : item)),
-    [deniedPermissions, grantedPermissions, unreadMessageCount, unreadNotificationCount],
+    [access, deniedPermissions, grantedPermissions, unreadMessageCount, unreadNotificationCount],
   );
   const mobileMoreItems = useMemo(
     () => lmsMobileMoreItems
-      .filter((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions))
+      .filter((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions, access))
       .map((item) => (item.path === teacherPath("/messages") && unreadMessageCount > 0 ? { ...item, badge: unreadMessageCount > 99 ? "99+" : unreadMessageCount } : item))
       .flatMap((item) => withPreview(item, previewPath)),
-    [deniedPermissions, grantedPermissions, previewPath, unreadMessageCount],
+    [access, deniedPermissions, grantedPermissions, previewPath, unreadMessageCount],
   );
 
-  return { grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems };
+  return { access, grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems };
 }

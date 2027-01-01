@@ -34,7 +34,7 @@ type Props = {
   /** Holds lms.class_log.approve; without it the log is read only. */
   canApprove: boolean;
   reminding: boolean;
-  onRemind: (teacherId: string) => void;
+  onRemind?: (teacherId: string) => void;
   onPickTeacher: (teacherId: string) => void;
   onDecide: (pending: PendingDecision) => void;
 };
@@ -145,7 +145,7 @@ function ApprovalBar({ review, primary, weekStart, canApprove, reminding, onRemi
         <Box component="span" sx={{ color: t.color.textMuted, flex: 1, whiteSpace: "nowrap" }}>{`${stats.confirmed}/${stats.taught} tiết đã ghi`}</Box>
         {approval.locked ? <ErgStatusChip dot={false} label="Đã xác nhận · đã khoá" tone="success" /> : blocked ? <ErgStatusChip dot={false} label={`Còn ${blocked}`} tone="warning" /> : null}
         <ErgButton onClick={() => setLogOpen(true)} size="small" variant="text">Nhật ký</ErgButton>
-        {stats.pending > 0 ? <ErgButton disabled={reminding} onClick={() => onRemind(review.teacherId)} size="small" variant="outlined">Nhắc giáo viên</ErgButton> : null}
+        {stats.pending > 0 && onRemind ? <ErgButton disabled={reminding} onClick={() => onRemind(review.teacherId)} size="small" variant="outlined">Nhắc giáo viên</ErgButton> : null}
         {!canApprove ? null : approval.locked ? <ErgButton onClick={() => ask("reopen")} size="small" variant="outlined">Mở lại sổ</ErgButton>
           : blocked ? null : <ErgButton onClick={() => ask("approve")} size="small" variant={primary ? "contained" : "outlined"}>Xác nhận sổ</ErgButton>}
       </Box>

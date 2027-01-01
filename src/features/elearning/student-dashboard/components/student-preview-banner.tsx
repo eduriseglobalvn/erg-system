@@ -14,7 +14,8 @@ export function StudentPreviewBanner({ inset = false }: { inset?: boolean }) {
   const [preview] = useState(readPreviewStudentState);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
-  if (!preview) return null;
+  // An administrator inside a real student's account has a banner of its own (EnteredAccountBanner).
+  if (!preview || preview.entered) return null;
 
   const reset = () => {
     setResetting(true);

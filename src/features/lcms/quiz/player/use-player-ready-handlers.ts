@@ -127,12 +127,16 @@ export function usePlayerReadyHandlers(rt: PlayerRuntime, ready: PlayerReady, on
   async function handleToggleBookmark() {
     if (readySession.reviewOnly) return; // memory-only session: saving it would plant a keyless "submitted" session in IndexedDB
     const nextSession = await localQuizAttemptStore.toggleBookmark(readySession, readyQuestion.id);
-    setLoadState({
-      status: "ready",
-      attempt: readyAttempt,
-      quizPackage: readyPackage,
-      restored: false,
-      session: nextSession,
+    // A time the server pushed while this was being written stays on screen.
+    setLoadState((state) => {
+      const now = state.status === "ready" && state.session.attemptId === nextSession.attemptId ? state.session : nextSession;
+      return {
+        status: "ready",
+        attempt: readyAttempt,
+        quizPackage: readyPackage,
+        restored: false,
+        session: { ...nextSession, deadlineAt: now.deadlineAt, laterDurationMinutes: now.laterDurationMinutes },
+      };
     });
   }
 

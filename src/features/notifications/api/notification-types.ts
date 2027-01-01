@@ -1,4 +1,4 @@
-export type NotificationPortal = "lms" | "lcms" | "admin" | "crm" | "elearning" | (string & {});
+export type NotificationPortal = "lms" | "lcms" | "admin" | "crm" | "elearning" | "ams" | (string & {});
 export type NotificationStatusFilter = "all" | "unread" | "read";
 export type NotificationPriority = "low" | "normal" | "high" | "urgent" | (string & {});
 /** Backend-normalised priority (INFO | IMPORTANT | URGENT); `NotificationPriority` keeps the legacy raw values. */
