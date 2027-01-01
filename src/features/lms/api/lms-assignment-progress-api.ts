@@ -46,7 +46,7 @@ export type LmsMissingLateStudent = LmsStudent & {
 
 export type LmsAssignmentProgressWorkspace = {
   tenantId?: string | null;
-  assignment: LmsAssignment;
+  assignment: LmsAssignment & { maxDurationMinutes?: number | null };
   summary: {
     submittedCount?: number | null;
     inProgressCount?: number | null;
@@ -68,6 +68,7 @@ query LmsAssignmentProgressWorkspace($input: AssignmentProgressWorkspaceInput!) 
         quizId
         subjectId
         dueAt
+        maxDurationMinutes
         status
         assignedBy
         recipientMode

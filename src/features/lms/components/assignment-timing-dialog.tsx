@@ -4,51 +4,84 @@ import InputAdornment from "@mui/material/InputAdornment";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/vi";
 import { toast } from "sonner";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
-import { dueInputToIso, isPastDue, toLocalDateInput } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
+import { isPastDue } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
 import { opensLater } from "@/features/lms/components/homework-panel";
-import { formatDateTimeVi, formatTimeVi } from "@/domain/formatters/format-date";
+import { formatDateTimeVi } from "@/domain/formatters/format-date";
 
 /**
  * Đổi giờ mở / hạn nộp / thời gian làm của bài đã giao. Học sinh đang làm thấy hạn mới ngay (topic attempt:<id>):
  * thêm giờ áp dụng ngay, bớt giờ chỉ áp cho lượt làm sau.
  */
-export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }: { assignmentId: string; dueAt?: string | null; startAt?: string | null; onClose: () => void }) {
-  const initialDue = dueAt && !Number.isNaN(Date.parse(dueAt)) ? toLocalDateInput(new Date(dueAt)) : "";
+type Props = {
+  assignmentId: string;
+  dueAt?: string | null;
+  startAt?: string | null;
+  /** undefined: not read yet. null or 0: the quiz's own time applies. */
+  maxDurationMinutes?: number | null;
+  /** A test somebody has already handed in: a later deadline hides the published results again. */
+  resultsAtRisk?: boolean;
+  onClose: () => void;
+};
+
+const toPicker = (iso?: string | null) => (iso && !Number.isNaN(Date.parse(iso)) ? dayjs(iso) : null);
+/** The ISO instant to send, or null when the field is untouched or shows the same minute. */
+const changedTo = (edited: Dayjs | null | undefined, current: Dayjs | null) =>
+  edited?.isValid() && !edited.isSame(current, "minute") ? edited.startOf("minute").toISOString() : null;
+
+export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurationMinutes, resultsAtRisk, onClose }: Props) {
   const notOpenYet = opensLater({ startAt });
-  const initialStart = startAt && !Number.isNaN(Date.parse(startAt)) ? `${toLocalDateInput(new Date(startAt))}T${formatTimeVi(startAt)}` : "";
-  const [start, setStart] = useState(initialStart);
-  const [due, setDue] = useState(initialDue);
-  const [minutes, setMinutes] = useState("");
+  // undefined = not touched: the field follows what the page reads, also when that arrives or changes behind the dialog.
+  const [startEdit, setStart] = useState<Dayjs | null>();
+  const [dueEdit, setDue] = useState<Dayjs | null>();
+  const [minutesEdit, setMinutes] = useState<string>();
   const mutation = useUpdateLmsAssignmentMutation();
-  const dueChanged = due !== initialDue;
-  const nextDueAt = dueChanged ? dueInputToIso(due) : null;
-  const nextStartAt = start && start !== initialStart ? new Date(start).toISOString() : null;
+  const initialStart = toPicker(startAt);
+  const initialDue = toPicker(dueAt);
+  const start = startEdit === undefined ? initialStart : startEdit;
+  const due = dueEdit === undefined ? initialDue : dueEdit;
+  const ownMinutes = maxDurationMinutes || 0;
+  const minutes = minutesEdit ?? (ownMinutes ? String(ownMinutes) : "");
+  const nextStartAt = changedTo(startEdit, initialStart);
+  const nextDueAt = changedTo(dueEdit, initialDue);
   const effectiveDue = nextDueAt ?? dueAt;
   const effectiveStart = nextStartAt ?? startAt;
   const startAfterDue = Boolean((nextStartAt || nextDueAt) && effectiveStart && effectiveDue && Date.parse(effectiveStart) >= Date.parse(effectiveDue));
-  // Allowed: it closes the assignment early.
+  const startError = start && !start.isValid() ? "Ngày giờ chưa đủ." : startAfterDue ? "Giờ mở phải trước hạn nộp." : "";
+  // The API reads a missing deadline as "keep the old one", so an emptied field must not pass for "no deadline".
+  const dueError = due && !due.isValid() ? "Ngày giờ chưa đủ." : !due && initialDue ? "Không bỏ được hạn nộp. Chọn ngày giờ khác." : "";
+  // Allowed: a deadline in the past closes the assignment early.
   const duePast = isPastDue(nextDueAt);
-  const parsedMinutes = minutes.trim() === "" ? null : Number(minutes);
-  const minutesValid = parsedMinutes === null || (Number.isInteger(parsedMinutes) && parsedMinutes >= 0 && parsedMinutes <= 240);
-  const canSubmit = minutesValid && !startAfterDue && (parsedMinutes !== null || Boolean(nextDueAt) || Boolean(nextStartAt)) && !mutation.isPending;
+  const typed = minutesEdit?.trim();
+  const minutesError =
+    typed === undefined || (typed === "" && !ownMinutes)
+      ? ""
+      : typed === ""
+        ? "Nhập 0 nếu muốn bỏ số phút riêng."
+        : /^\d+$/.test(typed) && Number(typed) <= 240
+          ? ""
+          : "Nhập số nguyên từ 0 đến 240.";
+  const nextMinutes = !minutesError && typed && Number(typed) !== ownMinutes ? Number(typed) : null;
+  const minutesHelp =
+    maxDurationMinutes === undefined
+      ? "Để trống: giữ nguyên. Nhập 0: dùng thời gian của đề."
+      : ownMinutes
+        ? "Nhập 0: bỏ số phút riêng, làm theo thời gian của đề."
+        : "Bài này chưa đặt số phút riêng: đang tính theo thời gian của đề.";
+  const changed = Boolean(nextStartAt || nextDueAt) || nextMinutes !== null;
+  const canSubmit = changed && !startError && !dueError && !minutesError && !mutation.isPending;
 
   async function submit() {
     if (!canSubmit) return;
     try {
-      await mutation.mutateAsync({
-        assignmentId,
-        dueAt: nextDueAt,
-        startAt: nextStartAt,
-        // 0 = bỏ giới hạn; null = giữ nguyên (API chỉ đổi trường khác null).
-        maxDurationMinutes: parsedMinutes,
-      });
+      // null = keep (the API only changes what is not null); 0 minutes = no number of its own.
+      await mutation.mutateAsync({ assignmentId, dueAt: nextDueAt, startAt: nextStartAt, maxDurationMinutes: nextMinutes });
       toast.success("Đã đổi thời gian. Học sinh đang làm thấy ngay.");
       onClose();
     } catch {
@@ -94,27 +127,30 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, onClose }
           ampm={false}
           format="DD/MM/YYYY HH:mm"
           label="Giờ mở bài"
-          onChange={(next) => setStart(next?.isValid() ? next.format("YYYY-MM-DDTHH:mm") : "")}
-          slotProps={{ textField: { error: startAfterDue, fullWidth: true, helperText: startAfterDue ? "Giờ mở phải trước hạn nộp." : "Trước giờ này học sinh chưa làm được.", sx: { mb: 2, mt: 1 } } }}
-          value={start ? dayjs(start) : null}
+          onChange={setStart}
+          slotProps={{ textField: { error: Boolean(startError), fullWidth: true, helperText: startError || "Trước giờ này học sinh chưa làm được.", sx: { mb: 2, mt: 1 } } }}
+          value={start}
+        />
+        <DateTimePicker
+          ampm={false}
+          format="DD/MM/YYYY HH:mm"
+          label="Hạn nộp"
+          onChange={setDue}
+          // A day picked where there was no deadline starts at the end of that day.
+          referenceDate={dayjs().hour(23).minute(59)}
+          slotProps={{ textField: { error: Boolean(dueError), fullWidth: true, helperText: dueError || (duePast ? "Hạn này đã qua: lưu xong, học sinh chưa làm sẽ không bắt đầu được nữa." : undefined), sx: { mb: 2, mt: 1 } } }}
+          value={due}
         />
       </LocalizationProvider>
+      {resultsAtRisk && nextDueAt && initialDue && Date.parse(nextDueAt) > initialDue.valueOf() ? (
+        <Alert severity="warning" sx={{ mb: 2 }}>Đã có em nộp bài: kết quả đã công bố sẽ ẩn lại tới hạn nộp mới.</Alert>
+      ) : null}
       <ErgTextField
-        helperText={duePast ? "Hạn này đã qua: lưu xong, học sinh chưa làm sẽ không bắt đầu được nữa." : undefined}
-        label="Hạn nộp (23:59)"
-        onChange={(event) => setDue(event.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
-        sx={{ mb: 2, mt: 1 }}
-        type="date"
-        value={due}
-      />
-      <ErgTextField
-        error={!minutesValid}
-        helperText="Để trống: giữ nguyên. Nhập 0: không giới hạn thời gian."
+        error={Boolean(minutesError)}
+        helperText={minutesError || minutesHelp}
         label="Thời gian làm bài"
         onChange={(event) => setMinutes(event.target.value)}
-        slotProps={{ htmlInput: { max: 240, min: 0 }, input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> } }}
-        type="number"
+        slotProps={{ htmlInput: { inputMode: "numeric" }, input: { endAdornment: <InputAdornment position="end">phút</InputAdornment> } }}
         value={minutes}
       />
     </ErgDialog>
