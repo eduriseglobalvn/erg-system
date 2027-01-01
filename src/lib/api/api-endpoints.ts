@@ -55,7 +55,6 @@ export const API_ENDPOINTS = {
   },
   rbac: {
     assignableRoles: "/api/v1/rbac/assignable-roles" as ContractPath,
-    catalog: "/api/v1/rbac/catalog" as ContractPath,
   },
   // Access console "Quản lý truy cập".
   iam: {
