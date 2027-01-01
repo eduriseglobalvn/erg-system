@@ -55,9 +55,10 @@ export function usePlayerDerivedState({
   const testingDurationSeconds = Math.max(activeQuiz?.settings.timeLimitMinutes ?? 0, 0) * 60;
   // A practice quiz assigned with a time limit is cut off by the server too, so it gets the same clock (BUG-G-009).
   const timed = isTestingMode || (activeSession?.durationMinutes ?? 0) > 0;
-  // The teacher may change the time while the attempt runs: the server pushes the deadline in force (null = no limit).
+  // The teacher may change the time while the attempt runs: the server pushes a `timing` frame with the deadline in
+  // force (null = no limit) and the assignment's own minutes (null or 0 = none).
   const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
-  const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null; durationMinutes?: number } | null>(null);
+  const [pushed, setPushed] = useState<{ attemptId: string; deadlineAt?: string; durationMinutes: number } | null>(null);
   // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
   // One id per page load: a reconnect of the same page is not counted as a new open on the teacher's view.
   const [openId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -71,13 +72,9 @@ export function usePlayerDerivedState({
       toast.error(message || "Bài này vừa được mở trên một thiết bị khác, nên đã đóng ở thiết bị này.", { id: "attempt-taken-over", duration: Infinity });
       return;
     }
-    if (frame.type !== "deadline" || !liveAttemptId) return;
+    if (frame.type !== "timing" || !liveAttemptId) return;
     const data = frame.data as { deadlineAt?: string | null; durationMinutes?: number | null } | undefined;
-    const raw = data?.deadlineAt;
-    const ms = raw ? Date.parse(raw) : Number.NaN;
-    // Minutes absent: an older server, keep the session's. null or 0: none of its own.
-    const durationMinutes = data?.durationMinutes === undefined ? undefined : data.durationMinutes ?? 0;
-    setPushed({ attemptId: liveAttemptId, deadlineMs: Number.isFinite(ms) ? ms : null, durationMinutes });
+    setPushed({ attemptId: liveAttemptId, deadlineAt: data?.deadlineAt ?? undefined, durationMinutes: data?.durationMinutes ?? 0 });
   }, { subscribeData: presence });
   useEffect(() => {
     if (!liveAttemptId) return;
@@ -97,11 +94,10 @@ export function usePlayerDerivedState({
     ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)
     : null;
   // A pushed null lifts the assignment limit; a test still keeps its own quiz clock.
-  // With no minutes of its own the pushed time is only the due date, and the quiz's clock still runs (#697).
-  const pushedDeadline = push && push.deadlineMs !== null && activeSession
-    ? attemptDeadlineMs({ ...activeSession, deadlineAt: new Date(push.deadlineMs).toISOString(), durationMinutes: push.durationMinutes ?? activeSession.durationMinutes }, testingDurationSeconds, portableOffline)
-    : null;
-  const deadlineAt = !push ? startedDeadline : pushedDeadline ?? (isTestingMode ? startedDeadline : null);
+  // Same rule as a fresh load: own minutes = the server's deadline; none = the earlier of it and the quiz's limit.
+  const deadlineAt = push && activeSession
+    ? attemptDeadlineMs({ ...activeSession, deadlineAt: push.deadlineAt, durationMinutes: push.durationMinutes }, isTestingMode ? testingDurationSeconds : 0)
+    : startedDeadline;
   const attemptServerNowMs = activeSession ? serverNowMs(activeSession, undefined, portableOffline) : null;
   const attemptExpired = timeUp || (deadlineAt !== null && attemptServerNowMs !== null && attemptServerNowMs >= deadlineAt);
 

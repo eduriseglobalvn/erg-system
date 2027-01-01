@@ -35,39 +35,71 @@ function practice(): PlayerLoadState {
   };
 }
 
-describe("usePlayerDerivedState pushed deadline", () => {
-  it("follows attempt:<id> and applies a longer or removed limit at once", () => {
-    const { result } = renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState: practice(), reviewingSubmittedAttempt: false, timeUp: false }));
-    expect(result.current.deadlineAt).toBe(START + 600_000);
-    const latest = () => topics.at(-1)!;
-    expect(latest().topic).toBe("attempt:att-1");
+const MIN = 60_000;
+const at = (minutes: number) => new Date(START + minutes * MIN).toISOString();
 
-    act(() => latest().onFrame({ topic: "attempt:att-1", type: "deadline", data: { deadlineAt: new Date(START + 900_000).toISOString() } }));
-    expect(result.current.deadlineAt).toBe(START + 900_000);
+/** A running attempt: the quiz's own limit (0 = none), testing or practice, and the assignment's minutes at start. */
+function running(mode: "testing" | "training", quizMinutes: number, ownMinutes: number | undefined, deadlineAt: string | undefined) {
+  const state = practice() as Extract<PlayerLoadState, { status: "ready" }>;
+  state.quizPackage.quiz.settings = { ...state.quizPackage.quiz.settings, mode, timeLimitMinutes: quizMinutes };
+  state.session = { ...state.session, durationMinutes: ownMinutes, deadlineAt };
+  return state;
+}
 
-    act(() => latest().onFrame({ topic: "attempt:att-1", type: "deadline", data: { deadlineAt: null } }));
-    expect(result.current.deadlineAt).toBeNull();
-    expect(result.current.attemptExpired).toBe(false);
+function clock(loadState: PlayerLoadState) {
+  const { result } = renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }));
+  const frame = (type: string, data: object) => act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type, data }));
+  const timing = (deadlineAt: string | null, durationMinutes: number | null) => frame("timing", { deadlineAt, durationMinutes });
+  return { result, frame, timing, minutesLeftAtStart: () => (result.current.deadlineAt === null ? null : (result.current.deadlineAt - START) / MIN) };
+}
+
+describe("usePlayerDerivedState pushed time (#697)", () => {
+  it("60 to 90 minutes moves the running clock; with no channel it stays as it started", () => {
+    const c = clock(running("testing", 10, 60, at(60)));
+    expect(topics.at(-1)!.topic).toBe("attempt:att-1");
+    expect(c.minutesLeftAtStart()).toBe(60);
+    c.timing(at(90), 90);
+    expect(c.minutesLeftAtStart()).toBe(90);
   });
 
-  it("a pushed due date does not replace the quiz's own clock when the assignment sets no minutes (#697)", () => {
-    const loadState = practice() as Extract<PlayerLoadState, { status: "ready" }>;
-    loadState.quizPackage.quiz.settings = { ...loadState.quizPackage.quiz.settings, mode: "testing", timeLimitMinutes: 10 };
-    loadState.session = { ...loadState.session, durationMinutes: undefined, deadlineAt: new Date(START + 86_400_000).toISOString() };
-    const { result } = renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }));
-    const push = (data: object) => act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type: "deadline", data }));
-    expect(result.current.deadlineAt).toBe(START + 600_000);
+  it.each([null, 0])("45 minutes to none (%j) on a quiz with its own limit goes back to the quiz's clock", (none) => {
+    const c = clock(running("testing", 10, 45, at(45)));
+    c.timing(at(1440), none);
+    expect(c.minutesLeftAtStart()).toBe(10);
+  });
 
-    push({ deadlineAt: new Date(START + 86_400_000).toISOString(), durationMinutes: null });
-    expect(result.current.deadlineAt).toBe(START + 600_000);
+  it("none to 45 takes the assignment's minutes over the quiz's", () => {
+    const c = clock(running("testing", 10, undefined, at(1440)));
+    expect(c.minutesLeftAtStart()).toBe(10);
+    c.timing(at(45), 45);
+    expect(c.minutesLeftAtStart()).toBe(45);
+    // The due date still ends it when it comes before the quiz's limit.
+    c.timing(at(5), null);
+    expect(c.minutesLeftAtStart()).toBe(5);
+  });
 
-    // The teacher gives it 30 minutes of its own: those win over the quiz's 10.
-    push({ deadlineAt: new Date(START + 1_800_000).toISOString(), durationMinutes: 30 });
-    expect(result.current.deadlineAt).toBe(START + 1_800_000);
+  it("practice follows its minutes, and without them only the due date, never the quiz's limit", () => {
+    const c = clock(running("training", 10, 30, at(30)));
+    c.timing(at(45), 45);
+    expect(c.minutesLeftAtStart()).toBe(45);
+    c.timing(at(1440), null);
+    expect(c.minutesLeftAtStart()).toBe(1440);
+  });
 
-    // A due date earlier than the quiz's clock still ends the attempt.
-    push({ deadlineAt: new Date(START + 300_000).toISOString(), durationMinutes: 0 });
-    expect(result.current.deadlineAt).toBe(START + 300_000);
+  it("no limit anywhere: no clock; a test keeps the quiz's", () => {
+    const untimed = clock(running("training", 0, 10, at(10)));
+    untimed.timing(null, null);
+    expect(untimed.result.current.deadlineAt).toBeNull();
+    expect(untimed.result.current.attemptExpired).toBe(false);
+    const test = clock(running("testing", 10, undefined, undefined));
+    test.timing(null, null);
+    expect(test.minutesLeftAtStart()).toBe(10);
+  });
+
+  it("ignores the old deadline frame, which carries no minutes", () => {
+    const c = clock(running("testing", 10, undefined, at(1440)));
+    c.frame("deadline", { deadlineAt: at(1440) });
+    expect(c.minutesLeftAtStart()).toBe(10);
   });
 
   it("reports presence (question index, tab hidden) on subscribe, question change and tab switch", () => {
