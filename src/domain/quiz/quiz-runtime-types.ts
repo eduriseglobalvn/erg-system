@@ -108,6 +108,8 @@ export type StartAttemptResult = {
     /** Server clock when the response was built. */
     serverTime?: string;
     durationMinutes?: number;
+    /** On a resume only: the assignment's own minutes now (0 = none). */
+    currentDurationMinutes?: number;
   };
 };
 

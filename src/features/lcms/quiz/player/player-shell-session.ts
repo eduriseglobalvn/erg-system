@@ -143,10 +143,14 @@ export async function ensureServerAttempt(
   confirmedAttemptIds.add(startedAttempt.attemptId);
   if (stored && startedAttempt.attemptId === session.attemptId) {
     // The teacher may have changed the time since the device stored it (#697); without a socket nothing else says so.
-    // Only deadlineAt is current: the server's durationMinutes stays the value at start.
+    // deadlineAt and currentDurationMinutes are current; the server's durationMinutes stays the value at start.
     const policy = startedAttempt.policySnapshot;
     if (!policy) return session;
-    const current = { ...session, deadlineAt: policy.deadlineAt ?? undefined };
+    const current = {
+      ...session,
+      deadlineAt: policy.deadlineAt ?? undefined,
+      laterDurationMinutes: policy.currentDurationMinutes ?? session.laterDurationMinutes,
+    };
     await localQuizAttemptStore.saveSession(current);
     return current;
   }

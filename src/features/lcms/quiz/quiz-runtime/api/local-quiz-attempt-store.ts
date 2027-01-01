@@ -229,6 +229,7 @@ export const localQuizAttemptStore = {
       ...(policy?.deadlineAt ? { deadlineAt: policy.deadlineAt } : {}),
       ...(policy?.durationMinutes ? { durationMinutes: policy.durationMinutes } : {}),
       ...(serverClockOffsetMs !== undefined ? { serverClockOffsetMs } : {}),
+      ...(policy?.currentDurationMinutes !== undefined ? { laterDurationMinutes: policy.currentDurationMinutes } : {}),
       clientEvents: [
         ...session.clientEvents,
         {

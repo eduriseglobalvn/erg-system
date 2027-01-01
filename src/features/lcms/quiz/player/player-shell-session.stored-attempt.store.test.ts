@@ -68,3 +68,10 @@ it("the minutes given since the start are read back from the device (#697)", asy
 
   expect((await localQuizAttemptStore.getSession("assignment-1", "quiz-1"))?.laterDurationMinutes).toBe(45);
 });
+
+it("a second machine starts with the assignment's current minutes (#697)", async () => {
+  const fresh = await createFreshLocalSession("assignment-1", quizPackage);
+  const started = await localQuizAttemptStore.markServerStarted(fresh, { attemptId: "server-1", policySnapshot: { durationMinutes: 15, currentDurationMinutes: 45 } });
+
+  expect(started).toMatchObject({ durationMinutes: 15, laterDurationMinutes: 45 });
+});

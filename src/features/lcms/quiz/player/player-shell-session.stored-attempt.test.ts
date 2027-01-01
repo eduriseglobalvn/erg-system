@@ -9,7 +9,7 @@ const { startAttempt, markServerStarted } = vi.hoisted(() => ({ startAttempt: vi
 vi.mock("@/features/lcms/quiz/quiz-runtime", () => ({
   createRuntimeKey: (prefix: string) => `${prefix}-new`,
   hasServerResults: () => false,
-  localQuizAttemptStore: { markServerStarted },
+  localQuizAttemptStore: { markServerStarted, saveSession: vi.fn() },
   saveApprovedOfflineQuizSnapshot: vi.fn(),
   startAttempt,
 }));
@@ -68,4 +68,13 @@ it("leaves an interrupted hand-in alone", async () => {
   const session = stored("handing-in-5", { status: "submitting" });
   expect(await ensureServerAttempt(session, quizPackage, "elearning")).toBe(session);
   expect(startAttempt).not.toHaveBeenCalled();
+});
+
+it("takes the assignment's current minutes from the resume answer, and keeps what it had without them (#697)", async () => {
+  const policy = { deadlineAt: "2026-12-25T16:00:00Z", durationMinutes: 15 };
+  startAttempt.mockResolvedValueOnce({ attemptId: "open-7", policySnapshot: { ...policy, currentDurationMinutes: 45 } });
+  expect(await ensureServerAttempt(stored("open-7"), quizPackage, "elearning")).toMatchObject({ laterDurationMinutes: 45, deadlineAt: policy.deadlineAt });
+
+  startAttempt.mockResolvedValueOnce({ attemptId: "open-8", policySnapshot: policy });
+  expect(await ensureServerAttempt(stored("open-8", { laterDurationMinutes: 30 }), quizPackage, "elearning")).toMatchObject({ laterDurationMinutes: 30 });
 });
