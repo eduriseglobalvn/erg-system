@@ -10,6 +10,7 @@ import { ErgDataTableShell, ErgMetricStrip, ErgStatusChip, ErgTable } from "@/co
 import { useAmsAuditRounds } from "@/features/ams/api/ams-query";
 import type { AmsAuditRound } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { PendingBackendButton } from "@/features/ams/operations/pending-backend-button";
 import { dateOrDash, TruncatedName } from "@/features/ams/schools/schools-common";
 import type { AmsTone } from "@/features/ams/utils/ams-format";
@@ -25,9 +26,10 @@ const total = (rounds: AmsAuditRound[], pick: (r: AmsAuditRound) => number) => r
 
 export function AuditView() {
   const query = useAmsAuditRounds();
+  const { canRunAudit } = useAmsAccess();
   return (
     <AmsPageFrame
-      actions={<PendingBackendButton label="Đợt mới" />}
+      actions={canRunAudit ? <PendingBackendButton label="Đợt mới" /> : undefined}
       crumb="Vận hành / Kiểm kê"
       description="Nhân viên IT kiểm bằng điện thoại, mất mạng vẫn làm được, có mạng thì tự gửi lên"
       title="Kiểm kê"

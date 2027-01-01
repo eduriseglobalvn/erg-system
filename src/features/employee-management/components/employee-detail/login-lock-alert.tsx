@@ -4,7 +4,7 @@ import Stack from "@mui/material/Stack";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 
-export function LoginLockAlert({ lockedUntil, onUnlock, unlocking }: { lockedUntil: string; onUnlock: () => void; unlocking: boolean }) {
+export function LoginLockAlert({ lockedUntil, onUnlock, unlocking }: { lockedUntil: string; /** Absent: this person may not unlock. */ onUnlock?: () => void; unlocking: boolean }) {
   const time = formatTimeVi(lockedUntil);
 
   return (
@@ -12,7 +12,7 @@ export function LoginLockAlert({ lockedUntil, onUnlock, unlocking }: { lockedUnt
       <Alert severity="warning">
         {time ? `Đang bị khoá đến ${time}` : "Đang bị khoá"} do nhập sai mật khẩu nhiều lần.
       </Alert>
-      <ErgButton
+      {onUnlock ? <ErgButton
         loading={unlocking}
         onClick={onUnlock}
         startIcon={<LockOpenRoundedIcon fontSize="small" />}
@@ -21,7 +21,7 @@ export function LoginLockAlert({ lockedUntil, onUnlock, unlocking }: { lockedUnt
         variant="outlined"
       >
         Mở khoá đăng nhập
-      </ErgButton>
+      </ErgButton> : null}
     </Stack>
   );
 }

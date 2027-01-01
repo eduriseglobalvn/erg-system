@@ -8,9 +8,10 @@ const access = vi.hoisted(() => ({ canSeeCost: true }));
 const api = vi.hoisted(() => ({ dashboard: vi.fn() }));
 
 vi.mock("@/features/ams/api/ams-api", () => ({ amsApi: api }));
-vi.mock("@/features/ams/hooks/use-ams-access", () => ({
-  useAmsAccess: () => ({ role: "manager", canSeeCost: access.canSeeCost, canManage: true, canDelete: false, canAdmin: false }),
-}));
+vi.mock("@/features/ams/hooks/use-ams-access", async () => {
+  const { amsAccessStub } = await import("@/features/ams/assets/test-utils");
+  return { useAmsAccess: () => amsAccessStub({ money: access.canSeeCost }) };
+});
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
 import { DashboardView } from "./dashboard-view";

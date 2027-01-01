@@ -9,6 +9,7 @@ import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { formatDateTimeVi, formatTimeVi } from "@/domain/formatters/format-date";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { useCorrectDay, usePersonDay } from "../api/timekeeping-admin-query";
 import type { DayRecord } from "../api/timekeeping-types";
 import { unitsVi } from "../components/my-timesheet/timesheet-summary";
@@ -88,6 +89,7 @@ function CorrectForm({ onDone, record }: { onDone: () => void; record: DayRecord
 }
 
 function Body({ onDone, record }: { onDone: () => void; record: DayRecord }) {
+  const canEdit = useMyAccess().canButton("admin.timesheet", "edit");
   const meta = codeMeta(record.code ?? "");
   const punches = record.punches ?? [];
   const attempts = record.attempts ?? [];
@@ -135,7 +137,7 @@ function Body({ onDone, record }: { onDone: () => void; record: DayRecord }) {
           })}
         </Section>
       ) : null}
-      {record.blockCode ? <Alert severity="info">{BLOCK_TEXT[record.blockCode] ?? "Không sửa được công ngày này."}</Alert> : <CorrectForm onDone={onDone} record={record} />}
+      {!canEdit ? null : record.blockCode ? <Alert severity="info">{BLOCK_TEXT[record.blockCode] ?? "Không sửa được công ngày này."}</Alert> : <CorrectForm onDone={onDone} record={record} />}
     </Box>
   );
 }

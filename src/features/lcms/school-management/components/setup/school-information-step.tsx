@@ -14,6 +14,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 
 /** Called before the flow leaves this step; it runs `go` itself once the changes are saved or undone. */
@@ -26,6 +27,7 @@ export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard:
 }
 
 function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; saveSchool: (draft: SchoolDraft, schoolId?: string) => Promise<string>; school: PartnerSchool }) {
+  const { canUpdate } = useSchoolActions();
   const [draft, setDraft] = useState<SchoolDraft>(() => toDraft(school));
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -84,14 +86,14 @@ function SchoolInformationForm({ onLeaveGuard, saveSchool, school }: { onLeaveGu
       title="Thông tin trường"
     >
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
-        <TextField error={nameMissing} helperText={nameMissing ? "Tên trường không được trống" : undefined} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
-        <TextField label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
-        <TextField label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
-        <TextField label="Địa chỉ" value={draft.address} onChange={(event) => field("address", event.target.value)} sx={{ gridColumn: { sm: "span 2" } }} />
-        <TextField label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
-        <TextField label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(event) => field("principal", event.target.value)} />
-        <TextField label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
-        <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
+        <TextField disabled={!canUpdate} error={nameMissing} helperText={nameMissing ? "Tên trường không được trống" : undefined} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
+        <TextField disabled={!canUpdate} label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
+        <TextField disabled={!canUpdate} label="Địa chỉ" value={draft.address} onChange={(event) => field("address", event.target.value)} sx={{ gridColumn: { sm: "span 2" } }} />
+        <TextField disabled={!canUpdate} label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(event) => field("principal", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
       <Typography color="text.secondary" variant="caption">Mã trường: {school.id}</Typography>
     </SchoolPanel>

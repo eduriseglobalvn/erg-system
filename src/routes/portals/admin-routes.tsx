@@ -56,6 +56,7 @@ const REDIRECT_ONLY_SEGMENTS = ["setting/setting-center-role", "employees/face-d
 
 /** Component of each Admin menu entry; legacy entries without a real screen were removed (owner decision 18/11/2026). */
 function adminPageFor(wPath: string) {
+  if (wPath === "access") return page("AdminAccessRoute");
   if (wPath === "settings/permissions") return page("AdminPermissionsRoute");
   if (wPath === "settings/roles") return page("AdminRolesRoute");
   if (wPath === "settings/audit-log") return page("AdminAuditLogRoute");

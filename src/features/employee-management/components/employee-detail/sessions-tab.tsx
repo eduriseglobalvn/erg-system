@@ -16,7 +16,7 @@ export function EmployeeSessionsTab({
   onRevoke,
   sessions,
 }: {
-  onRevoke: (sessionId: string) => void;
+  onRevoke?: (sessionId: string) => void;
   sessions: EmployeeSessions;
 }) {
   return (
@@ -102,7 +102,7 @@ export function EmployeeSessionsTab({
                   </Box>
                 </Box>
 
-                {!isRevoked ? (
+                {!isRevoked && onRevoke ? (
                   <Button variant="contained"
                     size="small"
                     onClick={() => onRevoke(session.sessionId)}

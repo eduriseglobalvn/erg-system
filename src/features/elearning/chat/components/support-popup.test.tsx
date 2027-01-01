@@ -8,6 +8,12 @@ import { loadMessages, loadSupportQueue, loadSupportStaff, type ChatConversation
 import { SupportPopup } from "./support-popup";
 
 const holder = vi.hoisted(() => ({ fake: null as unknown, path: "/admin" }));
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { viewOnlySchoolAccess: answer } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? answer : null, {}) };
+});
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@tanstack/react-router", () => ({
   Link: "a",
@@ -23,6 +29,8 @@ const renderPopup = () => render(
 beforeEach(() => {
   holder.fake = createFakeRealtime();
   holder.path = "/admin";
+  viewer.readOnly = false;
+  vi.mocked(loadSupportQueue).mockReset();
   vi.mocked(loadSupportStaff).mockResolvedValue([]);
   vi.mocked(loadSupportQueue).mockResolvedValue([{
     id: "s1", kind: "SUPPORT", title: "Bảo Ngọc", unreadCount: 0, readOnly: false, supportStatus: "OPEN", assigneeUserId: null, lastMessage: null,
@@ -68,5 +76,13 @@ it("hidesOnTheSupportPageAndForAccountsWithoutTheQueue", async () => {
   vi.mocked(loadSupportQueue).mockClear().mockRejectedValue(new Error("forbidden"));
   renderPopup();
   await vi.waitFor(() => expect(loadSupportQueue).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: "Hỗ trợ" })).toBeNull();
+});
+
+it("asks nothing and shows nothing for someone who does not answer support", async () => {
+  viewer.readOnly = true;
+  renderPopup();
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  expect(loadSupportQueue).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Hỗ trợ" })).toBeNull();
 });

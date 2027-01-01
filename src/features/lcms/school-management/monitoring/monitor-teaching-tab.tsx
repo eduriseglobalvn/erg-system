@@ -188,7 +188,7 @@ function TeacherPanel({ view }: { view: MonitorView }) {
                     <TableCell align="right">{teacher.missingReports} tiết</TableCell>
                     <TableCell align="right">{formatPercent(percent(teacher.done, teacher.assigned))}</TableCell>
                     <TableCell align="right">
-                      <ErgButton aria-label={`Nhắc ${teacher.name}`} disabled={reminded} loading={remind.isPending && remind.variables?.includes(teacher.id)} onClick={() => remind.mutate([teacher.id])} size="small" variant="outlined">{reminded ? "Đã nhắc" : "Nhắc"}</ErgButton>
+                      {remind.canRemind ? <ErgButton aria-label={`Nhắc ${teacher.name}`} disabled={reminded} loading={remind.isPending && remind.variables?.includes(teacher.id)} onClick={() => remind.mutate([teacher.id])} size="small" variant="outlined">{reminded ? "Đã nhắc" : "Nhắc"}</ErgButton> : null}
                     </TableCell>
                   </TableRow>
                 );

@@ -4,13 +4,11 @@ import { useLocation } from "@tanstack/react-router";
 import type { PortalInfo, PortalMobileDock } from "@/components/portal/ErgPortalLayout";
 import { AmsMenuSheet } from "@/features/ams/components/ams-menu-sheet";
 import { amsMenuGroupsFor, amsMobileDockItems, resolveAmsDockId, type AmsDockId } from "@/features/ams/components/ams-shell-config";
-import { useAmsAccess, type AmsRole } from "@/features/ams/hooks/use-ams-access";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
-
-const ROLE_LABEL: Record<AmsRole, string> = { admin: "Quản trị AMS", manager: "Quản lý", it_staff: "Nhân viên IT" };
 
 /** Menu groups, portal info and phone dock for the desktop shell and the phone frame (same pruning in both). */
 export function useAmsShellModel() {
@@ -21,7 +19,7 @@ export function useAmsShellModel() {
   const userEmail = account?.email ?? "";
   const initials = nameInitials(userName) || "IT";
 
-  const menuGroups = useMemo(() => amsMenuGroupsFor(access), [access]);
+  const menuGroups = useMemo(() => amsMenuGroupsFor(access.canOpen), [access.canOpen]);
   const portalInfo: PortalInfo = useMemo(
     () => ({
       name: "ERG AMS",
@@ -39,7 +37,7 @@ export function useAmsShellModel() {
     () => ({
       ariaLabel: "Điều hướng thiết bị",
       activeId: resolveAmsDockId(pathname),
-      items: amsMobileDockItems(initials),
+      items: amsMobileDockItems(initials).filter((item) => item.opensSheet || access.canOpen(item.path)),
       renderSheet: (sheet) => (
         <AmsMenuSheet
           account={{ email: userEmail, initials, name: userName }}
@@ -52,11 +50,10 @@ export function useAmsShellModel() {
             window.location.reload();
           }}
           open={sheet.open}
-          roleLabel={ROLE_LABEL[access.role]}
         />
       ),
     }),
-    [access.role, initials, menuGroups, pathname, userEmail, userName],
+    [access.canOpen, initials, menuGroups, pathname, userEmail, userName],
   );
 
   return { access, menuGroups, mobileDock, portalInfo };

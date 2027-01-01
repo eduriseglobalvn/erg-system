@@ -10,6 +10,7 @@ import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { scheduleTokens } from "../shared/schedule-cell-sx";
 
 type Props = {
+  canEdit?: boolean;
   draft: TeachingScheduleDraftResult;
   events: readonly TeachingCalendarEvent[];
   shortNames: ReadonlyMap<string, string>;
@@ -25,7 +26,7 @@ export function draftIssueLine(conflicts: ReadonlyArray<{ kind: string }>): stri
 }
 
 /** The nhap o panel trai: ten dot + chip «Nháp», «<n> tiết · <các thứ> · <trường>», loi (do), link mo trang xep. */
-export function DraftCard({ draft, events, shortNames }: Props) {
+export function DraftCard({ canEdit = true, draft, events, shortNames }: Props) {
   const own = events.filter((event) => event.batchId === draft.batch.id);
   const weekdays = [...new Set(own.map((event) => new Date(`${event.date}T00:00:00Z`).getUTCDay()))].sort((a, b) => a - b).map((day) => weekdayName(day === 0 ? 7 : day));
   const school = shortNames.get(draft.batch.schoolId) ?? own[0]?.schoolName ?? "";
@@ -38,7 +39,7 @@ export function DraftCard({ draft, events, shortNames }: Props) {
       </Box>
       <Box sx={{ color: ergEnterpriseTokens.color.textSecondary }}>{[`${own.length} tiết`, weekdays.join(", "), school].filter(Boolean).join(" · ")}</Box>
       {issues ? <Box sx={{ color: scheduleTokens.clash.text }}>{issues}</Box> : null}
-      <Link href={`${adminPath("/calendar/schedule")}?batchId=${draft.batch.id}`} sx={{ typography: "subtitle2", fontSize: "0.8125rem" }} underline="none">Mở để áp dụng →</Link>
+      {canEdit ? <Link href={`${adminPath("/calendar/schedule")}?batchId=${draft.batch.id}`} sx={{ typography: "subtitle2", fontSize: "0.8125rem" }} underline="none">Mở để áp dụng →</Link> : null}
     </Box>
   );
 }

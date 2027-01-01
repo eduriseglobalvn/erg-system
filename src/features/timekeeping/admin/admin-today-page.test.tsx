@@ -5,13 +5,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TodayDashboard } from "../api/timekeeping-types";
 import { AdminTodayPage } from "./admin-today-page";
 
-const h = vi.hoisted(() => ({ admin: { today: vi.fn(), remind: vi.fn() }, school: { rows: vi.fn() }, search: {} as Record<string, string> }));
+const h = vi.hoisted(() => ({ companySettings: vi.fn(), admin: { today: vi.fn(), remind: vi.fn() }, school: { rows: vi.fn() }, search: {} as Record<string, string> }));
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { moneyReaderAccess: answer } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? answer : null, {}) };
+});
 vi.mock("../api/timekeeping-admin-api", () => ({ timekeepingAdminApi: h.admin }));
 vi.mock("../api/school-punch-api", () => ({ schoolPunchApi: h.school }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => vi.fn(), useSearch: () => h.search }));
 vi.mock("../api/timekeeping-admin-query", async (importOriginal) => ({ ...(await importOriginal<object>()), useTimekeepingSchools: () => ({ data: [] }) }));
-vi.mock("../api/timekeeping-config-query", () => ({ useCompanySettings: () => ({ data: undefined }) }));
+vi.mock("../api/timekeeping-config-query", () => ({ useCompanySettings: (enabled: boolean) => { h.companySettings(enabled); return { data: undefined }; } }));
 
 const DATA: TodayDashboard = {
   actionItems: [{ kind: "NOT_PUNCHED_PERIOD_SOON", targetId: "u2", userId: "u2", userName: "Trần C", label: "Sắp vào tiết" }],
@@ -30,6 +36,14 @@ function renderPage(data: TodayDashboard = DATA) {
 afterEach(() => {
   vi.resetAllMocks();
   h.search = {};
+  viewer.readOnly = false;
+});
+
+it.each([[true, false], [false, true]])("viewer who cannot configure: %s → company settings asked for: %s", async (readOnly, asked) => {
+  viewer.readOnly = readOnly;
+  renderPage();
+  expect(await screen.findByText("Cần xử lý ngay")).toBeInTheDocument();
+  expect(h.companySettings).toHaveBeenLastCalledWith(asked);
 });
 
 describe("AdminTodayPage extra punch at school", () => {

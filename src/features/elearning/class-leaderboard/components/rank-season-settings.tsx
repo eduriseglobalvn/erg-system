@@ -2,6 +2,8 @@ import { useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+
+import { isPlatformAdmin } from "@/features/rbac/lib/can";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
@@ -80,7 +82,11 @@ export function localToVnIso(value: string) {
 const pickerValue = (value: string) => (value ? dayjs(value) : null);
 
 /** Admin "Mùa & sự kiện": rank-reset dates (start of a new season with 5 placement games), XP events and PET egg events. */
+/** Events are set by whoever runs e-learning for the tenant; a new season and the pause stay with the system administrator (server rule). */
+const ADMIN_ONLY = "Chỉ Quản trị hệ thống đổi được phần này.";
+
 export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
+  const sysAdmin = isPlatformAdmin();
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: classLeaderboardKeys.settings(portal), queryFn: ({ signal }) => loadRankSettings(portal, signal) });
   const refresh = () => queryClient.invalidateQueries({ queryKey: classLeaderboardKeys.settings(portal) });
@@ -161,15 +167,19 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
               <Typography variant="body2">{`${inputDateToVi(item.startsOn)}${item.name ? ` · ${item.name}` : ""}`}</Typography>
               {item.announcement ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{item.announcement}</Typography> : null}
             </Box>
-            <Button variant="text" color="error" size="small" disabled={removeReset.isPending} onClick={() => setAsking({ kind: "reset", key: item.startsOn, name: `lần đặt lại hạng ${inputDateToVi(item.startsOn)}` })}>Xoá</Button>
+            {sysAdmin ? <Button variant="text" color="error" size="small" disabled={removeReset.isPending} onClick={() => setAsking({ kind: "reset", key: item.startsOn, name: `lần đặt lại hạng ${inputDateToVi(item.startsOn)}` })}>Xoá</Button> : null}
           </Stack>
         )) : <Typography variant="body2" sx={{ color: "text.secondary" }}>Chưa đặt ngày nào.</Typography>}
+        {sysAdmin ? (
+          <>
         <DatePicker format="DD/MM/YYYY" label="Ngày đặt lại" onChange={(next) => setReset({ ...reset, startsOn: next?.isValid() ? next.format("YYYY-MM-DD") : "" })} slotProps={{ textField: { fullWidth: true, name: "startsOn", size: "small" } }} value={pickerValue(reset.startsOn)} />
         <ErgTextField label="Tên mùa (tuỳ chọn)" size="small" value={reset.name} onChange={(e) => setReset({ ...reset, name: e.target.value })} />
         <ErgTextField label="Thông báo cho học sinh" size="small" multiline minRows={2} value={reset.announcement} onChange={(e) => setReset({ ...reset, announcement: e.target.value })} />
         <Box>
           <Button variant="outlined" disabled={!reset.startsOn || addReset.isPending} onClick={() => addReset.mutate()}>Lưu ngày đặt lại</Button>
         </Box>
+          </>
+        ) : <Typography variant="caption" sx={{ color: "text.secondary" }}>{ADMIN_ONLY}</Typography>}
       </Box>
       <Box sx={{ ...cardSx, gridColumn: "1 / -1" }}>
         <Typography variant="subtitle1">Tạm đóng (mùa thi)</Typography>
@@ -177,13 +187,14 @@ export function RankSeasonSettings({ portal }: { portal: GraphQlPortal }) {
           Khi đóng, học sinh không được cộng hay bị trừ gì (kể cả bỏ bài, nộp trễ). Mở lại không truy thu phần thời gian đã đóng.
         </Typography>
         <FormControlLabel
-          control={<Switch checked={Boolean(data?.rankPaused)} disabled={pause.isPending} onChange={(_, paused) => pause.mutate({ scope: "RANK", paused })} />}
+          control={<Switch checked={Boolean(data?.rankPaused)} disabled={pause.isPending || !sysAdmin} onChange={(_, paused) => pause.mutate({ scope: "RANK", paused })} />}
           label="Tạm đóng Xếp hạng (ẩn bảng xếp hạng, ngừng cộng/trừ XP)"
         />
         <FormControlLabel
-          control={<Switch checked={Boolean(data?.petPaused)} disabled={pause.isPending} onChange={(_, paused) => pause.mutate({ scope: "PET", paused })} />}
+          control={<Switch checked={Boolean(data?.petPaused)} disabled={pause.isPending || !sysAdmin} onChange={(_, paused) => pause.mutate({ scope: "PET", paused })} />}
           label="Tạm đóng PET (ẩn PET, trứng không nở, PET không đói)"
         />
+        {sysAdmin ? null : <Typography variant="caption" sx={{ color: "text.secondary" }}>{ADMIN_ONLY}</Typography>}
       </Box>
     </Box>
     <ErgConfirmDialog

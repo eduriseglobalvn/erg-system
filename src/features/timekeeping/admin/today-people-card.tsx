@@ -23,7 +23,7 @@ type Filter = (typeof FILTERS)[number]["key"];
 type Props = { data: TodayDashboard; schools: readonly SchoolOption[]; /** Reminding only means something today. */ isToday: boolean };
 
 export function TodayPeopleCard({ data, schools, isToday }: Props) {
-  const { remind, isPending } = usePunchRemind();
+  const { canRemind, remind, isPending } = usePunchRemind();
   const now = useReminderNow();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -40,7 +40,7 @@ export function TodayPeopleCard({ data, schools, isToday }: Props) {
     || schools.find((s) => s.id === p.schoolId)?.name || "—";
   const reminding: Reminding = {
     summary: (p) => (isToday && p.status === "NOT_PUNCHED" ? reminderSummary(data.reminders, p.userId ?? "", now) : null),
-    can: (p) => isToday && p.status === "NOT_PUNCHED" && Boolean(p.canRemind && p.userId),
+    can: (p) => canRemind && isToday && p.status === "NOT_PUNCHED" && Boolean(p.canRemind && p.userId),
     pending: (p) => isPending(p.userId),
     send: (p) => remind(p.userId as string, p.name),
   };

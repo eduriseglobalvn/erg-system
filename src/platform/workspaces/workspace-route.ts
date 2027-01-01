@@ -1,7 +1,7 @@
 import { ERG_WORKSPACE_DOMAINS, type Workspace } from "@/platform/workspaces/workspace-domain";
 import { legacyPortalFromWorkspace } from "@/platform/workspaces/legacy-portal-compat";
 import type { LegacyPortal } from "@/platform/workspaces/legacy-portal-compat";
-import { getDesktopRuntime } from "@/platform/desktop";
+import { getDesktopRuntime } from "@/platform/desktop/runtime";
 
 export type CanonicalLmsWorkspace = Exclude<Workspace, "CRM" | "AMS">;
 

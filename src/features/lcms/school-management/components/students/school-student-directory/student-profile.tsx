@@ -10,6 +10,7 @@ import { isAway, SchoolStudentRollActions } from "@/features/lcms/school-managem
 import { studentStatusMeta } from "@/features/lcms/school-management/components/students/school-student-directory/student-directory-utils";
 import { StudentEditForm } from "@/features/lcms/school-management/components/students/school-student-directory/student-edit-form";
 import { StudentProgress } from "@/features/lcms/school-management/components/students/school-student-directory/student-progress";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { PartnerSchool, SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -23,6 +24,7 @@ export function StudentProfile({ onChanged, onClose, onShowSuspended, school, st
   school: PartnerSchool;
   student: SchoolStudent;
 }) {
+  const { canManageStudents } = useSchoolActions();
   const [editing, setEditing] = useState(false);
   const [resetTarget, setResetTarget] = useState<StudentPasswordResetTarget | null>(null);
   const subjects = school.subjects.filter((subject) => student.subjectIds.includes(subject.id));
@@ -54,12 +56,12 @@ export function StudentProfile({ onChanged, onClose, onShowSuspended, school, st
               ...(student.withdrawal ? [["Báo nghỉ", `${student.withdrawal.requestedBy || "Giáo viên"}, ${formatDateVi(student.withdrawal.requestedAt)}${student.withdrawal.reason ? `: ${student.withdrawal.reason}` : ""}`] as const] : []),
             ] as const).map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}
           </Box>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+          {canManageStudents ? <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <ErgButton onClick={() => setEditing(true)} size="small" variant="outlined">Sửa hồ sơ</ErgButton>
             {isAway(student) ? null : <ErgButton disabled={!classId} onClick={() => setResetTarget({ classId, studentId: student.id, studentName: student.fullName })} size="small" variant="outlined">Cấp lại mật khẩu</ErgButton>}
             {school.permissions?.canManageClasses ? <SchoolStudentRollActions classId={classId} onChanged={onChanged} schoolId={school.id} student={student} /> : null}
-          </Box>
-          {classId ? null : <Typography color="text.secondary" component="p" variant="caption">Xếp lớp cho học sinh trước khi cấp lại mật khẩu.</Typography>}
+          </Box> : null}
+          {classId || !canManageStudents ? null : <Typography color="text.secondary" component="p" variant="caption">Xếp lớp cho học sinh trước khi cấp lại mật khẩu.</Typography>}
         </>
       )}
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lcms" target={resetTarget} />

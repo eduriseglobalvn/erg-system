@@ -1,3 +1,5 @@
+import type { MyAccess } from "@/platform/auth/access/my-access-types";
+import { isRouteOpen } from "@/platform/auth/access/route-access";
 import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
 import { projectVerifiedWorkspaces } from "@/platform/auth/permissions/workspace-capability-projection";
 import type { StoredAuthSession } from "@/platform/auth/api/auth-token-storage";
@@ -8,7 +10,7 @@ import { legacyPortalFromWorkspace } from "@/platform/workspaces/legacy-portal-c
 
 export type AccessDeniedWorkspaceTarget = {
   workspace: Workspace;
-  path: "/admin" | "/teacher" | "/student" | "/ams" | "/";
+  path: string;
   label: string;
   description: string;
   permission: string;
@@ -21,6 +23,8 @@ type AccessDeniedClaims = {
   roles?: readonly string[] | null;
   permissions?: readonly string[] | null;
   deniedPermissions?: readonly string[] | null;
+  /** The server's access answer, when it is here. */
+  access?: MyAccess | null;
 };
 
 const WORKSPACE_TARGETS: readonly AccessDeniedWorkspaceTarget[] = [
@@ -72,35 +76,37 @@ export function accessDeniedWorkspaceLabel(value: string | null | undefined) {
   return WORKSPACE_TARGETS.find((target) => target.workspace === workspace)?.label ?? "khu vực này";
 }
 
+/**
+ * The workspace's own home when the account may open it, else its first screen the server allows
+ * (a role with two teacher screens has no teacher home). Undefined when nothing of the workspace opens.
+ */
+function openTarget(target: AccessDeniedWorkspaceTarget, claims: AccessDeniedClaims): AccessDeniedWorkspaceTarget | undefined {
+  const { access } = claims;
+  if (access && (target.workspace === "ADMIN" || target.workspace === "TEACHER" || target.workspace === "AMS")) {
+    if (isRouteOpen(target.path, target.workspace, claims, access)) return target;
+    const first = access.routes.allowed.find((route) => route.portal === target.workspace && isRouteOpen(route.path, target.workspace, claims, access));
+    return first ? { ...target, path: first.path } : undefined;
+  }
+  const allowed = evaluatePermission({
+    permission: target.permission,
+    grantedPermissions: claims.permissions ?? [],
+    deniedPermissions: claims.deniedPermissions ?? [],
+  });
+  return allowed ? target : undefined;
+}
+
+function openTargets(claims: AccessDeniedClaims): AccessDeniedWorkspaceTarget[] {
+  const workspaces = resolveClaimedWorkspaces(claims);
+  return WORKSPACE_TARGETS.flatMap((target) => (workspaces.includes(target.workspace) ? (openTarget(target, claims) ?? []) : []));
+}
+
 export function resolveAccessDeniedTargets(claims: AccessDeniedClaims): AccessDeniedWorkspaceTarget[] {
   const requestedWorkspace = workspaceFromAccessDeniedPortal(claims.requestedPortal);
-  const workspaces = resolveClaimedWorkspaces(claims);
-  const permissions = claims.permissions ?? [];
-  const deniedPermissions = claims.deniedPermissions ?? [];
-
-  return WORKSPACE_TARGETS.filter((target) =>
-    target.workspace !== requestedWorkspace &&
-    workspaces.includes(target.workspace) &&
-    evaluatePermission({
-      permission: target.permission,
-      grantedPermissions: permissions,
-      deniedPermissions,
-    }),
-  );
+  return openTargets(claims).filter((target) => target.workspace !== requestedWorkspace);
 }
 
 export function resolveWorkspaceLandingTarget(claims: AccessDeniedClaims & { preferredWorkspace?: Workspace }) {
-  const workspaces = resolveClaimedWorkspaces(claims);
-  const permissions = claims.permissions ?? [];
-  const deniedPermissions = claims.deniedPermissions ?? [];
-  const eligible = WORKSPACE_TARGETS.filter((target) =>
-    workspaces.includes(target.workspace) &&
-    evaluatePermission({
-      permission: target.permission,
-      grantedPermissions: permissions,
-      deniedPermissions,
-    }),
-  );
+  const eligible = openTargets(claims);
 
   if (claims.preferredWorkspace) {
     const preferred = eligible.find((target) => target.workspace === claims.preferredWorkspace);
