@@ -16,18 +16,21 @@ type LocationFieldsProps = {
   /** Show every error (a save was tried). Otherwise a field turns red once it has been left. */
   showErrors: boolean;
   serverErrors?: LocationErrors;
+  /** For someone who may read the place but not change it. */
+  disabled?: boolean;
 };
 
 const clampRadius = (text: string) => Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, Number(text) || RADIUS_MIN));
 
 /** Address, coordinates, Maps link and radius of one punch site. */
-export function LocationFields({ name, onChange, serverErrors, showErrors, value }: LocationFieldsProps) {
+export function LocationFields({ disabled, name, onChange, serverErrors, showErrors, value }: LocationFieldsProps) {
   const radiusLabel = useId();
   const [left, setLeft] = useState<Partial<Record<keyof LocationForm, boolean>>>({});
   const found = validateLocation(value);
   const field = (key: keyof LocationForm, label: string) => {
     const error = serverErrors?.[key] ?? (showErrors || left[key] ? found[key] : undefined);
     return {
+      disabled,
       label,
       value: value[key],
       error: Boolean(error),
@@ -51,7 +54,7 @@ export function LocationFields({ name, onChange, serverErrors, showErrors, value
       <Box>
         <Typography id={radiusLabel} variant="subtitle2">Bán kính cho phép chấm công</Typography>
         <Box sx={{ alignItems: "center", display: "grid", gap: 2, gridTemplateColumns: "1fr 120px", mt: 1 }}>
-          <Slider aria-labelledby={radiusLabel} max={RADIUS_MAX} min={RADIUS_MIN} onChange={(_, next) => onChange({ radiusM: String(next) })} step={10} value={clampRadius(value.radiusM)} />
+          <Slider aria-labelledby={radiusLabel} disabled={disabled} max={RADIUS_MAX} min={RADIUS_MIN} onChange={(_, next) => onChange({ radiusM: String(next) })} step={10} value={clampRadius(value.radiusM)} />
           <ErgTextField {...field("radiusM", "Mét")} slotProps={{ htmlInput: { "aria-label": "Bán kính (m)", inputMode: "numeric" } }} />
         </Box>
         <Typography color="text.secondary" variant="caption">Khuyến nghị 100–150 m để GPS trong nhà vẫn đạt.</Typography>

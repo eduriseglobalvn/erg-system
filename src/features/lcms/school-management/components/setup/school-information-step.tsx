@@ -16,6 +16,7 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 import { schoolTypeMeta, schoolTypeOrder } from "@/features/lcms/school-management/types/school-type-config";
 import { draftSignature, isDraftIncomplete, toSchoolDraft as toDraft } from "@/features/lcms/school-management/types/school-draft";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { PartnerSchool, SchoolDraft } from "@/features/lcms/school-management/types/school-management-types";
 import { useSchoolFormErrors } from "@/features/lcms/school-management/hooks/use-school-form-errors";
 import { LocationFields } from "@/features/timekeeping/site/location-fields";
@@ -41,6 +42,7 @@ export function SchoolInformationStep({ onLeaveGuard }: { onLeaveGuard?: (guard:
 }
 
 function SchoolInformationForm({ loadFailed, onLeaveGuard, reload, saveSchool, school }: { loadFailed: boolean; onLeaveGuard?: (guard: SchoolStepLeaveGuard | null) => void; reload: () => void; saveSchool: (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => Promise<string>; school: PartnerSchool }) {
+  const { canUpdate } = useSchoolActions();
   const [draft, setDraft] = useState<SchoolDraft>(() => toDraft(school));
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
@@ -110,20 +112,20 @@ function SchoolInformationForm({ loadFailed, onLeaveGuard, reload, saveSchool, s
     >
       <Box ref={fields} sx={{ display: "contents" }}>
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(3, minmax(0, 1fr))" } }}>
-        <TextField error={nameMissing || Boolean(nameError)} helperText={nameMissing ? "Nhập tên trường" : nameError} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
-        <TextField label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
-        <TextField label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
-        <TextField label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
-        <TextField label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(event) => field("principal", event.target.value)} />
-        <TextField label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
-        <TextField label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
+        <TextField disabled={!canUpdate} error={nameMissing || Boolean(nameError)} helperText={nameMissing ? "Nhập tên trường" : nameError} label="Tên trường / trung tâm" required value={draft.name} onChange={(event) => field("name", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Loại hình" helperText={typeChanged ? "Lưu xong, dải khối đổi theo loại hình mới" : undefined} select value={draft.schoolType} onChange={(event) => field("schoolType", event.target.value as SchoolDraft["schoolType"])}>{schoolTypeOrder.map((type) => <MenuItem key={type} value={type}>{schoolTypeMeta[type].label}</MenuItem>)}</TextField>
+        <TextField disabled={!canUpdate} label="Trạng thái" select value={draft.status} onChange={(event) => field("status", event.target.value as SchoolDraft["status"])}>{draft.status === "onboarding" ? <MenuItem disabled value="onboarding">Đang triển khai</MenuItem> : null}<MenuItem value="active">Đang vận hành</MenuItem><MenuItem value="paused">Tạm dừng</MenuItem><MenuItem disabled value="archived">Đã lưu trữ</MenuItem></TextField>
+        <TextField disabled={!canUpdate} label="Quận / Huyện" value={draft.district} onChange={(event) => field("district", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Hiệu trưởng / đầu mối" value={draft.principal} onChange={(event) => field("principal", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Điện thoại" value={draft.contactPhone} onChange={(event) => field("contactPhone", event.target.value)} />
+        <TextField disabled={!canUpdate} label="Email liên hệ" type="email" value={draft.contactEmail} onChange={(event) => field("contactEmail", event.target.value)} />
       </Box>
       {stale ? <ChangedElsewhereAlert onReload={reload} /> : null}
       {stale && loadFailed ? <Alert severity="error">{LOAD_FAILED}</Alert> : null}
       <Box sx={{ display: "grid", gap: 2, maxWidth: 720 }}>
         <Typography variant="subtitle2">Vị trí</Typography>
-        {school.location ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
-        <LocationFields name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tried} value={draft} />
+        {school.location || !canUpdate ? null : <Alert severity="info">Trường này chưa có vị trí. Nhập địa chỉ, vĩ độ và kinh độ thì mới lưu được thay đổi.</Alert>}
+        <LocationFields disabled={!canUpdate} name={draft.name} onChange={patch} serverErrors={serverErrors} showErrors={tried} value={draft} />
       </Box>
       </Box>
       <Typography color="text.secondary" variant="caption">Mã trường: {school.id}</Typography>

@@ -68,7 +68,7 @@ export function LessonReportMatrixPage() {
           <Box component="span" sx={{ ...t.type.note, color: t.color.textMuted }}>Đào tạo › Sổ đầu bài</Box>
           <Box component="h1" sx={{ color: "text.primary", m: 0, typography: "h1" }}>{`Sổ đầu bài · ${teacherName ?? schools.find((s) => s.id === schoolId)?.name ?? "Tất cả trường"}`}</Box>
         </Box>
-        <ErgButton disabled={targets.length === 0} loading={remind.isPending} onClick={() => remind.mutate(targets)} variant="outlined">{remindLabel(targets.length)}</ErgButton>
+        {remind.canRemind ? <ErgButton disabled={targets.length === 0} loading={remind.isPending} onClick={() => remind.mutate(targets)} variant="outlined">{remindLabel(targets.length)}</ErgButton> : null}
         <ErgButton disabled={!matrix || rows.length === 0} onClick={() => matrix && void exportLessonReportExcel(matrix, rows)} variant="outlined">Xuất Excel</ErgButton>
       </Box>
       {requests.map((r) => {
@@ -97,7 +97,7 @@ export function LessonReportMatrixPage() {
         </Box>
       </Box>
       {view === "content" ? (
-        <LessonReviewPanel canApprove={canApprove} onDecide={setDeciding} onPickTeacher={openTeacher} onRemind={(id) => remind.mutate([id])} reminding={remind.isPending} schoolId={schoolId} teacherId={teacherId} weekStart={weekStart} />
+        <LessonReviewPanel canApprove={canApprove} onDecide={setDeciding} onPickTeacher={openTeacher} onRemind={remind.canRemind ? (id) => remind.mutate([id]) : undefined} reminding={remind.isPending} schoolId={schoolId} teacherId={teacherId} weekStart={weekStart} />
       ) : (
         <PanelState isError={query.isError} isPending={query.isPending} onRetry={() => void query.refetch()}>
           {matrix ? (
@@ -108,7 +108,7 @@ export function LessonReportMatrixPage() {
               ) : (
                 <Box sx={{ alignItems: "flex-start", display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: 1.75 }}>
                   <LessonReportGrid matrix={matrix} onOpenTeacher={openTeacher} onPick={setPicked} picked={picked} rows={rows} />
-                  <LessonReportDetailPanel date={picked?.date} now={new Date()} onOpenTimesheet={openTimesheet} onRemind={(id) => remind.mutate([id])} reminding={remind.isPending} row={row} />
+                  <LessonReportDetailPanel date={picked?.date} now={new Date()} onOpenTimesheet={openTimesheet} onRemind={remind.canRemind ? (id) => remind.mutate([id]) : undefined} reminding={remind.isPending} row={row} />
                 </Box>
               )}
             </>

@@ -3,20 +3,29 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import { useNavigate } from "@tanstack/react-router";
 
-import { ErgDataTableShell, ErgStatusChip, ErgTable } from "@/components/erg-mui";
+import { ErgButton, ErgDataTableShell, ErgTable } from "@/components/erg-mui";
 import { useAmsRoleUsers } from "@/features/ams/api/ams-query";
 import type { AmsRoleUser } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { TruncatedName } from "@/features/ams/schools/schools-common";
-import { cellTone, ROLE_MATRIX } from "@/features/ams/settings/roles-matrix";
 
 const ROLE_LABEL: Record<AmsRoleUser["role"], string> = { admin: "Admin", manager: "Quản lý", it_staff: "Nhân viên IT" };
 
 export function RolesView() {
   const query = useAmsRoleUsers();
+  const { canReadRoles } = useAmsAccess();
+  const navigate = useNavigate();
   return (
-    <AmsPageFrame crumb="Nhân sự" description="Tài khoản là tài khoản LMS. Ở đây chỉ gán vai trò cổng tài sản và trường được phân" title="Người dùng & quyền">
+    <AmsPageFrame
+      // Which role may do what is set in one place for every portal, so this page keeps no table of its own.
+      actions={canReadRoles ? <ErgButton onClick={() => void navigate({ href: "/admin/access?tab=roles" })} variant="contained">Xem và sửa quyền từng vai trò</ErgButton> : undefined}
+      crumb="Nhân sự"
+      description="Tài khoản là tài khoản LMS. Vai trò và quyền từng thao tác quản lý ở «Quản lý truy cập»"
+      title="Người dùng & quyền"
+    >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <AmsCard padded={false} title="Người có quyền vào cổng">
           <AmsQueryState empty={{ title: "Chưa có người dùng nào" }} query={query}>
@@ -43,30 +52,6 @@ export function RolesView() {
               </ErgDataTableShell>
             )}
           </AmsQueryState>
-        </AmsCard>
-        <AmsCard padded={false} subtitle="Quyền kiểm ở máy chủ cho từng thao tác, không chỉ ẩn nút trên màn hình" title="Ma trận quyền">
-          <ErgDataTableShell>
-            <ErgTable>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Việc</TableCell>
-                  <TableCell>Admin</TableCell>
-                  <TableCell>Quản lý</TableCell>
-                  <TableCell>Nhân viên IT</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {ROLE_MATRIX.map(([label, ...cells]) => (
-                  <TableRow key={label}>
-                    <TableCell>{label}</TableCell>
-                    {cells.map((c, i) => (
-                      <TableCell key={i}><ErgStatusChip dot={false} label={c} tone={cellTone(c)} /></TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </ErgTable>
-          </ErgDataTableShell>
         </AmsCard>
       </Box>
     </AmsPageFrame>

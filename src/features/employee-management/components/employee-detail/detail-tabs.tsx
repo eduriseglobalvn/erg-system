@@ -3,7 +3,8 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import { appleDesign } from "@/features/employee-management/components/apple-ui-tokens";
 
-export function EmployeeDetailTabs({ onChange, tab }: { onChange: (tab: number) => void; tab: number }) {
+/** `securityLog` false leaves out the last tab: the server gives that log only to those who may read account activity. */
+export function EmployeeDetailTabs({ onChange, securityLog = true, tab }: { onChange: (tab: number) => void; securityLog?: boolean; tab: number }) {
   return (
     <Box sx={{ mb: 2.5 }}>
       <Tabs
@@ -37,7 +38,7 @@ export function EmployeeDetailTabs({ onChange, tab }: { onChange: (tab: number) 
         <Tab label="Thông tin" />
         <Tab label="Quyền hạn" />
         <Tab label="Phiên đăng nhập" />
-        <Tab label="Nhật ký bảo mật" />
+        {securityLog ? <Tab label="Nhật ký bảo mật" /> : null}
       </Tabs>
     </Box>
   );

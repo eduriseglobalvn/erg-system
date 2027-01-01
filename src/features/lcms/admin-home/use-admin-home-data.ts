@@ -10,11 +10,14 @@ import {
 import { isWorkingSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
+import { adminPath } from "@/platform/workspaces/workspace-paths";
 
 import { buildAdminHomeSummary } from "./admin-home-model";
 
 export function useAdminHomeData(tenantId: string) {
+  const { canOpen } = useMyAccess();
   const graphTenantId = getDefaultTenantId();
   const accountId = getCurrentAccountId("lcms");
   const directoryQuery = useQuery({
@@ -31,7 +34,7 @@ export function useAdminHomeData(tenantId: string) {
     staleTime: QUERY_POLICIES.realtime.staleTime,
     gcTime: QUERY_POLICIES.realtime.gcTime,
   });
-  const staffQuery = useEmployees(tenantId, { limit: 100, page: 1 });
+  const staffQuery = useEmployees(tenantId, { limit: 100, page: 1 }, canOpen(adminPath("/employees")));
 
   const summary = useMemo(() => {
     const staff = staffQuery.data ? { users: staffQuery.data.users, total: staffQuery.data.meta.total } : null;

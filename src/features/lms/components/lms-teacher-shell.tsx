@@ -29,7 +29,7 @@ export function LmsTeacherShell() {
     <LmsTeacherShellContext.Provider value={model}>
       <LmsTeacherShellFrame model={model} />
       <PunchReminderDialog
-        enabled={canNavigateToLmsPath(teacherPath("/timekeeping"), model.grantedPermissions, model.deniedPermissions)}
+        enabled={canNavigateToLmsPath(teacherPath("/timekeeping"), model.grantedPermissions, model.deniedPermissions, model.access)}
         pathname={model.pathname}
         onOpen={(hash) => void model.navigate({ href: `${teacherPath("/timekeeping")}${hash}` })}
       />

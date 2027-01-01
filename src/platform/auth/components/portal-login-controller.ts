@@ -6,15 +6,14 @@ import { loginStudent } from "@/platform/auth/api/student-auth-storage";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { isAuthOnlyRedirect, sanitizeLocalRedirect } from "@/platform/auth/utils/auth-redirects";
 import { hasAdminLikeClaims } from "@/platform/auth/permissions/admin-like";
-import { evaluatePermission } from "@/platform/auth/permissions/permission-evaluator";
-import { routeAcceptedPermissions, routePermissionForPath } from "@/platform/auth/permissions/route-permission-matrix";
+import { readMyAccess, refreshMyAccess } from "@/platform/auth/access/my-access-store";
+import { isRouteOpen, workspaceOfPath } from "@/platform/auth/access/route-access";
 import { projectVerifiedWorkspaces } from "@/platform/auth/permissions/workspace-capability-projection";
 import { resolveWorkspaceLandingTarget } from "@/platform/auth/utils/access-denied";
 import { canAccessPortal } from "@/platform/auth/utils/portal-access";
 import { ApiClientError } from "@/lib/api-client";
 import { rateLimitMessage } from "@/lib/api-client/errors";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
-import { canonicalWorkspaceForPath } from "@/platform/workspaces/workspace-route";
 import { resolveWorkspaceLocation, type Workspace } from "@/platform/workspaces/workspace-domain";
 import type { TeacherAccount } from "@/platform/auth/types/auth-types";
 
@@ -50,6 +49,8 @@ export function handleLoginSubmit(
   event.preventDefault();
   return safely(auth, async () => {
     const account = await auth.actions.login(portal);
+    // Where the account lands depends on the screens the server opens for it.
+    await refreshMyAccess();
     redirectAfterAuth(account ?? getCurrentAccount(portal), portal, redirect, navigateTo, options);
     await leavingPage();
   });
@@ -97,6 +98,11 @@ export function redirectAfterAuth(
   navigateTo: (path: string) => void,
   options: LoginRedirectOptions = {},
 ) {
+  navigateTo(postLoginPath(account, portal, redirect, options));
+}
+
+/** Where a signed-in staff account goes: the page it asked for when it may open it, else its own landing. */
+export function postLoginPath(account: AuthSession["account"], portal: PortalKey, redirect: string, options: LoginRedirectOptions = {}): string {
   const session = options.session ?? getAuthScope(portal).session;
   // A redirect the account may not open (e.g. a student sent to /teacher by an old link) falls back to its own landing.
   const destination = options.hasExplicitRedirect === false || !sessionCanOpen(redirect, session)
@@ -104,19 +110,19 @@ export function redirectAfterAuth(
     : redirect;
   const targetPortal = portalForRedirect(destination, portal);
   const teacherSession = getAuthScope(targetPortal).session ?? session;
-  const canAccessTarget = canAccessPortal({ portal: targetPortal, teacherAccount: account, teacherSession });
-  navigateTo(canAccessTarget || isAuthOnlyRedirect(targetPortal, destination)
+  // AMS has no portal key of its own, so it is judged by its workspace.
+  const requiredWorkspace = workspaceOfPath(destination) === "AMS" ? "AMS" : undefined;
+  const canAccessTarget = canAccessPortal({ portal: targetPortal, teacherAccount: account, teacherSession, requiredWorkspace });
+  return canAccessTarget || isAuthOnlyRedirect(targetPortal, destination)
     ? destination
-    : accessDeniedPath(targetPortal, account?.email ?? "", destination));
+    : accessDeniedPath(targetPortal, account?.email ?? "", destination);
 }
 
-/** False only for a workspace route (/admin, /teacher, /student) whose matrix permission the session lacks. */
+/** False only for a workspace route (/admin, /teacher, /student, /ams) the session may not open. */
 export function sessionCanOpen(path: string, session: StoredAuthSession | null | undefined) {
-  const workspace = canonicalWorkspaceForPath(path.split(/[?#]/)[0] ?? path);
+  const workspace = workspaceOfPath(path);
   if (!workspace || !session) return true;
-  const entry = routePermissionForPath(path.split(/[?#]/)[0] ?? path, workspace);
-  return Boolean(entry) && routeAcceptedPermissions(entry!).some((permission) =>
-    evaluatePermission({ permission, grantedPermissions: session.permissions, deniedPermissions: session.deniedPermissions }));
+  return isRouteOpen(path, workspace, session, readMyAccess());
 }
 
 const ADMIN_BLOCKED_CODES = new Set(["ACCOUNT_LOCKED", "AUTH_ACCOUNT_LOCKED"]);
@@ -195,7 +201,10 @@ export function resolveDefaultPostLoginRedirect(
 ) {
   // Keep the dedicated portal defaults for an explicit Admin/Student login;
   // workspace inference is needed for the shared LMS login only.
-  if (portal === "lcms" || portal === "admin" || portal === "elearning") return defaultPortalRedirect(portal);
+  // An account the server gives no admin home goes on to its own first screen instead.
+  if ((portal === "lcms" || portal === "admin" || portal === "elearning") && (!readMyAccess() || sessionCanOpen(defaultPortalRedirect(portal), session))) {
+    return defaultPortalRedirect(portal);
+  }
 
   const preferredWorkspace = preferredWorkspaceForLogin(portal, account, session);
   const workspaces = projectVerifiedWorkspaces({
@@ -212,6 +221,7 @@ export function resolveDefaultPostLoginRedirect(
     permissions: session?.permissions,
     deniedPermissions: session?.deniedPermissions,
     portals: session?.portals,
+    access: readMyAccess(),
   });
 
   return landingTarget?.path ?? defaultPortalRedirect(portal);
@@ -254,7 +264,7 @@ function preferredWorkspaceForLogin(
 
 function portalForRedirect(redirect: string, fallback: PortalKey): PortalKey {
   // Path only: with "?tab=..." attached no workspace matched, and a student was refused their own page.
-  const workspace = canonicalWorkspaceForPath((sanitizeLocalRedirect(redirect) ?? redirect).split(/[?#]/, 1)[0]);
+  const workspace = workspaceOfPath(sanitizeLocalRedirect(redirect) ?? redirect);
   if (workspace === "ADMIN") return "lcms";
   if (workspace === "TEACHER") return "lms";
   if (workspace === "STUDENT") return "elearning";

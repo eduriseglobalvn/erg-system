@@ -63,16 +63,16 @@ export function ApprovalCard({ busy, item, onApprove, onDetail, onReject }: Hand
 }
 
 /** Out-of-zone / flagged punch: Duyệt accepts it, Từ chối voids it (reason required). */
-export function OutOfZoneCard({ busy, item, onAccept, onDetail, onReject, punch }: Handlers & { item: ActionItem; punch?: RecentPunch; onAccept: () => void; onReject: () => void }) {
+export function OutOfZoneCard({ busy, canReview, item, onAccept, onDetail, onReject, punch }: Handlers & { canReview: boolean; item: ActionItem; punch?: RecentPunch; onAccept: () => void; onReject: () => void }) {
   const name = punch?.userName ?? item.userName ?? "—";
   const status = punch?.status ? PUNCH_STATUS[punch.status] : undefined;
   return (
     <ItemCard
       actions={
         <>
-          <ErgButton aria-label={`Từ chối lượt chấm của ${name}`} color="error" disabled={busy} onClick={onReject} size="small" sx={{ color: "error.main" }} variant="text">Từ chối</ErgButton>
+          {canReview ? <ErgButton aria-label={`Từ chối lượt chấm của ${name}`} color="error" disabled={busy} onClick={onReject} size="small" sx={{ color: "error.main" }} variant="text">Từ chối</ErgButton> : null}
           <ErgButton aria-label={`Xem chi tiết lượt chấm của ${name}`} onClick={onDetail} size="small" variant="outlined">Xem chi tiết</ErgButton>
-          <ErgButton aria-label={`Duyệt lượt chấm của ${name}`} disabled={busy} onClick={onAccept} size="small" startIcon={approveIcon} variant="outlined">Duyệt</ErgButton>
+          {canReview ? <ErgButton aria-label={`Duyệt lượt chấm của ${name}`} disabled={busy} onClick={onAccept} size="small" startIcon={approveIcon} variant="outlined">Duyệt</ErgButton> : null}
         </>
       }
       chip={status ? <ErgStatusChip label={status.label} tone={status.tone} /> : undefined}

@@ -20,6 +20,7 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { formatDateVi } from "@/domain/formatters/format-date";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { panelTableSx, SchoolPanel } from "@/features/lcms/school-management/components/school-ui";
 
 type Dates = { endsOn: string; startsOn: string };
@@ -30,9 +31,10 @@ function yearStatusLabel(status: string) {
 }
 
 /** dd/MM/yyyy field over a yyyy-MM-dd value ("" = no date); native type=date follows the browser locale and showed mm/dd. */
-function DateField({ error, label, onChange, value }: { error?: string; label: string; onChange: (value: string) => void; value: string }) {
+function DateField({ disabled, error, label, onChange, value }: { disabled?: boolean; error?: string; label: string; onChange: (value: string) => void; value: string }) {
   return (
     <DatePicker
+      disabled={disabled}
       format="DD/MM/YYYY"
       label={label}
       onChange={(next) => onChange(next?.isValid() ? next.format("YYYY-MM-DD") : "")}
@@ -60,6 +62,7 @@ export function SchoolAcademicYearPanel() {
 type Year = NonNullable<NonNullable<ReturnType<typeof useSchoolManagementContext>["selectedSchool"]>["academicYears"]>[number];
 
 function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
+  const { canUpdate } = useSchoolActions();
   const { activateYear, closeYear, createYear, isSaving, updateYear } = useSchoolManagementContext();
   const saved: Dates = { endsOn: current?.endsOn ?? "", startsOn: current?.startsOn ?? "" };
   const [dates, setDates] = useState<Dates>(saved);
@@ -79,24 +82,24 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
   return (
     <LocalizationProvider adapterLocale="vi" dateAdapter={AdapterDayjs}>
       <SchoolPanel
-        action={current ? <Chip color="success" label="Hiện hành" size="small" /> : <Button disabled={isSaving} onClick={openNext} variant="outlined">Tạo năm học</Button>}
+        action={current ? <Chip color="success" label="Hiện hành" size="small" /> : canUpdate ? <Button disabled={isSaving} onClick={openNext} variant="outlined">Tạo năm học</Button> : undefined}
         title={current ? `Năm học ${current.displayName}` : "Chưa có năm học hiện hành"}
       >
         {current ? (
           <>
             <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(0, 1fr) auto" } }}>
-              <DateField label="Ngày bắt đầu năm học" onChange={(startsOn) => setDates({ ...dates, startsOn })} value={dates.startsOn} />
-              <DateField error={endBeforeStart(dates) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} label="Ngày kết thúc năm học" onChange={(endsOn) => setDates({ ...dates, endsOn })} value={dates.endsOn} />
-              <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button>
+              <DateField disabled={!canUpdate} label="Ngày bắt đầu năm học" onChange={(startsOn) => setDates({ ...dates, startsOn })} value={dates.startsOn} />
+              <DateField error={endBeforeStart(dates) ? "Ngày kết thúc phải sau ngày bắt đầu." : undefined} disabled={!canUpdate} label="Ngày kết thúc năm học" onChange={(endsOn) => setDates({ ...dates, endsOn })} value={dates.endsOn} />
+              {canUpdate ? <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button> : null}
             </Box>
             <Typography color="text.secondary" variant="caption">
               Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học{current.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
             </Typography>
             {/* Rare and hard to undo: kept apart from the date fields, in the danger colour, each behind a confirmation. */}
-            <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, pt: 2 }}>
+            {canUpdate ? <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, pt: 2 }}>
               <Button color="error" disabled={isSaving} onClick={openNext} variant="outlined">Sang năm học mới</Button>
               <Button color="error" disabled={isSaving} onClick={() => setClosing(true)} variant="text">Khóa năm học</Button>
-            </Box>
+            </Box> : null}
           </>
         ) : null}
       </SchoolPanel>
@@ -111,7 +114,7 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
                     <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{year.displayName}</TableCell>
                     <TableCell>{formatDateVi(year.startsOn) || "chưa đặt ngày"} – {formatDateVi(year.endsOn) || "chưa đặt ngày"}</TableCell>
                     <TableCell>{yearStatusLabel(year.status.toUpperCase())}</TableCell>
-                    <TableCell align="right">{year.status.toUpperCase() === "PLANNED" ? <Button disabled={isSaving} onClick={() => void activateYear(year.id, year.version)} size="small" variant="text">Kích hoạt</Button> : null}</TableCell>
+                    <TableCell align="right">{canUpdate && year.status.toUpperCase() === "PLANNED" ? <Button disabled={isSaving} onClick={() => void activateYear(year.id, year.version)} size="small" variant="text">Kích hoạt</Button> : null}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

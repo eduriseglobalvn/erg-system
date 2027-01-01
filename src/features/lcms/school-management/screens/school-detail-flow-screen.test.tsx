@@ -7,6 +7,13 @@ const mocks = vi.hoisted(() => ({
   assignments: [] as unknown[], canAccess: (_path: string) => true, dialog: vi.fn(), guard: null as ((go: () => void) => void) | null,
   navigate: vi.fn(), school: {} as Record<string, unknown>, searchStr: "", waiting: 0,
 }));
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+// A partner school's principal, as the server answers them; null = no answer, every button stays.
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { viewOnlySchoolAccess } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? viewOnlySchoolAccess : null, {}) };
+});
 const unfinished = { academicYears: [{ endYear: 2027, id: "y1", startYear: 2026, status: "CURRENT" }], classes: [], grades: [], id: "s1", name: "THCS A", permissions: { canManageClasses: true }, schoolType: "secondary", status: "onboarding", studentCount: 0, subjects: [] };
 const ready = {
   ...unfinished, academicYear: "2026–2027", classes: [{ grade: "6", id: "c1", name: "6/1", studentCount: 30 }, { grade: "6", id: "c2", name: "6/2", studentCount: 25 }],
@@ -36,7 +43,7 @@ const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
 const todos = () => within(screen.getByRole("heading", { name: "Việc cần làm" }).closest("section")!);
 
-beforeEach(() => { vi.clearAllMocks(); mocks.school = ready; mocks.assignments = [teach("c1"), teach("c2")]; mocks.guard = null; mocks.waiting = 0; });
+beforeEach(() => { vi.clearAllMocks(); mocks.school = ready; mocks.assignments = [teach("c1"), teach("c2")]; mocks.guard = null; mocks.waiting = 0; viewer.readOnly = false; });
 
 it("opens on the overview: sections as tabs with their counts, and nothing left to do", () => {
   const { container } = open();
@@ -101,4 +108,25 @@ it("says nothing about teachers when the session may not read who teaches", () =
   mocks.school = { ...ready, permissions: { canManageClasses: false } };
   open();
   expect(tabs()).not.toContain("Giáo viên1");
+});
+
+it("shows a viewer the figures, no write button and no to-do they cannot do", () => {
+  viewer.readOnly = true;
+  mocks.assignments = [teach("c1")];
+  mocks.waiting = 2;
+  open();
+  expect(screen.getByText("THCS A")).toBeInTheDocument();
+  for (const name of ["Thêm lớp", "Tải tài khoản", "Nhập học sinh"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  expect(todos().getByText("Không còn việc nào.")).toBeInTheDocument();
+});
+
+it("offers to arrange lessons only to people who may edit the timetable", () => {
+  mocks.school = { ...ready, classCount: 2, scheduledClassCount: 0 };
+  const { unmount } = open();
+  expect(todos().getByRole("button", { name: "Xếp lịch" })).toBeInTheDocument();
+  unmount();
+  viewer.readOnly = true;
+  open();
+  expect(todos().queryByRole("button", { name: "Xếp lịch" })).not.toBeInTheDocument();
+  expect(todos().getByRole("button", { name: "Xem lớp" })).toBeInTheDocument();
 });

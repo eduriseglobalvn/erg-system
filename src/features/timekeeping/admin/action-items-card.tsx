@@ -23,12 +23,12 @@ type ActionItemsCardProps = {
   /** Opens the punch review dialog for PUNCH_REVIEW items; without it "Xem" falls back to `onView`. */
   onReview?: (item: ActionItem) => void;
   /** Opens the request (A03) for "Mở". */
-  onOpen: (item: ActionItem) => void;
+  onOpen?: (item: ActionItem) => void;
 };
 
 /** "Cần xử lý ngay": Nhắc sends a punch reminder to the item's user; Xem / Mở navigate. */
 export function ActionItemsCard({ items, reminders, people, isToday = true, onOpen, onReview, onView }: ActionItemsCardProps) {
-  const { remind, isPending } = usePunchRemind();
+  const { canRemind, remind, isPending } = usePunchRemind();
   const now = useReminderNow();
   const shown = items.filter((item) => KNOWN_KINDS.includes(item.kind ?? ""));
   return (
@@ -51,11 +51,11 @@ export function ActionItemsCard({ items, reminders, people, isToday = true, onOp
                 {reminded ? <Box component="span" sx={{ color: "text.secondary", display: "block" }}>{reminded}</Box> : null}
               </Typography>
               <Box sx={{ display: "flex", gap: 0.5 }}>
-                {userId && mayRemind(people, userId) ? (
+                {canRemind && userId && mayRemind(people, userId) ? (
                   <RemindButton disabled={isPending(userId)} name={item.userName} onClick={() => remind(userId, item.userName)} reminded={Boolean(reminded)} />
                 ) : null}
                 <ErgButton aria-label={`Xem ${item.userName ?? ""}`.trim()} onClick={() => (item.kind === "PUNCH_REVIEW" && onReview ? onReview(item) : onView(item))} size="small" variant="text">Xem</ErgButton>
-                {item.kind === "REQUEST_OVERDUE" ? (
+                {item.kind === "REQUEST_OVERDUE" && onOpen ? (
                   <ErgButton aria-label={`Mở đơn của ${item.userName ?? ""}`.trim()} onClick={() => onOpen(item)} size="small" variant="text">Mở</ErgButton>
                 ) : null}
               </Box>

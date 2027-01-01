@@ -92,11 +92,11 @@ export function SchoolDetail() {
   const { schoolId = "" } = useParams({ strict: false });
   const navigate = useNavigate();
   const query = useAmsSchool(schoolId);
-  const { canSeeCost } = useAmsAccess();
+  const { canManageMovements, canSeeTotals } = useAmsAccess();
   const school = query.data;
   return (
     <AmsPageFrame
-      actions={<ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Bàn giao thêm</ErgButton>}
+      actions={canManageMovements ? <ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Bàn giao thêm</ErgButton> : undefined}
       crumb="Trường & phòng máy"
       title={school?.name ?? "Chi tiết trường"}
     >
@@ -115,7 +115,7 @@ export function SchoolDetail() {
                 { label: "Phòng máy", value: s.roomCount },
                 { label: "Hợp đồng", value: s.contractCount },
                 { label: "Sự cố đang mở", value: s.openIncidents },
-                ...(canSeeCost ? [{ label: "Giá trị còn lại", value: formatVnd(s.bookValue) }] : []),
+                ...(canSeeTotals ? [{ label: "Giá trị còn lại", value: formatVnd(s.bookValue) }] : []),
               ]}
             />
             <Box sx={{ alignItems: "start", display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", lg: "2fr 1fr" } }}>

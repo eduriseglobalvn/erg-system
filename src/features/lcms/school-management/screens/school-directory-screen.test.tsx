@@ -7,6 +7,13 @@ const phone = vi.hoisted(() => ({ value: false }));
 const canAccess = vi.hoisted(() => vi.fn((_path: string) => true));
 const navigate = vi.hoisted(() => vi.fn());
 const selectSchool = vi.hoisted(() => vi.fn());
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+// A partner school's principal, as the server answers them; null = no answer, every button stays.
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { viewOnlySchoolAccess } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? viewOnlySchoolAccess : null, {}) };
+});
 
 vi.mock("@mui/material/useMediaQuery", () => ({ default: () => phone.value }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -28,6 +35,7 @@ const search = (value: string) => fireEvent.change(screen.getByRole("textbox", {
 beforeEach(() => {
   vi.clearAllMocks();
   phone.value = false;
+  viewer.readOnly = false;
   canAccess.mockImplementation(() => true);
   context.value = {
     error: null, isLoading: false, refetch: vi.fn(), saveSchool: vi.fn(), selectSchool,
@@ -134,4 +142,16 @@ it("asks for no toast on what the create dialog says itself", () => {
   fireEvent.click(screen.getByRole("button", { name: "Thêm trường" }));
   fireEvent.click(screen.getByRole("button", { name: "gửi" }));
   expect(context.value.saveSchool).toHaveBeenCalledWith({ name: "A" }, undefined, { conflictShownHere: true });
+});
+
+it("has no «Thêm trường» for a viewer, with or without schools", () => {
+  viewer.readOnly = true;
+  const { unmount } = show();
+  expect(names()).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Thêm trường" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Xuất danh sách" })).toBeInTheDocument();
+  unmount();
+  context.value = { ...context.value, schools: [] };
+  show();
+  expect(screen.queryByText(/Thêm trường/)).toBeNull();
 });

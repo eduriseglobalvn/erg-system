@@ -10,6 +10,7 @@ import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/tea
 import { addDaysToDate, weekStartOf } from "@/features/teaching-calendar/domain/schedule-copy";
 import { todayInput } from "@/domain/formatters/format-date";
 import { getDefaultTenantId } from "@/lib/graphql-client";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 
 export type CalendarMode = "day" | "week" | "month";
 
@@ -47,9 +48,16 @@ export function useCalendarMain() {
     queryKey: teachingCalendarQueryKeys.overview(tenantId, "teachers", { page: 0, size: 200, weekStart }),
     staleTime: 60_000,
   });
+  const { can, canButton } = useMyAccess();
+  // Only a full admin may list the drafts of every school at once; others get them for the one school in view.
+  const visibleSchools = schoolIds.length ? schoolIds : (schools.data?.items ?? []).map((school) => school.schoolId);
+  const draftSchoolId = visibleSchools.length === 1 ? visibleSchools[0] : undefined;
+  const draftsOfAll = can("*");
+  const batchInput = { page: 0, size: 20, status: "DRAFT" as const, tenantId, ...(draftsOfAll ? {} : { schoolId: draftSchoolId }) };
   const batches = useQuery({
-    queryFn: ({ signal }) => loadTeachingScheduleBatches({ page: 0, size: 20, status: "DRAFT", tenantId }, signal),
-    queryKey: teachingCalendarQueryKeys.batches("lcms", { page: 0, size: 20, status: "DRAFT", tenantId }),
+    enabled: (draftsOfAll || Boolean(draftSchoolId)) && (canButton("admin.schedule", "edit") || canButton("admin.schedule", "publish")),
+    queryFn: ({ signal }) => loadTeachingScheduleBatches(batchInput, signal),
+    queryKey: teachingCalendarQueryKeys.batches("lcms", batchInput),
     staleTime: 60_000,
   });
   const drafts = useQueries({

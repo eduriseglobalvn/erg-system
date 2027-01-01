@@ -7,8 +7,8 @@ export const SERVER_CLOCK_REMEASURE_MS = 5 * 60_000;
 /** Waits after a failed measurement until the first success; the last value repeats. */
 export const SERVER_CLOCK_RETRY_MS = [2_000, 5_000, 10_000, 30_000] as const;
 
-/** The device clock is never trusted for punches: show server time = device time + a measured offset. */
-export function useServerClock(): { now(): Date; offsetMs: number | null; ready: boolean } {
+/** The device clock is never trusted for punches: show server time = device time + a measured offset. Not `enabled`: device time. */
+export function useServerClock(enabled = true): { now(): Date; offsetMs: number | null; ready: boolean } {
   const [offsetMs, setOffsetMs] = useState<number | null>(null);
   const offsetRef = useRef(0);
   const measuredAt = useRef(0);
@@ -36,6 +36,7 @@ export function useServerClock(): { now(): Date; offsetMs: number | null; ready:
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     // Retry with backoff until the first success; later failures keep the old offset until the next tick.
@@ -55,7 +56,7 @@ export function useServerClock(): { now(): Date; offsetMs: number | null; ready:
       clearInterval(interval);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [measure]);
+  }, [enabled, measure]);
 
   const now = useCallback(() => new Date(Date.now() + offsetRef.current), []);
   return { now, offsetMs, ready: offsetMs !== null };

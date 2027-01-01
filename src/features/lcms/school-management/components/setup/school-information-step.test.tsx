@@ -14,12 +14,15 @@ const located = {
 };
 let school: Omit<typeof located, "location"> & { location: typeof located.location | null } = located;
 let loadError: Error | null = null;
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+
+vi.mock("@/features/lcms/school-management/hooks/use-school-actions", () => ({ useSchoolActions: () => ({ canUpdate: !viewer.readOnly }) }));
 
 vi.mock("@/features/lcms/school-management/components/school-management-context", () => ({
   useSchoolManagementContext: () => ({ error: loadError, refetch, saveSchool, selectedSchool: school }),
 }));
 
-beforeEach(() => { saveSchool.mockClear(); school = located; loadError = null; refetch.mockClear(); });
+beforeEach(() => { saveSchool.mockClear(); school = located; loadError = null; refetch.mockClear(); viewer.readOnly = false; });
 
 function renderStep() {
   const guard: { current: SchoolStepLeaveGuard | null } = { current: null };
@@ -207,4 +210,14 @@ it("says so when the new data could not be read", async () => {
   view.rerender(<SchoolInformationStep />);
   expect(screen.getByText("Chưa tải được thông tin trường.")).toBeInTheDocument();
   expect((screen.getByLabelText(/Điện thoại/) as HTMLInputElement).value).toBe("0900");
+});
+
+it("lets a viewer read the school and its place, and change neither", () => {
+  viewer.readOnly = true;
+  school = { ...located, location: null };
+  renderStep();
+  for (const label of [/Tên trường/, /^Địa chỉ/, /^Vĩ độ/, /^Kinh độ/, /Điện thoại/]) expect(screen.getByLabelText(label)).toBeDisabled();
+  expect(screen.getByLabelText("Bán kính (m)")).toBeDisabled();
+  expect(screen.getByRole("slider")).toBeDisabled();
+  expect(screen.queryByText(/chưa có vị trí/)).toBeNull();
 });

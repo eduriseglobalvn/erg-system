@@ -22,9 +22,9 @@ const fresh = { staleTime: QUERY_POLICIES.sensitive.staleTime, gcTime: QUERY_POL
 
 export const useSites = (schoolId: string) =>
   useQuery({ queryKey: keys.sites(schoolId), queryFn: ({ signal }) => api.sites(schoolId, signal), enabled: Boolean(schoolId), ...fresh });
-/** Company policy and shifts; 403 for a manager of single schools. */
-export const useCompanySettings = () =>
-  useQuery({ queryKey: keys.company(), queryFn: ({ signal }) => api.companySettings(signal), retry: false, ...fresh });
+/** Company policy and shifts; 403 for a manager of single schools, so a page that can do without them turns it off. */
+export const useCompanySettings = (enabled = true) =>
+  useQuery({ enabled, queryKey: keys.company(), queryFn: ({ signal }) => api.companySettings(signal), retry: false, ...fresh });
 export const useHolidays = (year: number) =>
   useQuery({ queryKey: keys.holidays(year), queryFn: ({ signal }) => api.holidays(year, signal), ...fresh });
 export const useSaturdayModes = (month: string) =>

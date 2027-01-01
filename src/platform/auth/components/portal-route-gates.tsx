@@ -12,6 +12,7 @@ import { requiresTeacherOnboarding } from "@/platform/auth/types/account-lifecyc
 import { buildLoginRedirectTarget, buildRedirectPath } from "@/platform/auth/utils/auth-redirects";
 import { canAccessPortal } from "@/platform/auth/utils/portal-access";
 import { isBffAuthEnabled } from "@/lib/api-client";
+import type { Workspace } from "@/platform/workspaces/workspace-domain";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
 
 type PortalKey = NonNullable<StoredAuthSession["portal"]>;
@@ -20,6 +21,8 @@ type PortalAuthGateProps = {
   children: ReactNode;
   portal: PortalKey;
   requiredPermission?: string;
+  /** The route's own workspace. AMS shares the lms portal, so the portal alone would ask for TEACHER. */
+  requiredWorkspace?: Workspace;
 };
 
 // The bypass check lives in a thin wrapper so the enforcing gates can call hooks unconditionally.
@@ -27,7 +30,7 @@ export function PortalAuthGate(props: PortalAuthGateProps) {
   return AUTH_BYPASS_ENABLED ? <>{props.children}</> : <EnforcedPortalAuthGate {...props} />;
 }
 
-function EnforcedPortalAuthGate({ children, portal, requiredPermission }: PortalAuthGateProps) {
+function EnforcedPortalAuthGate({ children, portal, requiredPermission, requiredWorkspace }: PortalAuthGateProps) {
   const auth = useAuthSession(portal);
   const location = useLocation();
   const redirect = buildRedirectPath(location.pathname, location.searchStr, location.hash);
@@ -60,7 +63,7 @@ function EnforcedPortalAuthGate({ children, portal, requiredPermission }: Portal
     : auth.session ?? storedTeacherSession;
   const workspaces = projectVerifiedWorkspaces({ ...teacherSession });
 
-  if (canAccessPortal({ portal, studentSession, teacherAccount: normalizedTeacherAccount, teacherSession, requiredPermission })) {
+  if (canAccessPortal({ portal, studentSession, teacherAccount: normalizedTeacherAccount, teacherSession, requiredPermission, requiredWorkspace })) {
     // Onboarding is a staff flow; a learner-only account is never sent there (STU-01).
     if (needsOnboarding(normalizedTeacherAccount) && !isStudentOnlySession(workspaces)) {
       return <NavigateOnce href={`/onboarding?${new URLSearchParams({ redirect }).toString()}`} />;

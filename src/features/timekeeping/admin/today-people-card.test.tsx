@@ -10,7 +10,7 @@ vi.mock("@mui/material/useMediaQuery", () => ({ default: () => mobile.value }));
 vi.mock("./use-punch-remind", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useReminderNow: () => new Date(),
-  usePunchRemind: () => ({ remind, isPending: () => false }),
+  usePunchRemind: () => ({ canRemind: true, remind, isPending: () => false }),
 }));
 const data: TodayDashboard = { people: [
   { userId: "1", name: "Nguyễn An", schoolId: "s", status: "PRESENT", firstIn: null, lastOut: null, lateMinutes: 0 },

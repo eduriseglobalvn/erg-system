@@ -30,7 +30,7 @@ function useSelectedIds(): string[] {
 export function AssetBulkEditView() {
   const ids = useSelectedIds();
   const navigate = useNavigate();
-  const { canAdmin, canSeeCost } = useAmsAccess();
+  const { canEditCost } = useAmsAccess();
   // shortcut: no "by ids" endpoint yet, so load one big page and filter client-side; swap for a ids query when the backend exists.
   const query = useAmsAssets({ size: 1000 });
   const contracts = useAmsContracts().data ?? [];
@@ -80,7 +80,7 @@ export function AssetBulkEditView() {
                 <AmsKeyValue label="Sẽ đổi" value={plan.changeable.length} />
                 <AmsKeyValue label="Bỏ qua" value={plan.skipped.length + missing} />
               </AmsCard>
-              <BulkEditFields contracts={contracts} draft={draft} onChange={setDraft} showCost={canAdmin && canSeeCost} />
+              <BulkEditFields contracts={contracts} draft={draft} onChange={setDraft} showCost={canEditCost} />
             </Box>
             <AmsCard padded={false} subtitle="Chưa ghi gì cho tới khi bấm Áp dụng" title="3 · Xem trước">
               <ErgTable size="small">

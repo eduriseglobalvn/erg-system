@@ -266,7 +266,20 @@ describe("employee management workspace", () => {
     hooks.useEmployeeCommands.mockReturnValue({ create: c(), update: c(), status: c(), roles: c(), resetCredential: c(), revokeSession: c(), purge: c(), unlockLogin: c(), ...over });
   };
 
+  test("the lock action is offered only for an account whose roles the person could hand out", () => {
+    commandsWith({});
+    hooks.useEmployees.mockReturnValue({
+      isPending: false, isError: false,
+      data: { users: [{ id: "user-1", email: "teacher@erg.edu.vn", fullName: "Teacher One", status: "ACTIVE", roles: ["super_admin"], isProfileCompleted: true, createdAt: "2026-01-01T00:00:00Z" }], meta: { page: 1, limit: 25, total: 1, totalPages: 1 } },
+    });
+    render(<EmployeeListWorkspace tenantId="tenant-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác cho Teacher One" }));
+    expect(screen.getByText("Xem hồ sơ")).toBeInTheDocument();
+    expect(screen.queryByText("Khoá tài khoản")).toBeNull();
+  });
+
   test("row status toggle only fires after confirming", async () => {
+    hooks.useAssignableRoles.mockReturnValue({ data: [{ id: "role_lms_teacher", label: "Giáo viên", code: "lms_teacher" }], isPending: false, isError: false });
     const status = vi.fn().mockResolvedValue({});
     commandsWith({ status: { mutate: status, mutateAsync: vi.fn(), isPending: false } });
     hooks.useEmployees.mockReturnValue({
