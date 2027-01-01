@@ -71,8 +71,12 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
   it("none to 45 takes the assignment's minutes over the quiz's", () => {
     const c = clock(running("testing", 10, undefined, at(1440)));
     expect(c.minutesLeftAtStart()).toBe(10);
-    c.timing(at(45), 45);
+    // The server never pushes less than the attempt started with, here the due date: the minutes come as their own field.
+    c.timing(at(1440), 45);
     expect(c.minutesLeftAtStart()).toBe(45);
+    // Lowered again: never below the quiz's clock it started with.
+    c.timing(at(1440), 5);
+    expect(c.minutesLeftAtStart()).toBe(10);
     // The due date still ends it when it comes before the quiz's limit.
     c.timing(at(5), null);
     expect(c.minutesLeftAtStart()).toBe(5);
@@ -83,6 +87,12 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
     c.timing(at(45), 45);
     expect(c.minutesLeftAtStart()).toBe(45);
     c.timing(at(1440), null);
+    expect(c.minutesLeftAtStart()).toBe(1440);
+  });
+
+  it("an attempt that started with no clock at all gets none from minutes set afterwards", () => {
+    const c = clock(running("training", 10, undefined, at(1440)));
+    c.timing(at(1440), 45);
     expect(c.minutesLeftAtStart()).toBe(1440);
   });
 

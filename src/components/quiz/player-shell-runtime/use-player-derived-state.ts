@@ -95,9 +95,17 @@ export function usePlayerDerivedState({
     : null;
   // A pushed null lifts the assignment limit; a test still keeps its own quiz clock.
   // Same rule as a fresh load: own minutes = the server's deadline; none = the earlier of it and the quiz's limit.
-  const deadlineAt = push && activeSession
-    ? attemptDeadlineMs({ ...activeSession, deadlineAt: push.deadlineAt, durationMinutes: push.durationMinutes }, isTestingMode ? testingDurationSeconds : 0)
-    : startedDeadline;
+  // An attempt that started without own minutes: the server keeps the due date as its floor and pushes that, so the
+  // minutes given since count from the start, never below the quiz's clock (and never onto an attempt that had none).
+  let deadlineAt = startedDeadline;
+  if (push && activeSession) {
+    const quizSeconds = isTestingMode ? testingDurationSeconds : 0;
+    const startedWithOwn = (activeSession.durationMinutes ?? 0) > 0;
+    deadlineAt = attemptDeadlineMs(
+      { ...activeSession, deadlineAt: push.deadlineAt, durationMinutes: startedWithOwn ? push.durationMinutes : 0 },
+      startedWithOwn || quizSeconds === 0 ? quizSeconds : Math.max(quizSeconds, push.durationMinutes * 60),
+    );
+  }
   const attemptServerNowMs = activeSession ? serverNowMs(activeSession, undefined, portableOffline) : null;
   const attemptExpired = timeUp || (deadlineAt !== null && attemptServerNowMs !== null && attemptServerNowMs >= deadlineAt);
 
