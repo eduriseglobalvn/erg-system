@@ -7,7 +7,10 @@ import { BLANK_SITE, siteToForm, type SiteForm } from "./settings-model";
 import { SettingsForm } from "./settings-form";
 import { SiteEditor } from "./site-editor";
 
-vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle", proceed: undefined, reset: undefined }) }));
+const canAccess = vi.hoisted(() => vi.fn(() => true));
+const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
+vi.mock("@/features/lcms/admin-shell-context", async () => ({ AdminShellContext: (await import("react")).createContext({ canAccess }) }));
+vi.mock("@tanstack/react-router", () => ({ useBlocker: () => ({ status: "idle", proceed: undefined, reset: undefined }), useNavigate: () => navigate }));
 vi.mock("@/lib/graphql-client", () => ({ getDefaultTenantId: () => "t1" }));
 vi.mock("@/features/employee-management/hooks/use-employee-management", () => ({ useEmployees: () => ({ data: { users: [] }, isPending: false, isError: false }) }));
 vi.mock("../../api/timekeeping-config-query", () => {
@@ -29,7 +32,7 @@ function Harness({ initial = siteToForm(SITE) }: { initial?: SiteForm }) {
 }
 
 const renderForm = () =>
-  render(<SettingsForm onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} />);
+  render(<SettingsForm onReload={vi.fn()} onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={[SITE]} />);
 const saveButton = () => screen.getByRole("button", { name: "Lưu thay đổi" });
 
 describe("SiteEditor", () => {
@@ -37,10 +40,10 @@ describe("SiteEditor", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("Bán kính (m)"), { target: { value: "40" } });
     expect(screen.getByText("Bán kính từ 50 đến 500 m")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Vĩ độ"), { target: { value: "95" } });
-    expect(screen.getByText("Vĩ độ không hợp lệ")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Kinh độ"), { target: { value: "181" } });
-    expect(screen.getByText("Kinh độ không hợp lệ")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Vĩ độ/), { target: { value: "95" } });
+    expect(screen.getByText("Vĩ độ từ -90 đến 90")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Kinh độ/), { target: { value: "181" } });
+    expect(screen.getByText("Kinh độ từ -180 đến 180")).toBeInTheDocument();
   });
 
   it("opens Google Maps in a new tab without leaking the opener", () => {
@@ -51,9 +54,14 @@ describe("SiteEditor", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("offers no map link for a new site without coordinates", () => {
+  it("still offers Maps for a new site without coordinates", () => {
     render(<Harness initial={BLANK_SITE} />);
-    expect(screen.queryByRole("link", { name: "Mở trên Google Maps" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở trên Google Maps" })).toHaveAttribute("href", "https://www.google.com/maps");
+  });
+
+  it("requires the address of a saved site too", () => {
+    render(<Harness initial={{ ...siteToForm(SITE), address: " " }} />);
+    expect(screen.getByText("Nhập địa chỉ")).toBeInTheDocument();
   });
 });
 
@@ -87,5 +95,38 @@ describe("SettingsForm (per school)", () => {
   it("shows neither QR nor overtime anywhere in the first tab", () => {
     const { container } = renderForm();
     expect(container.textContent).not.toMatch(/\bQR\b|Làm thêm|\bOT\b/);
+  });
+});
+
+describe("the main location", () => {
+  const MAIN: SiteConfig = { ...SITE, main: true };
+  const show = (sites: SiteConfig[]) => render(<SettingsForm onReload={vi.fn()} onSelect={vi.fn()} schoolId="sc1" selectedId="s1" sites={sites} />);
+  const askDelete = () => fireEvent.click(screen.getByRole("button", { name: "Xoá địa điểm" }));
+
+  it("is labelled and links to the school", () => {
+    show([MAIN, { ...SITE, id: "s2", name: "Cơ sở 2" }]);
+    expect(screen.getAllByText("Địa điểm chính")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Mở trang trường" })).toHaveAttribute("href", "/admin/schools/detail?schoolId=sc1&step=0");
+    // Through the router, so the app is not loaded again.
+    expect(fireEvent.click(screen.getByRole("link", { name: "Mở trang trường" }))).toBe(false);
+    expect(navigate).toHaveBeenCalledWith({ href: "/admin/schools/detail?schoolId=sc1&step=0" });
+  });
+
+  it("offers no link to someone who may not open the school", () => {
+    canAccess.mockReturnValueOnce(false);
+    show([MAIN]);
+    expect(screen.queryByRole("link", { name: "Mở trang trường" })).not.toBeInTheDocument();
+  });
+
+  it("says another one takes over when it is deleted", () => {
+    show([MAIN, { ...SITE, id: "s2", name: "Cơ sở 2" }]);
+    askDelete();
+    expect(screen.getByText(/Địa điểm khác sẽ thành địa điểm chính\./)).toBeInTheDocument();
+  });
+
+  it("says the school is left without a location when it was the only one", () => {
+    show([MAIN]);
+    askDelete();
+    expect(screen.getByText(/Trường sẽ hiện «Chưa có vị trí»\./)).toBeInTheDocument();
   });
 });
