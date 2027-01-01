@@ -6,7 +6,6 @@ import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-u
 import { deviceKind } from "@/components/quiz/player-shell-runtime/device-kind";
 import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain/quiz/quiz";
 import type { AnswerPayload } from "@/domain/quiz/types";
-import { localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime/api/local-quiz-attempt-store";
 import { hasApiBase } from "@/lib/api-client";
 import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 
@@ -16,6 +15,7 @@ export function usePlayerDerivedState({
   loadState,
   portableOffline = false,
   reviewingSubmittedAttempt,
+  saveSession,
   setLoadState,
   timeUp,
 }: {
@@ -24,6 +24,8 @@ export function usePlayerDerivedState({
   loadState: PlayerLoadState;
   portableOffline?: boolean;
   reviewingSubmittedAttempt: boolean;
+  /** Keeps a pushed change of time on the device: the attempt store belongs to features. */
+  saveSession: (session: NonNullable<Extract<PlayerLoadState, { status: "ready" }>["session"]>) => unknown;
   setLoadState: Dispatch<SetStateAction<PlayerLoadState>>;
   timeUp: boolean;
 }) {
@@ -88,7 +90,7 @@ export function usePlayerDerivedState({
       ? { ...state, session: { ...state.session, ...timing } }
       : state));
     if (activeSession && !activeSession.reviewOnly && activeSession.status !== "submitted") {
-      void localQuizAttemptStore.saveSession({ ...activeSession, ...timing });
+      void saveSession({ ...activeSession, ...timing });
     }
   }, { subscribeData: presence });
   useEffect(() => {

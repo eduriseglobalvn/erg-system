@@ -12,8 +12,7 @@ const topics: { topic: string | null; onFrame: (frame: RealtimeFrame) => void; s
 const send = vi.fn(() => true);
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
-const store = vi.hoisted(() => ({ getSession: vi.fn(), saveSession: vi.fn(async () => {}) }));
-vi.mock("@/features/lcms/quiz/quiz-runtime/api/local-quiz-attempt-store", () => ({ localQuizAttemptStore: store }));
+const store = vi.hoisted(() => ({ saveSession: vi.fn(async () => {}) }));
 vi.mock("@/lib/api-client", () => ({ hasApiBase: () => true }));
 vi.mock("@/lib/realtime/use-realtime-topic", () => ({
   useRealtimeTopic: (topic: string | null, onFrame: (frame: RealtimeFrame) => void, options?: { subscribeData?: () => unknown }) => {
@@ -51,10 +50,9 @@ function running(mode: "testing" | "training", quizMinutes: number, ownMinutes: 
 
 function clock(initial: PlayerLoadState) {
   store.saveSession.mockClear();
-  store.getSession.mockResolvedValue((initial as Extract<PlayerLoadState, { status: "ready" }>).session);
   const { result } = renderHook(() => {
     const [loadState, setLoadState] = useState(initial);
-    return usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, setLoadState, reviewingSubmittedAttempt: false, timeUp: false });
+    return usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, saveSession: store.saveSession, setLoadState, reviewingSubmittedAttempt: false, timeUp: false });
   });
   const frame = (type: string, data: object) => act(async () => { topics.at(-1)!.onFrame({ topic: "attempt:att-1", type, data }); });
   const timing = (deadlineAt: string | null, durationMinutes: number | null) => frame("timing", { deadlineAt, durationMinutes });
@@ -146,7 +144,7 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
   it("reports presence (question index, tab hidden) on subscribe, question change and tab switch", () => {
     send.mockClear();
     const loadState = practice();
-    const { rerender } = renderHook(({ index }) => usePlayerDerivedState({ currentIndex: index, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }), { initialProps: { index: 0 } });
+    const { rerender } = renderHook(({ index }) => usePlayerDerivedState({ currentIndex: index, drafts: {}, loadState, reviewingSubmittedAttempt: false, saveSession: store.saveSession, setLoadState: vi.fn(), timeUp: false }), { initialProps: { index: 0 } });
     expect(topics.at(-1)!.subscribeData?.()).toEqual({ index: 0, question: "q1", hidden: false, openId: expect.any(String), device: expect.any(String) });
     expect(send).toHaveBeenLastCalledWith("presence", { index: 0, question: "q1", hidden: false });
 

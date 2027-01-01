@@ -11,6 +11,7 @@ import { usePlayerSyncEffects, type CheckedAnswerSave } from "@/features/lcms/qu
 import { useTimeUpSubmit } from "@/features/lcms/quiz/player/player-shell-runtime/use-time-up-submit";
 import { useTrainingAdvanceEffects } from "@/components/quiz/player-shell-runtime/use-training-advance-effects";
 import {
+  localQuizAttemptStore,
   useSaveAttemptAnswerMutation,
   useSaveAttemptDraftMutation,
   useSyncAttemptMutation,
@@ -131,7 +132,7 @@ export function usePlayerRuntime({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,
     attemptExpired, currentAnswerComplete, deadlineAt, draftAnswer, isFirstQuestion, isLastQuestion, isTestingMode,
     isTrainingMode, lastResult, questions, reviewingAttempt, submitFailed, submitted,
-  } = usePlayerDerivedState({ currentIndex, drafts, loadState, portableOffline, reviewingSubmittedAttempt, setLoadState, timeUp });
+  } = usePlayerDerivedState({ currentIndex, drafts, loadState, portableOffline, reviewingSubmittedAttempt, saveSession: (next) => localQuizAttemptStore.saveSession(next), setLoadState, timeUp });
 
   const { beginAttempt, finalizeAttempt, requestSubmit, startLocalRetry, submitCurrentTrainingQuestion, submitReadyAttempt } = usePlayerActions({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,
