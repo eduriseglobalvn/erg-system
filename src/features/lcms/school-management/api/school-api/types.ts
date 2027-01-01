@@ -138,6 +138,7 @@ export type DirectoryItem = {
   status: string;
   district?: string | null;
   academicYear?: string | null;
+  hasLocation?: boolean;
   classCount: number;
   /** Classes of the current year with a published teaching schedule. */
   scheduledClassCount?: number | null;
@@ -155,6 +156,9 @@ export type DirectoryWorkspace = {
   hasPrevious: boolean;
 };
 
+/** `revision` is sent back on save, so the server can refuse to write over a point that was moved meanwhile. */
+export type SchoolLocation = { siteId?: string; lat: number; lng: number; radiusM: number; revision?: string };
+
 export type OperationsWorkspace = {
   school: {
     id: string;
@@ -168,6 +172,7 @@ export type OperationsWorkspace = {
     contactEmail?: string | null;
     currentAcademicYearId?: string | null;
     version: number;
+    location?: SchoolLocation | null;
   };
   summary: {
     classCount: number;

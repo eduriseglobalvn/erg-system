@@ -26,6 +26,7 @@ function SchoolSettings({ schoolId }: { schoolId: string }) {
   const selectedId = picked === NEW_SITE ? undefined : (items.find((site) => site.id === picked) ?? items[0])?.id;
   return (
     <SettingsForm
+      onReload={async () => ((await sites.refetch()).data ?? []).filter((site) => site.active !== false)}
       onSelect={(id) => setPicked(id ?? NEW_SITE)}
       schoolId={schoolId}
       selectedId={selectedId}
