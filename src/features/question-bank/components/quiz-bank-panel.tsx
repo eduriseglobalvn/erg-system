@@ -23,6 +23,7 @@ import type {
   QuizBankItem,
   QuizBankStatus,
 } from "@/features/question-bank/types/question-bank-types";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { ContentScope } from "@/types/scope-types";
 import type { QuestionBankCopy } from "./question-bank-copy";
@@ -96,6 +97,8 @@ export function QuizBankPanel({
   subjects: QuestionBankSubject[];
   title: string;
 }) {
+  // Readers of the bank (a director, software IT) get no button the server would refuse.
+  const mayCreate = useMyAccess().mayRead("lms.quiz.create", "lms.exercise.create");
   // The server labels a quiz a teacher built for their own classes; the list opens on the system quizzes.
   const [owner, setOwner] = useState<QuizOwner>("system");
   const ownerCounts: Record<QuizOwner, number> = { system: 0, teacher: 0, offCurriculum: 0 };
@@ -114,9 +117,11 @@ export function QuizBankPanel({
             {onOpenQuestions ? (
               <ErgButton variant="text" onClick={onOpenQuestions}>{copy.createExercise.allQuestions}</ErgButton>
             ) : null}
-            <ErgButton startIcon={<AddRoundedIcon />} onClick={onCreateQuiz}>
-              {copy.createQuizFromBank}
-            </ErgButton>
+            {mayCreate ? (
+              <ErgButton startIcon={<AddRoundedIcon />} onClick={onCreateQuiz}>
+                {copy.createQuizFromBank}
+              </ErgButton>
+            ) : null}
           </>
         }
       />

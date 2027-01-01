@@ -29,6 +29,16 @@ import {
 import type { EmployeeItem, EmployeeStatusInput } from "@/features/employee-management/types/employee-management";
 import { useMyAccess } from "@/platform/auth/access/my-access";
 
+/**
+ * The server lets someone lock only an account whose roles they could hand out themselves; the menu hides the action
+ * for the rest (an administrator's account, for a centre manager) instead of offering a click that is refused.
+ */
+function withinMyReach(roles: string[] | undefined, assignable: { code?: string; id: string }[] | undefined) {
+  if (!roles || !assignable) return true;
+  const mine = new Set(assignable.flatMap((role) => [role.id, role.code ?? role.id]));
+  return roles.every((role) => mine.has(role));
+}
+
 export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   const isMobile = useMediaQuery(useTheme().breakpoints.down("md"));
   const [search, setSearch] = useState("");
@@ -175,7 +185,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
         onAssignRole={canButton("admin.employees", "assign_role") ? () => { setRoleName(""); setRoleDialogOpen(true); closeMenu(); } : undefined}
         onClose={closeMenu}
         onPurge={isPlatformAdmin() ? () => { if (actionEmployee) setPurgeTarget(actionEmployee); closeMenu(); } : undefined}
-        onToggleStatus={canManage ? () => { if (actionEmployee) setStatusTarget(actionEmployee); closeMenu(); } : undefined}
+        onToggleStatus={canManage && (isPlatformAdmin() || withinMyReach(actionEmployee?.roles, assignableQuery.data)) ? () => { if (actionEmployee) setStatusTarget(actionEmployee); closeMenu(); } : undefined}
         onView={() => { if (actionEmployee) setSelectedUserId(actionEmployee.id); closeMenu(); }}
         status={actionEmployee?.status}
       />

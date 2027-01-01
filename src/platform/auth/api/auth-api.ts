@@ -129,6 +129,21 @@ export const authApi = {
     return normalizeAuthSession(validateResponse(result, isBackendAuthSessionResponse, "auth.previewStudent"));
   },
 
+  /** "Vào hộ tài khoản": a session inside another account, for a system administrator. The reason goes to the audit log. */
+  async enterAccount(userId: string, reason: string) {
+    const result = await apiRequest<BackendAuthSessionResponseDTO>(API_ENDPOINTS.iam.impersonationOf(userId), {
+      body: JSON.stringify({ reason }),
+      method: "POST",
+      portal: "lcms",
+    });
+    return normalizeAuthSession(validateResponse(result, isBackendAuthSessionResponse, "auth.enterAccount"));
+  },
+
+  /** Ends the entered session on the server; called with that session's own token. */
+  leaveAccount() {
+    return apiRequest<unknown>(API_ENDPOINTS.iam.impersonationStop, { method: "POST" });
+  },
+
   logout() {
     return apiRequest<void>(API_ENDPOINTS.auth.logout, {
       method: "POST",

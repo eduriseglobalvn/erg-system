@@ -1,9 +1,11 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import { useState } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { useAccessConsole } from "@/features/iam/components/access-console-context";
 import { GrantCard } from "@/features/iam/components/grants/grant-card";
+import { EnterAccountDialog } from "@/features/iam/components/members/enter-account-dialog";
 import { ExplainAccess } from "@/features/iam/components/members/explain-access";
 import { AccessAvatar, AccessChip, Meta, QueryState, SectionTitle } from "@/features/iam/components/shared/access-parts";
 import { SidePanel } from "@/features/iam/components/shared/side-panel";
@@ -12,6 +14,7 @@ import { activeGrants, uniqueText } from "@/features/iam/lib/access-text";
 import type { GrantPrincipal } from "@/features/iam/lib/grant-draft";
 import type { MemberDetail } from "@/features/iam/types/iam-types";
 import { formatDateVi } from "@/domain/formatters/format-date";
+import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
 
 /** One person: their grants, what they can do and why, and what changed lately. */
 export function MemberPanel({ onClose, onGrant, userId }: { onClose: () => void; onGrant: (principal: GrantPrincipal) => void; userId: string }) {
@@ -25,6 +28,7 @@ export function MemberPanel({ onClose, onGrant, userId }: { onClose: () => void;
 
 function MemberBody({ member, onGrant }: { member: MemberDetail; onGrant: (principal: GrantPrincipal) => void }) {
   const { abilities } = useAccessConsole();
+  const [entering, setEntering] = useState(false);
   const grants = activeGrants(member.grants);
   const groups = uniqueText(grants.map((grant) => grant.viaGroupName ?? ""));
   const products = member.products.filter((product) => product.enabledActions > 0);
@@ -40,6 +44,10 @@ function MemberBody({ member, onGrant }: { member: MemberDetail; onGrant: (princ
         </Box>
       </Box>
       {member.external ? <Box sx={{ mt: 1 }}><AccessChip tone="warning">Tài khoản ngoài tổ chức</AccessChip></Box> : null}
+      {abilities.everything && member.userId !== getCurrentAccountId("lcms") ? (
+        <Box sx={{ mt: 1.5 }}><ErgButton onClick={() => setEntering(true)} size="small" variant="outlined">Vào hộ tài khoản</ErgButton></Box>
+      ) : null}
+      {entering ? <EnterAccountDialog name={member.fullName} onClose={() => setEntering(false)} userId={member.userId} /> : null}
       <SectionTitle>Lượt cấp quyền ({grants.length})</SectionTitle>
       <Box sx={{ display: "grid", gap: 1 }}>
         {grants.map((grant) => <GrantCard external={member.external} grant={grant} key={grant.id} owner={member.fullName} />)}
