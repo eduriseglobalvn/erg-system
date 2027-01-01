@@ -97,7 +97,7 @@ export type MemberFilters = { query?: string; roleId?: string; scopeType?: Scope
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 
 export type GroupSummary = { id: string; name: string; description: string | null; memberCount: number; grants: Grant[] };
-export type GroupMember = { userId: string; fullName: string; email: string };
+export type GroupMember = { userId: string; fullName: string; email: string; external?: boolean };
 export type GroupDetail = { id: string; name: string; description: string | null; members: GroupMember[]; grants: Grant[] };
 export type GroupInput = { name: string; description?: string };
 

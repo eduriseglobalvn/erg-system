@@ -55,7 +55,7 @@ export function GrantDialog({ onClose, principal }: { onClose: () => void; princ
   return (
     <ErgDialog
       actions={
-        <Box sx={{ display: "flex", flex: 1, gap: 1, justifyContent: "space-between" }}>
+        <Box sx={{ "& .MuiButton-root": { whiteSpace: "nowrap" }, display: "flex", flex: 1, gap: 1, justifyContent: "space-between" }}>
           <ErgButton disabled={create.isPending} onClick={onClose} variant="text">Huỷ</ErgButton>
           <Box sx={{ display: "flex", gap: 1 }}>
             {step > 0 ? <ErgButton disabled={create.isPending} onClick={() => { setStep(step - 1); setStepError(""); }} variant="outlined">Quay lại</ErgButton> : null}

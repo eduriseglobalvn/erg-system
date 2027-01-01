@@ -5,6 +5,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { useLayoutEffect, useRef } from "react";
 
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { Meta } from "@/features/iam/components/shared/access-parts";
@@ -40,10 +41,13 @@ export function ActivityColumns({ activity }: { activity: AccessOverview["activi
   const max = Math.max(1, ...activity.map((day) => day.actions));
   const worst = activity.reduce<AccessOverview["activity"][number] | undefined>((top, day) => (day.denied > (top?.denied ?? 0) ? day : top), undefined);
   const dayText = (date: string) => formatDateVi(date).slice(0, 5);
+  const scroller = useRef<HTMLDivElement>(null);
+  // On a narrow screen the columns scroll sideways: start at today, the end that matters.
+  useLayoutEffect(() => { const box = scroller.current; if (box) box.scrollLeft = box.scrollWidth; }, [activity.length]);
   if (!activity.length) return <Box sx={{ p: 2 }}><Meta>Chưa có thao tác nào trong 14 ngày qua.</Meta></Box>;
   return (
     <Box sx={{ p: 2 }}>
-      <Box aria-label="Thao tác theo ngày" role="group" sx={{ overflowX: "auto" }} tabIndex={0}>
+      <Box aria-label="Thao tác theo ngày" ref={scroller} role="group" sx={{ overflowX: "auto" }} tabIndex={0}>
         <Box sx={{ display: "grid", gap: 0.5, gridTemplateColumns: `repeat(${activity.length}, minmax(36px, 1fr))` }}>
           {activity.map((day) => (
             <Box key={day.date} sx={{ minWidth: 0, textAlign: "center" }} title={`${formatDateVi(day.date)}: ${formatCount(day.actions)} thao tác, ${formatCount(day.denied)} lần bị từ chối`}>

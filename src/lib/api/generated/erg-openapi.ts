@@ -12619,6 +12619,7 @@ export interface components {
         };
         readonly GroupMember: {
             readonly email?: string;
+            readonly external?: boolean;
             readonly fullName?: string;
             readonly userId?: string;
         };

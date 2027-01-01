@@ -52,7 +52,7 @@ function ItemsCard({ chips, empty, index, items, note, title, what }: { chips: (
     <AccessCard note={note} title={title}>
       {items.length ? (
         <TableContainer>
-          <ErgTable aria-label={title} stickyHeader={false}>
+          <ErgTable aria-label={title} stickyHeader={false} sx={{ minWidth: 560 }}>
             <TableHead><TableRow><TableCell>{what}</TableCell><TableCell>Cần việc</TableCell><TableCell>Ai dùng được</TableCell></TableRow></TableHead>
             <TableBody>
               {items.map((item) => (

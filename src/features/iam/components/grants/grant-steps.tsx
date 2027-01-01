@@ -79,11 +79,13 @@ export function RoleStep({ catalog, external, onPick, picked }: { catalog?: Acce
           {found.map((role) => (
             <Choice key={role.id} on={picked === role.id} onPick={() => onPick(role)}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2">{role.label}</Typography>
+                <Box sx={{ alignItems: "center", columnGap: 1, display: "flex", flexWrap: "wrap", rowGap: 0.5 }}>
+                  <Typography variant="subtitle2">{role.label}</Typography>
+                  {external && role.externalAllowed ? <AccessChip tone="success">Hợp với người ngoài</AccessChip> : null}
+                </Box>
                 <Meta>{role.description}</Meta>
                 <Meta>Cấp được ở: {scopeTypesText(role.scopeTypes, catalog)}</Meta>
               </Box>
-              {external && role.externalAllowed ? <AccessChip tone="success">Hợp với người ngoài</AccessChip> : null}
             </Choice>
           ))}
           {found.length ? null : <Meta>Không có vai trò nào khớp.</Meta>}

@@ -20,6 +20,7 @@ export function RoleCompareDialog({ base, index, onClose, roles }: { base: RoleD
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="subtitle2">{title}</Typography>
       <Meta>{refs.length} việc</Meta>
+      {refs.length ? null : <Meta>Không có việc nào riêng.</Meta>}
       {refs.map((ref) => <Typography key={ref} sx={{ py: 0.375 }} variant="body2">{index.labelOf(ref)}</Typography>)}
     </Box>
   );

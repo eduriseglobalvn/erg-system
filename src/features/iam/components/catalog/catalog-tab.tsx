@@ -53,7 +53,7 @@ export function CatalogTab() {
             {products.map((item) => (
               <AccessCard key={item.code} note={`${item.rows.length} việc`} title={item.label}>
                 <TableContainer>
-                  <ErgTable aria-label={item.label} stickyHeader={false}>
+                  <ErgTable aria-label={item.label} stickyHeader={false} sx={{ minWidth: 560 }}>
                     <TableHead><TableRow><TableCell sx={{ width: "30%" }}>Đối tượng</TableCell><TableCell sx={{ width: "30%" }}>Việc</TableCell><TableCell>Mã quyền trên máy chủ</TableCell></TableRow></TableHead>
                     <TableBody>
                       {item.rows.map(({ action, first, resource }) => {

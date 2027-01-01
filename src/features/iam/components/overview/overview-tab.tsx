@@ -47,8 +47,8 @@ export function OverviewTab() {
             ))}
           </Box>
           <Box sx={{ display: "grid", gap: 1.75, gridTemplateColumns: { lg: hasLog ? "5fr 7fr" : "1fr", xs: "minmax(0, 1fr)" } }}>
-            <AccessCard note={`Cần quyền «${index.permissionLabel("rbac.role.read")}»`} title="Người giữ từng vai trò"><HolderBars holders={data.holders} /></AccessCard>
-            {hasLog ? <AccessCard note={`Cần quyền «${index.permissionLabel("audit.read")}»`} title="Thao tác được ghi nhật ký, 14 ngày qua"><ActivityColumns activity={data.activity} /></AccessCard> : null}
+            <AccessCard note={`Hiện với người có quyền «${index.permissionLabel("rbac.role.read")}»`} title="Người giữ từng vai trò"><HolderBars holders={data.holders} /></AccessCard>
+            {hasLog ? <AccessCard note={`Hiện với người có quyền «${index.permissionLabel("audit.read")}»`} title="Thao tác được ghi nhật ký, 14 ngày qua"><ActivityColumns activity={data.activity} /></AccessCard> : null}
           </Box>
           <Box sx={{ alignItems: "start", display: "grid", gap: 1.75, gridTemplateColumns: { lg: "7fr 5fr", xs: "minmax(0, 1fr)" } }}>
             <AccessCard note="Ô càng đậm là càng nhiều quyền trong sản phẩm đó" title="Số việc đang bật của từng vai trò theo sản phẩm"><RoleMatrix matrix={data.matrix} onOpenRole={(id) => go({ id, tab: "roles" })} /></AccessCard>

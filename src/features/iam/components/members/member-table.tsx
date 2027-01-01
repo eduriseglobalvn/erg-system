@@ -20,6 +20,10 @@ export const rowOpenProps = (onOpen: () => void) => ({
   tabIndex: 0,
 });
 
+/** Columns a phone has no room for; their content moves under the name. */
+export const wideOnly = { display: { md: "table-cell", xs: "none" } } as const;
+export const narrowOnly = { display: { md: "none", xs: "block" } } as const;
+
 export const pickedRowSx = (picked: boolean) => ({ cursor: "pointer", ...(picked ? { "& td": { bgcolor: t.color.primarySofter } } : {}) });
 
 function scopeNotes(member: Member) {
@@ -36,12 +40,20 @@ export function MemberTable({ members, onOpen, pickedId }: { members: Member[]; 
     <ErgDataTableShell scrollLabel="Bảng thành viên" sx={{ borderRadius: `${t.radius.card}px` }}>
       <ErgTable aria-label="Thành viên">
         <TableHead>
-          <TableRow><TableCell>Thành viên</TableCell><TableCell>Vai trò</TableCell><TableCell>Phạm vi</TableCell><TableCell>Hoạt động gần nhất</TableCell></TableRow>
+          <TableRow><TableCell>Thành viên</TableCell><TableCell sx={wideOnly}>Vai trò</TableCell><TableCell sx={wideOnly}>Phạm vi</TableCell><TableCell sx={wideOnly}>Hoạt động gần nhất</TableCell></TableRow>
         </TableHead>
         <TableBody>
           {members.map((member) => {
             const grants = activeGrants(member.grants);
             const roles = [...new Map(grants.map((grant) => [grant.roleId, grant])).values()];
+            const chips = (
+              <ChipRow>
+                {roles.map((grant) => <RoleChip key={grant.roleId} kind={grant.roleKind} label={grant.roleLabel} />)}
+                {roles.length ? null : <Meta>Chưa có</Meta>}
+                {member.external ? <AccessChip tone="warning">Ngoài tổ chức</AccessChip> : null}
+              </ChipRow>
+            );
+            const scopes = uniqueText(grants.map((grant) => grant.scopeLabel)).join(" · ");
             return (
               <TableRow key={member.userId} selected={member.userId === pickedId} sx={pickedRowSx(member.userId === pickedId)} {...rowOpenProps(() => onOpen(member.userId))}>
                 <TableCell>
@@ -49,16 +61,14 @@ export function MemberTable({ members, onOpen, pickedId }: { members: Member[]; 
                     <AccessAvatar name={member.fullName} />
                     <Box sx={{ minWidth: 0 }}><Typography variant="subtitle2">{member.fullName}</Typography><Meta>{member.email}</Meta></Box>
                   </Box>
+                  <Box sx={{ ...narrowOnly, mt: 1 }}>
+                    {chips}
+                    <Box sx={{ mt: 0.5 }}><Meta>{[scopes, scopeNotes(member), lastSeenText(member.lastLoginAt)].filter(Boolean).join(" · ")}</Meta></Box>
+                  </Box>
                 </TableCell>
-                <TableCell>
-                  <ChipRow>
-                    {roles.map((grant) => <RoleChip key={grant.roleId} kind={grant.roleKind} label={grant.roleLabel} />)}
-                    {roles.length ? null : <Meta>Chưa có</Meta>}
-                    {member.external ? <AccessChip tone="warning">Ngoài tổ chức</AccessChip> : null}
-                  </ChipRow>
-                </TableCell>
-                <TableCell><Typography variant="body2">{uniqueText(grants.map((grant) => grant.scopeLabel)).join(" · ")}</Typography><Meta>{scopeNotes(member)}</Meta></TableCell>
-                <TableCell sx={{ whiteSpace: "nowrap" }}><Meta>{lastSeenText(member.lastLoginAt)}</Meta></TableCell>
+                <TableCell sx={wideOnly}>{chips}</TableCell>
+                <TableCell sx={wideOnly}><Typography variant="body2">{scopes}</Typography><Meta>{scopeNotes(member)}</Meta></TableCell>
+                <TableCell sx={{ ...wideOnly, whiteSpace: "nowrap" }}><Meta>{lastSeenText(member.lastLoginAt)}</Meta></TableCell>
               </TableRow>
             );
           })}

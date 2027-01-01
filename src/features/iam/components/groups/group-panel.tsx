@@ -7,7 +7,7 @@ import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { useAccessConsole } from "@/features/iam/components/access-console-context";
 import { GrantCard } from "@/features/iam/components/grants/grant-card";
 import { AddGroupMembersDialog, GroupFormDialog } from "@/features/iam/components/groups/group-dialogs";
-import { AccessAvatar, Meta, NoteBox, QueryState, SectionTitle } from "@/features/iam/components/shared/access-parts";
+import { AccessAvatar, AccessChip, Meta, NoteBox, QueryState, SectionTitle } from "@/features/iam/components/shared/access-parts";
 import { SidePanel } from "@/features/iam/components/shared/side-panel";
 import { iamApi } from "@/features/iam/api/iam-api";
 import { useIamCommand } from "@/features/iam/hooks/use-iam-command";
@@ -58,6 +58,7 @@ function GroupBody({ group, onClose, onGrant }: PanelProps & { group: GroupDetai
         <Box key={member.userId} sx={{ alignItems: "center", display: "flex", gap: 1.25, py: 0.75 }}>
           <AccessAvatar name={member.fullName} />
           <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2">{member.fullName}</Typography><Meta>{member.email}</Meta></Box>
+          {member.external ? <AccessChip tone="warning">Ngoài tổ chức</AccessChip> : null}
           {abilities.manage ? <ErgButton aria-label={`Gỡ ${member.fullName}`} color="error" onClick={() => setRemoving(member)} size="small" variant="text">Gỡ</ErgButton> : null}
         </Box>
       ))}

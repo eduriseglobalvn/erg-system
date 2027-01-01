@@ -13,7 +13,7 @@ import { useAccessConsole } from "@/features/iam/components/access-console-conte
 import { GrantDialog } from "@/features/iam/components/grants/grant-dialog";
 import { GroupFormDialog } from "@/features/iam/components/groups/group-dialogs";
 import { GroupPanel } from "@/features/iam/components/groups/group-panel";
-import { pickedRowSx, rowOpenProps } from "@/features/iam/components/members/member-table";
+import { narrowOnly, pickedRowSx, rowOpenProps, wideOnly } from "@/features/iam/components/members/member-table";
 import { AccessFrame } from "@/features/iam/components/shared/access-frame";
 import { AccessAvatar, ChipRow, Meta, QueryState, RoleChip } from "@/features/iam/components/shared/access-parts";
 import { useGroups } from "@/features/iam/hooks/use-iam-queries";
@@ -39,17 +39,25 @@ export function GroupsTab() {
             <ErgDataTableShell scrollLabel="Bảng nhóm" sx={{ borderRadius: `${t.radius.card}px` }}>
               <ErgTable aria-label="Nhóm">
                 <TableHead>
-                  <TableRow><TableCell>Nhóm</TableCell><TableCell>Thành viên</TableCell><TableCell>Vai trò của nhóm</TableCell><TableCell>Phạm vi</TableCell></TableRow>
+                  <TableRow><TableCell>Nhóm</TableCell><TableCell sx={wideOnly}>Thành viên</TableCell><TableCell sx={wideOnly}>Vai trò của nhóm</TableCell><TableCell sx={wideOnly}>Phạm vi</TableCell></TableRow>
                 </TableHead>
                 <TableBody>
                   {groups.data.map((group) => {
                     const grants = activeGrants(group.grants);
+                    const chips = <ChipRow>{grants.length ? grants.map((grant) => <RoleChip key={grant.id} kind={grant.roleKind} label={grant.roleLabel} />) : <Meta>Chưa có</Meta>}</ChipRow>;
+                    const scopes = uniqueText(grants.map((grant) => grant.scopeLabel)).join(" · ");
                     return (
                       <TableRow key={group.id} selected={group.id === search.id} sx={pickedRowSx(group.id === search.id)} {...rowOpenProps(() => open(group.id))}>
-                        <TableCell><Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}><AccessAvatar name={group.name} square /><Typography variant="subtitle2">{group.name}</Typography></Box></TableCell>
-                        <TableCell sx={{ whiteSpace: "nowrap" }}>{formatCount(group.memberCount)} người</TableCell>
-                        <TableCell><ChipRow>{grants.length ? grants.map((grant) => <RoleChip key={grant.id} kind={grant.roleKind} label={grant.roleLabel} />) : <Meta>Chưa có</Meta>}</ChipRow></TableCell>
-                        <TableCell>{uniqueText(grants.map((grant) => grant.scopeLabel)).join(" · ")}</TableCell>
+                        <TableCell>
+                          <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}><AccessAvatar name={group.name} square /><Typography variant="subtitle2">{group.name}</Typography></Box>
+                          <Box sx={{ ...narrowOnly, mt: 1 }}>
+                            {chips}
+                            <Box sx={{ mt: 0.5 }}><Meta>{[`${formatCount(group.memberCount)} người`, scopes].filter(Boolean).join(" · ")}</Meta></Box>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ ...wideOnly, whiteSpace: "nowrap" }}>{formatCount(group.memberCount)} người</TableCell>
+                        <TableCell sx={wideOnly}>{chips}</TableCell>
+                        <TableCell sx={wideOnly}>{scopes}</TableCell>
                       </TableRow>
                     );
                   })}
