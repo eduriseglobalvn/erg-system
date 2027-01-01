@@ -52,6 +52,20 @@ it("says a deadline cannot be emptied, instead of saving without it", () => {
   expect(save()).toBeDisabled();
 });
 
+it("says an opening time cannot be emptied, instead of saving without it", () => {
+  render(<AssignmentTimingDialog {...props} />);
+  type(screen.getByDisplayValue("01/12/2027 07:00"), "");
+  type(minutesBox(), "30");
+  screen.getByText("Không bỏ được giờ mở. Chọn ngày giờ khác.");
+  expect(save()).toBeDisabled();
+});
+
+it("saves an assignment that never had an opening time", async () => {
+  render(<AssignmentTimingDialog {...props} startAt={null} />);
+  type(minutesBox(), "30");
+  expect(await saved()).toEqual({ assignmentId: "a1", dueAt: null, startAt: null, maxDurationMinutes: 30 });
+});
+
 it("shows the minutes in force and sends only a new number", async () => {
   render(<AssignmentTimingDialog {...props} maxDurationMinutes={45} />);
   expect(minutesBox()).toHaveValue("45");

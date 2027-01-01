@@ -132,7 +132,7 @@ export function usePlayerRuntime({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,
     attemptExpired, currentAnswerComplete, deadlineAt, draftAnswer, isFirstQuestion, isLastQuestion, isTestingMode,
     isTrainingMode, lastResult, questions, reviewingAttempt, submitFailed, submitted,
-  } = usePlayerDerivedState({ currentIndex, drafts, loadState, portableOffline, reviewingSubmittedAttempt, saveSession: (next) => localQuizAttemptStore.saveSession(next), setLoadState, timeUp });
+  } = usePlayerDerivedState({ currentIndex, drafts, loadState, portableOffline, reviewingSubmittedAttempt, saveSession: (next) => localQuizAttemptStore.saveTiming(next), setLoadState, timeUp });
 
   const { beginAttempt, finalizeAttempt, requestSubmit, startLocalRetry, submitCurrentTrainingQuestion, submitReadyAttempt } = usePlayerActions({
     activeAttempt, activePackage, activeQuestion, activeQuiz, activeSession, allQuestionsAnswered, attemptCompleted,

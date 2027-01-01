@@ -55,7 +55,12 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurati
   const effectiveDue = nextDueAt ?? dueAt;
   const effectiveStart = nextStartAt ?? startAt;
   const startAfterDue = Boolean((nextStartAt || nextDueAt) && effectiveStart && effectiveDue && Date.parse(effectiveStart) >= Date.parse(effectiveDue));
-  const startError = start && !start.isValid() ? "Ngày giờ chưa đủ." : startAfterDue ? "Giờ mở phải trước hạn nộp." : "";
+  // A missing opening time is "keep the old one" to the API too.
+  const startError =
+    start && !start.isValid() ? "Ngày giờ chưa đủ."
+    : !start && initialStart ? "Không bỏ được giờ mở. Chọn ngày giờ khác."
+    : startAfterDue ? "Giờ mở phải trước hạn nộp."
+    : "";
   // The API reads a missing deadline as "keep the old one", so an emptied field must not pass for "no deadline".
   const dueError = due && !due.isValid() ? "Ngày giờ chưa đủ." : !due && initialDue ? "Không bỏ được hạn nộp. Chọn ngày giờ khác." : "";
   // Allowed: a deadline in the past closes the assignment early.

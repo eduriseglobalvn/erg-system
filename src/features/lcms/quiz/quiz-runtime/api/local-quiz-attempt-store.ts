@@ -18,6 +18,14 @@ export type LocalQuizAttemptScope = {
   tenantId?: string | null;
 };
 
+// Writes run one after another, so one that reads before it writes cannot undo a write still on its way.
+let writes: Promise<unknown> = Promise.resolve();
+function inOrder<T>(write: () => Promise<T>): Promise<T> {
+  const next = writes.then(write);
+  writes = next.catch(() => undefined);
+  return next;
+}
+
 export const localQuizAttemptStore = {
   async getSession(assignmentId: string, quizId: string, scope?: LocalQuizAttemptScope): Promise<LocalQuizAttemptSession | null> {
     const stored = await readStoredSession(assignmentId, quizId, scope);
@@ -104,9 +112,22 @@ export const localQuizAttemptStore = {
   },
 
   async saveSession(session: LocalQuizAttemptSession): Promise<void> {
-    await sessionStore.set(getScopeKey(session), getSessionRecordKey(session.assignmentId, session.quizId), {
+    await inOrder(() => sessionStore.set(getScopeKey(session), getSessionRecordKey(session.assignmentId, session.quizId), {
       ...session,
       version: SESSION_VERSION,
+    }));
+  },
+
+  /**
+   * A change of time from the server: only the time goes onto what is stored now. The caller's session may be
+   * older than that (an answer, a mark, a hand-in still being written), so nothing else of it is kept.
+   */
+  async saveTiming({ assignmentId, attemptId, deadlineAt, laterDurationMinutes, quizId, ...scope }: LocalQuizAttemptSession): Promise<void> {
+    const scopeKey = getScopeKey(scope);
+    const recordKey = getSessionRecordKey(assignmentId, quizId);
+    await inOrder(async () => {
+      const stored = await sessionStore.get<StoredSession>(scopeKey, recordKey);
+      if (stored?.attemptId === attemptId) await sessionStore.set(scopeKey, recordKey, { ...stored, deadlineAt, laterDurationMinutes });
     });
   },
 
@@ -248,12 +269,12 @@ export const localQuizAttemptStore = {
   },
 
   async clearSession(assignmentId: string, quizId: string): Promise<void> {
-    await sessionStore.remove(getScopeKey(), getSessionRecordKey(assignmentId, quizId));
+    await inOrder(() => sessionStore.remove(getScopeKey(), getSessionRecordKey(assignmentId, quizId)));
     removeLegacyLocalStorage(assignmentId, quizId);
   },
 
   async clearScopedSession(assignmentId: string, quizId: string, scope: LocalQuizAttemptScope): Promise<void> {
-    await sessionStore.remove(getScopeKey(scope), getSessionRecordKey(assignmentId, quizId));
+    await inOrder(() => sessionStore.remove(getScopeKey(scope), getSessionRecordKey(assignmentId, quizId)));
     removeLegacyLocalStorage(assignmentId, quizId, scope);
   },
 
