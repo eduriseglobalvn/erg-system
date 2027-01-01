@@ -19,10 +19,12 @@ export type LocalQuizAttemptScope = {
 };
 
 // Writes run one after another, so one that reads before it writes cannot undo a write still on its way.
+// A write that never settles is waited for only this long: the hand-in and later answers must not hang behind it.
+const WRITE_PATIENCE_MS = 3000;
 let writes: Promise<unknown> = Promise.resolve();
 function inOrder<T>(write: () => Promise<T>): Promise<T> {
   const next = writes.then(write);
-  writes = next.catch(() => undefined);
+  writes = writes.then(() => Promise.race([next.catch(() => undefined), new Promise((resolve) => setTimeout(resolve, WRITE_PATIENCE_MS))]));
   return next;
 }
 

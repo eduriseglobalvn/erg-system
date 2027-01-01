@@ -43,7 +43,8 @@ function usePlayer(initial: Ready) {
 const push = () => socket.onFrame({ type: "timing", data: { deadlineAt: "2027-01-01T11:00:00Z", durationMinutes: 60 } });
 const pushed = { deadlineAt: "2027-01-01T11:00:00Z", laterDurationMinutes: 60 };
 
-it("an answer chosen by a click stays on the device when the time changes right after", async () => {
+// A guard, not proof of the fix: a click flushes the render before the next frame, so this passes without it too.
+it("guard: an answer chosen by a click stays on the device when the time changes right after", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
   const { initial, stored } = await running();
   const Harness = () => {
