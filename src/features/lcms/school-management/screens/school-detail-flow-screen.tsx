@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useRef } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { SchoolAssetsCard } from "@/features/ams/schools/school-assets-card";
 import { useAdminShellModel } from "@/features/lcms/admin-shell-context";
 import { SchoolArchiveAction } from "@/features/lcms/school-management/components/school-archive-action";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
@@ -107,7 +108,7 @@ export default function SchoolDetailFlowScreen() {
     3: <SchoolStudentsStep initialStatus={status} key={status} />,
     4: <SchoolCurriculumStep />,
     [SCHOOL_TEACHERS_STEP]: coverage ? <SchoolTeachersStep openDialog={openDialog} {...coverage} /> : <Skeleton height={320} variant="rounded" />,
-    [SCHOOL_SETUP_OVERVIEW]: <SchoolSetupOverview {...overview} />,
+    [SCHOOL_SETUP_OVERVIEW]: <><SchoolSetupOverview {...overview} /><SchoolAssetsCard schoolId={school.id} /></>,
   };
 
   return (

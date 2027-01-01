@@ -4,9 +4,10 @@ import Box from "@mui/material/Box";
 import { ErgButton, ErgDrawer, ErgSelect, ErgTextField } from "@/components/erg-mui";
 import { useAmsUpdateIncidentMutation } from "@/features/ams/api/ams-query";
 import type { AmsIncident } from "@/features/ams/api/ams-types";
+import { AmsMoneyField, parseVnd } from "@/features/ams/components/ams-form";
 import { AmsKeyValue } from "@/features/ams/components/ams-ui";
 import { dateOrDash } from "@/features/ams/schools/schools-common";
-import { incidentStatusLabel } from "@/features/ams/utils/ams-format";
+import { formatVnd, incidentStatusLabel } from "@/features/ams/utils/ams-format";
 
 export const INCIDENT_STATUSES: AmsIncident["status"][] = ["open", "assigned", "in_progress", "waiting_parts", "resolved"];
 
@@ -22,17 +23,38 @@ function IncidentForm({ incident, canManage, onDone }: { incident: AmsIncident; 
   const update = useAmsUpdateIncidentMutation();
   const [status, setStatus] = useState(incident.status);
   const [assignee, setAssignee] = useState(incident.assigneeName ?? "");
-  const save = () => update.mutate({ id: incident.id, patch: { status, assigneeName: assignee.trim() || null } }, { onSuccess: onDone });
+  const [resolution, setResolution] = useState(incident.resolution ?? "");
+  const [cost, setCost] = useState(incident.repairCost != null ? String(incident.repairCost) : "");
+  const costValue = parseVnd(cost);
+  const closed = incident.status === "resolved";
+  const editable = canManage && !closed;
+  const save = () =>
+    update.mutate(
+      {
+        id: incident.id,
+        patch: {
+          status,
+          assigneeName: assignee.trim() || null,
+          ...(resolution.trim() ? { resolution: resolution.trim() } : {}),
+          ...(costValue != null && !Number.isNaN(costValue) ? { repairCost: costValue } : {}),
+        },
+      },
+      { onSuccess: onDone },
+    );
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: 3 }}>
       <Box>
         <AmsKeyValue label="Trường" value={incident.schoolName} />
         <AmsKeyValue label="Báo lúc" value={dateOrDash(incident.reportedAt)} />
         <AmsKeyValue label="Người báo" value={incident.reporterName} />
+        {closed ? <AmsKeyValue label="Xử lý xong lúc" value={dateOrDash(incident.resolvedAt)} /> : null}
+        {closed && incident.repairCost != null ? <AmsKeyValue label="Chi phí sửa" value={formatVnd(incident.repairCost)} /> : null}
       </Box>
-      <ErgSelect disabled={!canManage} label="Trạng thái" onChange={(e) => setStatus(e.target.value as AmsIncident["status"])} options={INCIDENT_STATUSES.map((s) => ({ value: s, label: incidentStatusLabel(s) }))} value={status} />
-      <ErgTextField disabled={!canManage} label="Người phụ trách" onChange={(e) => setAssignee(e.target.value)} value={assignee} />
-      {canManage ? <ErgButton loading={update.isPending} onClick={save} variant="outlined">Lưu cập nhật</ErgButton> : null}
+      <ErgSelect disabled={!editable} label="Trạng thái" onChange={(e) => setStatus(e.target.value as AmsIncident["status"])} options={INCIDENT_STATUSES.map((s) => ({ value: s, label: incidentStatusLabel(s) }))} value={status} />
+      <ErgTextField disabled={!editable} label="Người phụ trách" onChange={(e) => setAssignee(e.target.value)} value={assignee} />
+      <ErgTextField disabled={!editable} label="Cách xử lý" minRows={2} multiline onChange={(e) => setResolution(e.target.value)} placeholder="Thay nguồn mới" value={resolution} />
+      {editable ? <AmsMoneyField helperText="Tiền linh kiện, công sửa. Để trống nếu không tốn tiền" label="Chi phí sửa" onChange={setCost} value={cost} /> : null}
+      {editable ? <ErgButton disabled={Number.isNaN(costValue)} loading={update.isPending} onClick={save} variant="outlined">Lưu cập nhật</ErgButton> : null}
     </Box>
   );
 }

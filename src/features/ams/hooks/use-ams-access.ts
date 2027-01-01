@@ -12,6 +12,13 @@ export interface AmsAccess {
   /** Money totals on the dashboard and the school pages. */
   canSeeTotals: boolean;
   canManageAssets: boolean;
+  canDeleteAssets: boolean;
+  canManageSites: boolean;
+  canDeleteSites: boolean;
+  canManageContracts: boolean;
+  canDeleteContracts: boolean;
+  /** Kinds of equipment and other settings. */
+  canManageSettings: boolean;
   /** Purchase lots and machines already in use. */
   canManageLots: boolean;
   canManageLabels: boolean;
@@ -39,6 +46,12 @@ export function useAmsAccess(): AmsAccess {
       canEditCost: any("ams.cost.edit", "ams.finance"),
       canSeeTotals: any("ams.chart.cost", "ams.cost.read", "ams.finance"),
       canManageAssets: any("ams.asset.manage", "ams.manage"),
+      canDeleteAssets: any("ams.asset.delete", "ams.delete"),
+      canManageSites: any("ams.site.manage", "ams.manage"),
+      canDeleteSites: any("ams.site.delete", "ams.delete"),
+      canManageContracts: any("ams.contract.manage", "ams.manage"),
+      canDeleteContracts: any("ams.contract.delete", "ams.delete"),
+      canManageSettings: any("ams.settings.manage", "ams.admin"),
       canManageLots: any("ams.lot.manage", "ams.manage"),
       canManageLabels: any("ams.label.manage", "ams.manage"),
       canManageMovements: any("ams.movement.manage", "ams.manage"),

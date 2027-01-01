@@ -149,6 +149,12 @@ const desktopRoutes = [
   }),
   createRoute({
     getParentRoute: () => amsShellRoute,
+    path: "/ams/investment",
+    staticData: permissionStaticData("/ams/investment", "AMS"),
+    component: lazyRouteComponent(() => import("@/features/ams/pages/investment-page"), "InvestmentPage"),
+  }),
+  createRoute({
+    getParentRoute: () => amsShellRoute,
     path: "/ams/sheets",
     staticData: permissionStaticData("/ams/sheets", "AMS"),
     component: lazyRouteComponent(() => import("@/features/ams/pages/sheets-page"), "SheetsPage"),

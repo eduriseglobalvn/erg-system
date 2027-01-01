@@ -5,13 +5,13 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 
-import { ErgMetricStrip, ErgStatusChip, ergChipTabsSx } from "@/components/erg-mui";
+import { ErgButton, ErgMetricStrip, ErgStatusChip, ergChipTabsSx } from "@/components/erg-mui";
 import { useAmsIncidents } from "@/features/ams/api/ams-query";
 import type { AmsIncident } from "@/features/ams/api/ams-types";
 import { AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { IncidentDrawer } from "@/features/ams/operations/incident-drawer";
-import { PendingBackendButton } from "@/features/ams/operations/pending-backend-button";
+import { IncidentReportDialog } from "@/features/ams/operations/incident-report-dialog";
 import { dateOrDash, TruncatedName } from "@/features/ams/schools/schools-common";
 import type { AmsTone } from "@/features/ams/utils/ams-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -58,11 +58,12 @@ export function MaintenanceView() {
   const { canReportIncident, canResolveIncident } = useAmsAccess();
   const [tab, setTab] = useState<View>("active");
   const [selected, setSelected] = useState<AmsIncident | null>(null);
+  const [reporting, setReporting] = useState(false);
   return (
     <AmsPageFrame
-      actions={canReportIncident ? <PendingBackendButton label="Ghi sự cố" /> : undefined}
+      actions={canReportIncident ? <ErgButton onClick={() => setReporting(true)} variant="contained">Ghi sự cố</ErgButton> : undefined}
       crumb="Vận hành"
-      description="Sự cố do giáo viên quét QR báo hoặc nhân viên IT ghi; bảo trì định kỳ lên lịch theo phòng máy"
+      description="Sự cố do giáo viên quét QR báo hoặc nhân viên IT ghi. Khi xử lý xong, ghi cách xử lý và chi phí sửa để tính vào chi phí của trường"
       title="Bảo trì & sự cố"
     >
       <AmsQueryState empty={{ title: "Chưa có sự cố nào", description: "Khi có thiết bị báo lỗi, sự cố sẽ hiện ở đây." }} query={query}>
@@ -94,6 +95,7 @@ export function MaintenanceView() {
           );
         }}
       </AmsQueryState>
+      {reporting ? <IncidentReportDialog onClose={() => setReporting(false)} /> : null}
       <IncidentDrawer canManage={canResolveIncident} incident={selected} onClose={() => setSelected(null)} />
     </AmsPageFrame>
   );

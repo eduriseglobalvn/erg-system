@@ -10,6 +10,7 @@ import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import PaidRoundedIcon from "@mui/icons-material/PaidRounded";
 import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
 import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import QrCodeScannerRoundedIcon from "@mui/icons-material/QrCodeScannerRounded";
@@ -54,7 +55,13 @@ export const AMS_MENU_GROUPS: MenuGroup[] = [
       item("ams-audit", "Kiểm kê", amsPath("/audit"), AssignmentTurnedInRoundedIcon),
     ],
   },
-  { label: "Tài chính", items: [item("ams-depreciation", "Khấu hao & báo cáo", amsPath("/depreciation"), BarChartRoundedIcon)] },
+  {
+    label: "Tài chính",
+    items: [
+      item("ams-investment", "Đầu tư theo trường", amsPath("/investment"), PaidRoundedIcon),
+      item("ams-depreciation", "Khấu hao & báo cáo", amsPath("/depreciation"), BarChartRoundedIcon),
+    ],
+  },
   {
     label: "Nhân sự",
     items: [

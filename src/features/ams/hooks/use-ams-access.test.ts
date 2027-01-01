@@ -15,7 +15,11 @@ import { useAmsAccess } from "./use-ams-access";
 const access = () => renderHook(() => useAmsAccess()).result.current;
 const allowed = () => Object.entries(access()).filter(([, value]) => value === true).map(([key]) => key).sort();
 
-const MANAGE = ["canManageAssets", "canManageLabels", "canManageLots", "canManageMovements", "canReportIncident", "canResolveIncident", "canRunAudit"];
+const MANAGE = [
+  "canManageAssets", "canManageContracts", "canManageLabels", "canManageLots", "canManageMovements", "canManageSites",
+  "canReportIncident", "canResolveIncident", "canRunAudit",
+];
+const DELETE = ["canDeleteAssets", "canDeleteContracts", "canDeleteSites"];
 
 describe("useAmsAccess", () => {
   beforeEach(() => {
@@ -29,7 +33,7 @@ describe("useAmsAccess", () => {
     state.permissions = ["ams.read", "ams.manage"];
     expect(allowed()).toEqual(MANAGE);
     state.permissions = ["ams.read", "ams.manage", "ams.delete", "ams.finance"];
-    expect(allowed()).toEqual([...MANAGE, "canCloseDepreciation", "canEditCost", "canSeeCost", "canSeeTotals"].sort());
+    expect(allowed()).toEqual([...MANAGE, ...DELETE, "canCloseDepreciation", "canEditCost", "canSeeCost", "canSeeTotals"].sort());
   });
 
   it("gives everything to a wildcard", () => {

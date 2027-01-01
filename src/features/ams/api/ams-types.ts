@@ -31,6 +31,8 @@ export interface AmsAsset {
   lotId: string | null;
   lotCode: string | null;
   ownerUserName: string | null;
+  /** The staff account behind `ownerUserName`, when the holder was picked from the accounts. */
+  ownerUserId: string | null;
   purchaseDate: string | null;
   acceptanceDate: string | null;
   cost: number | null;
@@ -39,6 +41,10 @@ export interface AmsAsset {
   labelState: "none" | "printed" | "paired";
   note: string | null;
   accessories: AmsAccessory[];
+  /** The day it was lost, retired or sold: off the books from then on. */
+  disposedOn: string | null;
+  /** Its own useful life, else the category's. */
+  depreciationMonths: number | null;
 }
 
 export type AmsAccessoryKind = "monitor" | "keyboard" | "mouse" | "other";
@@ -68,6 +74,10 @@ export interface AmsSchool {
   contractCount: number;
   openIncidents: number;
   onboardState: "not_started" | "in_book" | "labelling" | "reconciled";
+  /** What was paid for the machines standing at the school; null without the right to see money totals. */
+  cost: number | null;
+  /** Monthly fee of the school's running contracts; null without the right to see costs. */
+  monthlyFee: number | null;
 }
 
 export interface AmsSeat {
@@ -120,6 +130,9 @@ export interface AmsContract {
   /** Scanned contract on Google Drive, once uploaded. */
   documentUrl: string | null;
   documentName: string | null;
+  /** Price and present value of the machines under the contract; null without the right to see costs. */
+  assetCost: number | null;
+  assetBookValue: number | null;
 }
 
 export interface AmsMovement {
@@ -164,6 +177,20 @@ export interface AmsIncident {
   reporterName: string;
   assigneeName: string | null;
   source: "qr" | "staff" | "audit";
+  /** The school the machine stood at when it was reported. */
+  schoolId: string | null;
+  resolvedAt: string | null;
+  resolution: string | null;
+  /** Whole VND; null without the right to see costs. */
+  repairCost: number | null;
+}
+
+export interface AmsIncidentPatch {
+  status?: AmsIncident["status"];
+  assigneeName?: string | null;
+  severity?: AmsIncident["severity"];
+  repairCost?: number;
+  resolution?: string;
 }
 
 export interface AmsAuditRound {
@@ -177,6 +204,26 @@ export interface AmsAuditRound {
   missing: number;
   extra: number;
   dueDate: string;
+}
+
+/** A machine booked at the round's school that the round has not scanned. */
+export interface AmsAuditMissing {
+  assetId: string;
+  code: string;
+  categoryName: string | null;
+  model: string | null;
+  serial: string | null;
+  roomId: string | null;
+  roomName: string | null;
+  seatNo: number | null;
+  status: AssetStatus;
+}
+
+/** A staff account a machine can be held or borrowed by. */
+export interface AmsStaffRef {
+  id: string;
+  fullName: string;
+  jobTitle: string | null;
 }
 
 export interface AmsDepreciationRow {
@@ -252,6 +299,47 @@ export interface AmsDashboard {
   schoolsOnboarded: number;
   schoolsTotal: number;
   recentEvents: AmsAssetEvent[];
+  /** What was paid for everything still on the books; null like bookValue. */
+  cost: number | null;
+}
+
+export interface AmsCategoryInput {
+  code?: string;
+  name?: string;
+  depreciationMonths?: number;
+}
+
+/** Sums of a group of assets; uncostedCount have no price yet, so the money misses them. */
+export interface AmsInvestmentLine {
+  assetCount: number;
+  uncostedCount: number;
+  cost: number;
+  accumulated: number;
+  bookValue: number;
+  repairCost: number;
+}
+
+export interface AmsSchoolInvestment {
+  schoolId: string;
+  schoolName: string;
+  figures: AmsInvestmentLine;
+  monthlyFee: number;
+  /** Months of fee to earn the cost back; null without a fee. */
+  paybackMonths: number | null;
+  contractCount: number;
+}
+
+export interface AmsInvestment {
+  /** Everything still ours. */
+  total: AmsInvestmentLine;
+  /** The part of it standing at no school. */
+  stock: AmsInvestmentLine;
+  /** Lost, retired or sold; bookValue is what was written off. */
+  disposed: AmsInvestmentLine;
+  monthlyFee: number;
+  schools: AmsSchoolInvestment[];
+  categories: Array<{ categoryId: string; categoryName: string | null; figures: AmsInvestmentLine }>;
+  years: Array<{ year: number; assetCount: number; cost: number }>;
 }
 
 export interface AmsSheetLink {
@@ -316,8 +404,10 @@ export interface AmsCreateMovementInput {
   contractId?: string | null;
   roomId?: string | null;
   note?: string;
-  /** Borrower of a lend. */
+  /** Borrower of a lend without a staff account. */
   toName?: string;
+  /** Borrower of a lend: a staff account. */
+  toUserId?: string;
 }
 
 export type AmsMovementTargetStatus = "pending_approval" | "approved" | "installing" | "cancelled";
@@ -390,6 +480,8 @@ export interface AmsContractInput {
   endDate?: string | null;
   monthlyFee?: number | null;
   status?: AmsContract["status"];
+  /** On an update: fields to empty on purpose; a field left out stays as it is. */
+  clear?: Array<"endDate" | "monthlyFee">;
 }
 
 export interface AmsSheetLinkInput {
@@ -407,6 +499,8 @@ export interface AmsAssetPatch {
   status?: AssetStatus;
   ownership?: AssetOwnership;
   ownerUserName?: string;
+  /** A staff account as the holder; wins over `ownerUserName`. */
+  ownerUserId?: string;
   contractId?: string;
   purchaseDate?: string;
   acceptanceDate?: string;
@@ -414,6 +508,8 @@ export interface AmsAssetPatch {
   depreciationMonths?: number;
   warrantyUntil?: string;
   note?: string;
+  /** Fields to empty on purpose; a field left out stays as it is. */
+  clear?: Array<"warrantyUntil" | "purchaseDate" | "acceptanceDate" | "depreciationMonths" | "cost">;
 }
 
 /** What the unauthenticated QR page may show. */

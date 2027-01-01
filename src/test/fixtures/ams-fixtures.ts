@@ -3,7 +3,9 @@ import type {
   AmsActivityEntry,
   AmsAsset,
   AmsAssetEvent,
+  AmsAuditMissing,
   AmsAuditRound,
+  AmsStaffRef,
   AmsCaptureSession,
   AmsCategory,
   AmsContract,
@@ -11,6 +13,8 @@ import type {
   AmsDepreciationRow,
   AmsDepreciationSummary,
   AmsIncident,
+  AmsInvestment,
+  AmsInvestmentLine,
   AmsLot,
   AmsMinutes,
   AmsMovement,
@@ -98,6 +102,7 @@ function makeAssets(): AmsAsset[] {
         lotId: "lot-2026-020",
         lotCode: "PN-2026-020",
         ownerUserName: categoryId === "cat-lt" ? "Nguyễn Thị Lan" : null,
+        ownerUserId: categoryId === "cat-lt" ? "staff-lan" : null,
         purchaseDate,
         acceptanceDate: placed ? "2025-08-25" : null,
         cost,
@@ -106,6 +111,8 @@ function makeAssets(): AmsAsset[] {
         labelState: i % 5 === 0 ? "none" : i % 5 === 1 ? "printed" : "paired",
         note: null,
         accessories: categoryId === "cat-pc" ? [{ kind: "monitor", serial: `MON-${i}` }] : [],
+        disposedOn: status === "lost" || status === "retired" ? "2026-10-02" : null,
+        depreciationMonths: category.depreciationMonths,
       });
     }
   }
@@ -122,6 +129,8 @@ export const amsSchools: AmsSchool[] = SCHOOL_SEEDS.map((seed) => {
     assetCount: own.length,
     bookValue: own.reduce((sum, a) => sum + (a.bookValue ?? 0), 0),
     contractCount: seed.id === "sch-chu-van-an" ? 2 : 1,
+    cost: own.reduce((sum, a) => sum + (a.cost ?? 0), 0),
+    monthlyFee: seed.id === "sch-chu-van-an" ? 6500000 : 0,
   };
 });
 
@@ -164,10 +173,10 @@ export const amsLots: AmsLot[] = [
 ];
 
 export const amsContracts: AmsContract[] = [
-  { id: "ct-hdlk-2025-05", code: "HĐLK-2025-05", kind: "partnership", schoolId: "sch-tran-phu", schoolName: "THCS Trần Phú", startDate: "2025-08-25", endDate: "2028-08-24", assetCount: 84, monthlyFee: null, status: "active", documentUrl: null, documentName: null },
-  { id: "ct-hdt-2026-03", code: "HĐT-2026-03", kind: "rental", schoolId: "sch-chu-van-an", schoolName: "THCS Chu Văn An", startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null },
-  { id: "ct-hdlk-2025-02", code: "HĐLK-2025-02", kind: "partnership", schoolId: "sch-nguyen-du", schoolName: "THCS Nguyễn Du", startDate: "2025-03-01", endDate: "2028-02-28", assetCount: 96, monthlyFee: null, status: "active", documentUrl: null, documentName: null },
-  { id: "ct-hdm-2026-01", code: "HĐM-2026-01", kind: "sale", schoolId: "sch-vo-thi-sau", schoolName: "TH Võ Thị Sáu", startDate: "2026-09-10", endDate: null, assetCount: 82, monthlyFee: null, status: "draft", documentUrl: null, documentName: null },
+  { id: "ct-hdlk-2025-05", code: "HĐLK-2025-05", kind: "partnership", schoolId: "sch-tran-phu", schoolName: "THCS Trần Phú", startDate: "2025-08-25", endDate: "2028-08-24", assetCount: 84, monthlyFee: null, status: "active", documentUrl: null, documentName: null, assetCost: 1260000000, assetBookValue: 840000000 },
+  { id: "ct-hdt-2026-03", code: "HĐT-2026-03", kind: "rental", schoolId: "sch-chu-van-an", schoolName: "THCS Chu Văn An", startDate: "2026-02-01", endDate: "2027-01-31", assetCount: 42, monthlyFee: 6500000, status: "active", documentUrl: null, documentName: null, assetCost: 1260000000, assetBookValue: 840000000 },
+  { id: "ct-hdlk-2025-02", code: "HĐLK-2025-02", kind: "partnership", schoolId: "sch-nguyen-du", schoolName: "THCS Nguyễn Du", startDate: "2025-03-01", endDate: "2028-02-28", assetCount: 96, monthlyFee: null, status: "active", documentUrl: null, documentName: null, assetCost: 1260000000, assetBookValue: 840000000 },
+  { id: "ct-hdm-2026-01", code: "HĐM-2026-01", kind: "sale", schoolId: "sch-vo-thi-sau", schoolName: "TH Võ Thị Sáu", startDate: "2026-09-10", endDate: null, assetCount: 82, monthlyFee: null, status: "draft", documentUrl: null, documentName: null, assetCost: 1260000000, assetBookValue: 840000000 },
 ];
 
 export const amsMovements: AmsMovement[] = [
@@ -184,11 +193,11 @@ export const amsMinutes: AmsMinutes[] = [
 ];
 
 export const amsIncidents: AmsIncident[] = [
-  { id: "inc-198", code: "SC-2026-198", assetId: "ast-0312", assetCode: "ERG-PC-0312", schoolName: "TH Lê Văn Tám", title: "Máy không lên nguồn", severity: "high", status: "open", reportedAt: "2026-11-29T09:10:00+07:00", reporterName: "Cô Nguyễn Thu", assigneeName: null, source: "qr" },
-  { id: "inc-197", code: "SC-2026-197", assetId: "ast-0325", assetCode: "ERG-PC-0325", schoolName: "TH Lê Văn Tám", title: "Chuột và bàn phím không nhận", severity: "low", status: "assigned", reportedAt: "2026-11-28T14:20:00+07:00", reporterName: "Cô Nguyễn Thu", assigneeName: "Vũ Trọng Nghĩa", source: "qr" },
-  { id: "inc-196", code: "SC-2026-196", assetId: "ast-0341", assetCode: "ERG-MH-0341", schoolName: "THCS Trần Phú", title: "Màn hình sọc ngang", severity: "medium", status: "in_progress", reportedAt: "2026-11-27T10:00:00+07:00", reporterName: "Thầy Hà Văn Sơn", assigneeName: "Đinh Quốc Huy", source: "staff" },
-  { id: "inc-195", code: "SC-2026-195", assetId: "ast-0398", assetCode: "ERG-MC-0398", schoolName: "TH Kim Đồng", title: "Máy chiếu mờ, cần thay bóng", severity: "medium", status: "waiting_parts", reportedAt: "2026-11-24T08:00:00+07:00", reporterName: "Kiểm kê Q5", assigneeName: "Vũ Trọng Nghĩa", source: "audit" },
-  { id: "inc-190", code: "SC-2026-190", assetId: "ast-0305", assetCode: "ERG-PC-0305", schoolName: "THCS Nguyễn Du", title: "Cài lại Windows", severity: "low", status: "resolved", reportedAt: "2026-11-15T11:00:00+07:00", reporterName: "Cô Phạm Hoa", assigneeName: "Hoàng Đức Mạnh", source: "qr" },
+  { id: "inc-198", code: "SC-2026-198", assetId: "ast-0312", assetCode: "ERG-PC-0312", schoolName: "TH Lê Văn Tám", title: "Máy không lên nguồn", severity: "high", status: "open", reportedAt: "2026-11-29T09:10:00+07:00", reporterName: "Cô Nguyễn Thu", assigneeName: null, source: "qr", schoolId: "sch-le-van-tam", resolvedAt: null, resolution: null, repairCost: null },
+  { id: "inc-197", code: "SC-2026-197", assetId: "ast-0325", assetCode: "ERG-PC-0325", schoolName: "TH Lê Văn Tám", title: "Chuột và bàn phím không nhận", severity: "low", status: "assigned", reportedAt: "2026-11-28T14:20:00+07:00", reporterName: "Cô Nguyễn Thu", assigneeName: "Vũ Trọng Nghĩa", source: "qr", schoolId: "sch-le-van-tam", resolvedAt: null, resolution: null, repairCost: null },
+  { id: "inc-196", code: "SC-2026-196", assetId: "ast-0341", assetCode: "ERG-MH-0341", schoolName: "THCS Trần Phú", title: "Màn hình sọc ngang", severity: "medium", status: "in_progress", reportedAt: "2026-11-27T10:00:00+07:00", reporterName: "Thầy Hà Văn Sơn", assigneeName: "Đinh Quốc Huy", source: "staff", schoolId: "sch-tran-phu", resolvedAt: null, resolution: null, repairCost: null },
+  { id: "inc-195", code: "SC-2026-195", assetId: "ast-0398", assetCode: "ERG-MC-0398", schoolName: "TH Kim Đồng", title: "Máy chiếu mờ, cần thay bóng", severity: "medium", status: "waiting_parts", reportedAt: "2026-11-24T08:00:00+07:00", reporterName: "Kiểm kê Q5", assigneeName: "Vũ Trọng Nghĩa", source: "audit", schoolId: "sch-kim-dong", resolvedAt: null, resolution: null, repairCost: null },
+  { id: "inc-190", code: "SC-2026-190", assetId: "ast-0305", assetCode: "ERG-PC-0305", schoolName: "THCS Nguyễn Du", title: "Cài lại Windows", severity: "low", status: "resolved", reportedAt: "2026-11-15T11:00:00+07:00", reporterName: "Cô Phạm Hoa", assigneeName: "Hoàng Đức Mạnh", source: "qr", schoolId: "sch-nguyen-du", resolvedAt: "2026-11-17T15:00:00+07:00", resolution: "Thay ổ cứng SSD, cài lại Windows", repairCost: 4200000 },
 ];
 
 export const amsAuditRounds: AmsAuditRound[] = [
@@ -257,6 +266,28 @@ export const amsDashboard: AmsDashboard = {
   schoolsOnboarded: amsSchools.filter((s) => s.onboardState === "reconciled").length,
   schoolsTotal: amsSchools.length,
   recentEvents: amsAssetEvents.slice(0, 3),
+  cost: amsAssets.reduce((sum, a) => sum + (a.cost ?? 0), 0),
+};
+
+const investmentLine = (list: AmsAsset[], repairCost = 0): AmsInvestmentLine => {
+  const cost = list.reduce((sum, a) => sum + (a.cost ?? 0), 0);
+  const bookValue = list.reduce((sum, a) => sum + (a.bookValue ?? 0), 0);
+  return { assetCount: list.length, uncostedCount: list.filter((a) => a.cost == null).length, cost, accumulated: cost - bookValue, bookValue, repairCost };
+};
+const onBooks = amsAssets.filter((a) => a.status !== "lost" && a.status !== "retired" && a.ownership !== "sold");
+
+export const amsInvestment: AmsInvestment = {
+  total: investmentLine(onBooks, 4200000),
+  stock: investmentLine(onBooks.filter((a) => !a.schoolId)),
+  disposed: investmentLine(amsAssets.filter((a) => !onBooks.includes(a))),
+  monthlyFee: 6500000,
+  schools: amsSchools.map((s, i) => {
+    const figures = investmentLine(onBooks.filter((a) => a.schoolId === s.id), i === 0 ? 4200000 : 0);
+    const monthlyFee = s.monthlyFee ?? 0;
+    return { schoolId: s.id, schoolName: s.name, figures, monthlyFee, paybackMonths: monthlyFee > 0 ? Math.ceil(figures.cost / monthlyFee) : null, contractCount: s.contractCount };
+  }),
+  categories: amsCategories.map((c) => ({ categoryId: c.id, categoryName: c.name, figures: investmentLine(onBooks.filter((a) => a.categoryId === c.id)) })),
+  years: [{ year: 2025, assetCount: 180, cost: 2160000000 }, { year: 2026, assetCount: 120, cost: 1440000000 }],
 };
 
 export function amsDepreciationRows(): AmsDepreciationRow[] {
@@ -280,3 +311,19 @@ export const amsActivityLog: AmsActivityEntry[] = [
   { id: "log-4", at: "2026-11-27T15:15:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "role.assign", targetType: "user", targetId: "u-4", summary: "Gán vai trò Nhân viên IT cho Vũ Trọng Nghĩa" },
   { id: "log-5", at: "2026-11-26T08:30:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "depreciation.close", targetType: "depreciation", targetId: "2026-10", summary: "Chốt kỳ khấu hao 10/2026" },
 ];
+
+export const amsStaff: AmsStaffRef[] = [
+  { id: "staff-lan", fullName: "Nguyễn Thị Lan", jobTitle: "Giáo viên Tin học" },
+  { id: "staff-huy", fullName: "Đinh Quốc Huy", jobTitle: "IT phần cứng" },
+  { id: "staff-nghia", fullName: "Vũ Trọng Nghĩa", jobTitle: "IT phần cứng" },
+  { id: "staff-hang", fullName: "Phạm Thu Hằng", jobTitle: "Kế toán" },
+];
+
+/** Machines the round has not scanned: the first few booked at its school. */
+export const amsAuditMissing = (roundId: string): AmsAuditMissing[] => {
+  const round = amsAuditRounds.find((r) => r.id === roundId);
+  return amsAssets
+    .filter((a) => a.schoolId === round?.schoolId && (a.status === "deployed" || a.status === "in_repair"))
+    .slice(0, 3)
+    .map((a) => ({ assetId: a.id, code: a.code, categoryName: a.categoryName, model: a.model, serial: a.serial, roomId: a.roomId, roomName: a.roomName, seatNo: a.seatNo, status: a.status }));
+};

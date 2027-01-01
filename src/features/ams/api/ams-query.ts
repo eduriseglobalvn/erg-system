@@ -27,6 +27,8 @@ export const amsKeys = {
   incidents: (status?: AmsIncident["status"]) => [...amsKeys.all, "incidents", status ?? "all"] as const,
   incident: (id: string) => [...amsKeys.all, "incident", id] as const,
   auditRounds: () => [...amsKeys.all, "audit-rounds"] as const,
+  auditMissing: (roundId: string) => [...amsKeys.all, "audit-missing", roundId] as const,
+  staff: (q: string) => [...amsKeys.all, "staff", q] as const,
   depreciation: (period: string) => [...amsKeys.all, "depreciation", period] as const,
   printJobs: () => [...amsKeys.all, "print-jobs"] as const,
   printJob: (id: string) => [...amsKeys.all, "print-job", id] as const,
@@ -35,6 +37,7 @@ export const amsKeys = {
   sheetLinks: () => [...amsKeys.all, "sheet-links"] as const,
   activityLog: (filter: AmsActivityLogFilter) => [...amsKeys.all, "activity-log", filter] as const,
   roleUsers: () => [...amsKeys.all, "role-users"] as const,
+  investment: () => [...amsKeys.all, "investment"] as const,
 };
 
 const live = { staleTime: QUERY_POLICIES.transactional.staleTime, gcTime: QUERY_POLICIES.transactional.gcTime };
@@ -60,6 +63,10 @@ export const useAmsMovement = (id: string) => useQuery({ queryKey: amsKeys.movem
 export const useAmsMinutes = () => useQuery({ queryKey: amsKeys.minutes(), queryFn: () => amsApi.listMinutes(), ...live });
 export const useAmsIncidents = (status?: AmsIncident["status"]) => useQuery({ queryKey: amsKeys.incidents(status), queryFn: () => amsApi.listIncidents(status), ...live });
 export const useAmsIncident = (id: string) => useQuery({ queryKey: amsKeys.incident(id), queryFn: () => amsApi.getIncident(id), enabled: Boolean(id), ...live });
+export const useAmsAuditMissing = (roundId: string) =>
+  useQuery({ queryKey: amsKeys.auditMissing(roundId), queryFn: () => amsApi.auditMissing(roundId), enabled: Boolean(roundId) });
+export const useAmsStaff = (q: string, enabled = true) =>
+  useQuery({ queryKey: amsKeys.staff(q), queryFn: () => amsApi.staff(q), enabled, staleTime: 60_000 });
 export const useAmsAuditRounds = () => useQuery({ queryKey: amsKeys.auditRounds(), queryFn: () => amsApi.listAuditRounds(), ...live });
 export const useAmsDepreciation = (period: string) => useQuery({ queryKey: amsKeys.depreciation(period), queryFn: () => amsApi.depreciation(period), enabled: Boolean(period), ...live });
 export const useAmsPrintJobs = () => useQuery({ queryKey: amsKeys.printJobs(), queryFn: () => amsApi.listPrintJobs(), ...live });
@@ -68,6 +75,7 @@ export const useAmsCaptureSession = (id: string) => useQuery({ queryKey: amsKeys
 export const useAmsTasks = () => useQuery({ queryKey: amsKeys.tasks(), queryFn: () => amsApi.listTasks(), ...live });
 export const useAmsSheetLinks = () => useQuery({ queryKey: amsKeys.sheetLinks(), queryFn: () => amsApi.listSheetLinks(), ...live });
 export const useAmsActivityLog = (filter: AmsActivityLogFilter) => useQuery({ queryKey: amsKeys.activityLog(filter), queryFn: () => amsApi.listActivityLog(filter), ...live });
+export const useAmsInvestment = () => useQuery({ queryKey: amsKeys.investment(), queryFn: () => amsApi.investment(), ...live });
 export const useAmsRoleUsers = () => useQuery({ queryKey: amsKeys.roleUsers(), queryFn: () => amsApi.listRoleUsers(), ...live });
 
 /** Every AMS mutation refreshes all AMS reads: the lists are small and the screens cross-reference each other. */
@@ -98,9 +106,30 @@ export const useAmsReportIncidentMutation = () => useAmsMutation((input: Paramet
 export const useAmsUpdateIncidentMutation = () =>
   useAmsMutation((vars: { id: string; patch: Parameters<Api["updateIncident"]>[1] }) => amsApi.updateIncident(vars.id, vars.patch));
 export const useAmsPairLabelMutation = () => useAmsMutation((input: Parameters<Api["pairLabel"]>[0]) => amsApi.pairLabel(input));
+export const useAmsMarkAuditLostMutation = () =>
+  useAmsMutation((vars: { roundId: string; assetIds: string[] }) => amsApi.markAuditLost(vars.roundId, vars.assetIds));
 export const useAmsRecordAuditScanMutation = () => useAmsMutation((input: Parameters<Api["recordAuditScan"]>[0]) => amsApi.recordAuditScan(input));
 export const useAmsOnboardAssetsMutation = () => useAmsMutation((input: Parameters<Api["onboardAssets"]>[0]) => amsApi.onboardAssets(input));
 export const useAmsCloseDepreciationMutation = () => useAmsMutation((period: string) => amsApi.closeDepreciation(period));
+export const useAmsUpdateAssetMutation = () =>
+  useAmsMutation((vars: { id: string; patch: Parameters<Api["updateAsset"]>[1] }) => amsApi.updateAsset(vars.id, vars.patch));
+export const useAmsDeleteAssetMutation = () => useAmsMutation((id: string) => amsApi.deleteAsset(id));
+export const useAmsCreateCategoryMutation = () => useAmsMutation((input: Parameters<Api["createCategory"]>[0]) => amsApi.createCategory(input));
+export const useAmsUpdateCategoryMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateCategory"]>[1] }) => amsApi.updateCategory(vars.id, vars.input));
+export const useAmsCreateAuditRoundMutation = () => useAmsMutation((input: Parameters<Api["createAuditRound"]>[0]) => amsApi.createAuditRound(input));
+export const useAmsFinishAuditRoundMutation = () => useAmsMutation((id: string) => amsApi.finishAuditRound(id));
+export const useAmsCreateRoomMutation = () =>
+  useAmsMutation((vars: { schoolId: string; input: Parameters<Api["createRoom"]>[1] }) => amsApi.createRoom(vars.schoolId, vars.input));
+export const useAmsUpdateRoomMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateRoom"]>[1] }) => amsApi.updateRoom(vars.id, vars.input));
+export const useAmsDeleteRoomMutation = () => useAmsMutation((id: string) => amsApi.deleteRoom(id));
+export const useAmsCreateContractMutation = () => useAmsMutation((input: Parameters<Api["createContract"]>[0]) => amsApi.createContract(input));
+export const useAmsUpdateContractMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateContract"]>[1] }) => amsApi.updateContract(vars.id, vars.input));
+export const useAmsDeleteContractMutation = () => useAmsMutation((id: string) => amsApi.deleteContract(id));
+export const useAmsAttachContractDocumentMutation = () =>
+  useAmsMutation((vars: { id: string; file: File }) => amsApi.attachContractDocument(vars.id, vars.file));
 export const useCreateBlankLabels = () => useAmsMutation((count: number) => amsApi.createBlankLabels(count));
 export const useCreateAssetFromLabel = () =>
   useAmsMutation((vars: { token: string; input: Parameters<Api["createAssetFromLabel"]>[1] }) => amsApi.createAssetFromLabel(vars.token, vars.input), { silent: true }); // the form shows its own message
