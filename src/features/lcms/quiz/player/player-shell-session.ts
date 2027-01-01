@@ -142,7 +142,12 @@ export async function ensureServerAttempt(
   }
   confirmedAttemptIds.add(startedAttempt.attemptId);
   if (stored && startedAttempt.attemptId === session.attemptId) {
-    return session;
+    // The teacher may have changed the time since the device stored it (#697); without a socket nothing else says so.
+    const policy = startedAttempt.policySnapshot;
+    if (!policy) return session;
+    const current = { ...session, deadlineAt: policy.deadlineAt ?? undefined, durationMinutes: policy.durationMinutes ?? undefined };
+    await localQuizAttemptStore.saveSession(current);
+    return current;
   }
 
   // A stored attempt that the server replaced: the answers on the device move to the new attempt under new keys.
