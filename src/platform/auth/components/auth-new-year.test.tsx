@@ -49,6 +49,20 @@ it("leaves the Christmas and the everyday backdrop alone", async () => {
   expect(screen.queryByTestId("new-year-scene")).toBeNull();
 });
 
+it.each([
+  ["away from sign-in", false, 1],
+  ["on sign-in, which has its station instead", true, 0],
+])("draws the Christmas village %s", async (_name, signIn, villages) => {
+  on(12, 23);
+  const { AuthPageBackdrop } = await import("./auth-page-layout");
+  const { noel } = await import("@/themes/erg-seasonal-noel");
+  const { container } = render(<AuthPageBackdrop signIn={signIn}><section>form</section></AuthPageBackdrop>);
+  // The greeting comes from the same chunk as the village, so by then the village is decided.
+  await screen.findByText("Giáng sinh an lành!", undefined, { timeout: 15_000 });
+  if (signIn) await screen.findByTestId("noel-sign-in-train", undefined, { timeout: 15_000 });
+  expect(container.querySelectorAll(`img[src="${noel.scene}"]`)).toHaveLength(villages);
+});
+
 it.each([[12, 21, "Giáng sinh an lành!"], [12, 28, "new-year-scene"]])("keeps what is typed when the season starts on a form opened on %i/%i", async (month, day, sign) => {
   on(month, day);
   const { AuthPageBackdrop } = await import("./auth-page-layout");

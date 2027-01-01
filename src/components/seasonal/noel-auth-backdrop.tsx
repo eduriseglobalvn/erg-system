@@ -5,11 +5,10 @@ import { useNoelTime } from "@/components/seasonal/use-noel-time";
 import { softImport } from "@/domain/seasonal/new-year-season";
 import { noelAuthSx } from "@/themes/erg-seasonal-noel-snow";
 
-// Decoration only, so it stays out of the first download; the page colour holds until it arrives.
-const NoelSignInScene = lazy(() => import("@/components/seasonal/noel-sign-in-scene"));
-// Without it the page is the plain sky with the form, so a failed fetch costs nothing.
-const wall = () => softImport(() => import("@/components/seasonal/noel-auth-wall"));
+// Decoration only, so it stays out of the first download. Without it the page is the plain sky with the form, so a failed fetch costs nothing.
 const none = () => ({ default: () => null });
+const NoelSignInScene = lazy<ComponentType<{ time: ReturnType<typeof useNoelTime> }>>(() => softImport(() => import("@/components/seasonal/noel-sign-in-scene")).catch(none));
+const wall = () => softImport(() => import("@/components/seasonal/noel-auth-wall"));
 const NoelAuthWall = lazy<ComponentType<{ signIn: boolean }>>(() => wall().then((m) => ({ default: m.NoelAuthWall }), none));
 const NoelAuthHello = lazy<ComponentType<{ color: string }>>(() => wall().then((m) => ({ default: m.NoelAuthHello }), none));
 
