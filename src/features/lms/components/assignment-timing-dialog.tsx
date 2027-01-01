@@ -60,13 +60,9 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurati
   const duePast = isPastDue(nextDueAt);
   const typed = minutesEdit?.trim();
   const minutesError =
-    typed === undefined || (typed === "" && !ownMinutes)
-      ? ""
-      : typed === ""
-        ? "Nhập 0 nếu muốn bỏ số phút riêng."
-        : /^\d+$/.test(typed) && Number(typed) <= 240
-          ? ""
-          : "Nhập số nguyên từ 0 đến 240.";
+    typed === "" && ownMinutes ? "Nhập 0 nếu muốn bỏ số phút riêng."
+    : typed && !(/^\d+$/.test(typed) && Number(typed) <= 240) ? "Nhập số nguyên từ 0 đến 240."
+    : "";
   const nextMinutes = !minutesError && typed && (maxDurationMinutes === undefined || Number(typed) !== ownMinutes) ? Number(typed) : null;
   const minutesHelp =
     maxDurationMinutes === undefined

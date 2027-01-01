@@ -121,6 +121,13 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
     expect(c.minutes()).toBeNull();
   });
 
+  it("writes nothing when a frame repeats what the session has", async () => {
+    const c = clock(running("testing", 10, 60, at(60)));
+    await c.timing(at(90), 90);
+    await c.timing(at(90), 90);
+    expect(store.saveSession).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps what was pushed on the device, so a reload before the socket connects still has it", async () => {
     const c = clock(running("testing", 15, undefined, at(1440)));
     await c.timing(at(1440), 45);
@@ -152,9 +159,17 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
     visibility.mockRestore();
   });
 
-  it("tells the student when the attempt was taken over on another device", () => {
-    renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState: practice(), reviewingSubmittedAttempt: false, timeUp: false }));
-    act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type: "taken_over", data: { message: "Bài này vừa được mở trên một thiết bị khác" } }));
-    expect(toastError).toHaveBeenCalledWith("Bài này vừa được mở trên một thiết bị khác", expect.objectContaining({ id: "attempt-taken-over" }));
+  it("warns once when the attempt is taken over, in the approved words, and can be closed", () => {
+    toastError.mockClear();
+    clock(practice());
+    const takenOver = () => act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type: "taken_over", data: {} }));
+    takenOver();
+    expect(toastError).toHaveBeenCalledWith(
+      "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.",
+      expect.objectContaining({ id: "attempt-taken-over", closeButton: true, duration: Infinity }),
+    );
+    // Closed, it must not come back by itself.
+    takenOver();
+    expect(toastError).toHaveBeenCalledTimes(1);
   });
 });

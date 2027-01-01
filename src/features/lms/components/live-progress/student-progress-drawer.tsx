@@ -61,7 +61,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: `${t.radius.control}px`, px: 1.25, py: 1, minWidth: 0 }}>
       <Typography component="dt" variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
-      <Typography component="dd" variant="body2" noWrap sx={{ m: 0, fontWeight: "fontWeightBold", fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+      <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: "anywhere", fontWeight: "fontWeightBold", fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
     </Box>
   );
 }
