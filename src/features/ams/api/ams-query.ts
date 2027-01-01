@@ -35,6 +35,7 @@ export const amsKeys = {
   sheetLinks: () => [...amsKeys.all, "sheet-links"] as const,
   activityLog: (filter: AmsActivityLogFilter) => [...amsKeys.all, "activity-log", filter] as const,
   roleUsers: () => [...amsKeys.all, "role-users"] as const,
+  investment: () => [...amsKeys.all, "investment"] as const,
 };
 
 const live = { staleTime: QUERY_POLICIES.transactional.staleTime, gcTime: QUERY_POLICIES.transactional.gcTime };
@@ -68,6 +69,7 @@ export const useAmsCaptureSession = (id: string) => useQuery({ queryKey: amsKeys
 export const useAmsTasks = () => useQuery({ queryKey: amsKeys.tasks(), queryFn: () => amsApi.listTasks(), ...live });
 export const useAmsSheetLinks = () => useQuery({ queryKey: amsKeys.sheetLinks(), queryFn: () => amsApi.listSheetLinks(), ...live });
 export const useAmsActivityLog = (filter: AmsActivityLogFilter) => useQuery({ queryKey: amsKeys.activityLog(filter), queryFn: () => amsApi.listActivityLog(filter), ...live });
+export const useAmsInvestment = () => useQuery({ queryKey: amsKeys.investment(), queryFn: () => amsApi.investment(), ...live });
 export const useAmsRoleUsers = () => useQuery({ queryKey: amsKeys.roleUsers(), queryFn: () => amsApi.listRoleUsers(), ...live });
 
 /** Every AMS mutation refreshes all AMS reads: the lists are small and the screens cross-reference each other. */
@@ -101,6 +103,25 @@ export const useAmsPairLabelMutation = () => useAmsMutation((input: Parameters<A
 export const useAmsRecordAuditScanMutation = () => useAmsMutation((input: Parameters<Api["recordAuditScan"]>[0]) => amsApi.recordAuditScan(input));
 export const useAmsOnboardAssetsMutation = () => useAmsMutation((input: Parameters<Api["onboardAssets"]>[0]) => amsApi.onboardAssets(input));
 export const useAmsCloseDepreciationMutation = () => useAmsMutation((period: string) => amsApi.closeDepreciation(period));
+export const useAmsUpdateAssetMutation = () =>
+  useAmsMutation((vars: { id: string; patch: Parameters<Api["updateAsset"]>[1] }) => amsApi.updateAsset(vars.id, vars.patch));
+export const useAmsDeleteAssetMutation = () => useAmsMutation((id: string) => amsApi.deleteAsset(id));
+export const useAmsCreateCategoryMutation = () => useAmsMutation((input: Parameters<Api["createCategory"]>[0]) => amsApi.createCategory(input));
+export const useAmsUpdateCategoryMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateCategory"]>[1] }) => amsApi.updateCategory(vars.id, vars.input));
+export const useAmsCreateAuditRoundMutation = () => useAmsMutation((input: Parameters<Api["createAuditRound"]>[0]) => amsApi.createAuditRound(input));
+export const useAmsFinishAuditRoundMutation = () => useAmsMutation((id: string) => amsApi.finishAuditRound(id));
+export const useAmsCreateRoomMutation = () =>
+  useAmsMutation((vars: { schoolId: string; input: Parameters<Api["createRoom"]>[1] }) => amsApi.createRoom(vars.schoolId, vars.input));
+export const useAmsUpdateRoomMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateRoom"]>[1] }) => amsApi.updateRoom(vars.id, vars.input));
+export const useAmsDeleteRoomMutation = () => useAmsMutation((id: string) => amsApi.deleteRoom(id));
+export const useAmsCreateContractMutation = () => useAmsMutation((input: Parameters<Api["createContract"]>[0]) => amsApi.createContract(input));
+export const useAmsUpdateContractMutation = () =>
+  useAmsMutation((vars: { id: string; input: Parameters<Api["updateContract"]>[1] }) => amsApi.updateContract(vars.id, vars.input));
+export const useAmsDeleteContractMutation = () => useAmsMutation((id: string) => amsApi.deleteContract(id));
+export const useAmsAttachContractDocumentMutation = () =>
+  useAmsMutation((vars: { id: string; file: File }) => amsApi.attachContractDocument(vars.id, vars.file));
 export const useCreateBlankLabels = () => useAmsMutation((count: number) => amsApi.createBlankLabels(count));
 export const useCreateAssetFromLabel = () =>
   useAmsMutation((vars: { token: string; input: Parameters<Api["createAssetFromLabel"]>[1] }) => amsApi.createAssetFromLabel(vars.token, vars.input), { silent: true }); // the form shows its own message

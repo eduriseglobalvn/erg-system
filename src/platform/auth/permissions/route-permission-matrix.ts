@@ -69,6 +69,7 @@ export type RoutePermission =
   | "ams.lot.manage"
   | "ams.movement.manage"
   | "ams.depreciation.read"
+  | "ams.chart.cost"
   | "ams.depreciation.export"
   | "ams.settings.manage"
   | "ams.activity.read";
@@ -186,6 +187,7 @@ const amsEntry = (path: string, permission: RoutePermission, resource: string, a
 const AMS_ENTRIES: readonly RoutePermissionEntry[] = [
   amsEntry("/ams", "ams.read", "ams", "read", "ams.asset.read"),
   amsEntry("/ams/depreciation", "ams.finance", "ams-finance", "read", "ams.depreciation.read"),
+  amsEntry("/ams/investment", "ams.finance", "ams-finance", "read", "ams.chart.cost"),
   amsEntry("/ams/sheets", "ams.finance", "ams-finance", "read", "ams.depreciation.export"),
   amsEntry("/ams/roles", "ams.admin", "ams-admin", "manage", "ams.settings.manage"),
   amsEntry("/ams/catalog", "ams.admin", "ams-admin", "manage", "ams.settings.manage"),

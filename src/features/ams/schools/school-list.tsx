@@ -33,6 +33,7 @@ function SchoolCard({ school, canSeeTotals }: { school: AmsSchool; canSeeTotals:
         <AmsKeyValue label="Thiết bị" value={school.assetCount} />
         <AmsKeyValue label="Phòng máy" value={school.roomCount} />
         <AmsKeyValue label="Sự cố mở" value={school.openIncidents} />
+        {canSeeTotals ? <AmsKeyValue label="Đã đầu tư" value={formatVnd(school.cost)} /> : null}
         {canSeeTotals ? <AmsKeyValue label="Giá trị còn lại" value={formatVnd(school.bookValue)} /> : null}
       </Box>
     </ButtonBase>
@@ -61,7 +62,10 @@ export function SchoolList() {
                 { label: "Trường đang có thiết bị", value: schools.length },
                 { label: "Phòng máy", value: sum(schools, (s) => s.roomCount), hint: `${sum(schools, (s) => s.assetCount)} thiết bị` },
                 { label: "Sự cố đang mở", value: sum(schools, (s) => s.openIncidents) },
-                ...(canSeeTotals ? [{ label: "Giá trị còn lại", value: formatVnd(sum(schools, (s) => s.bookValue ?? 0)) }] : []),
+                ...(canSeeTotals ? [
+                  { label: "Đã đầu tư", value: formatVnd(sum(schools, (s) => s.cost ?? 0)) },
+                  { label: "Giá trị còn lại", value: formatVnd(sum(schools, (s) => s.bookValue ?? 0)) },
+                ] : []),
               ]}
             />
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>

@@ -3,6 +3,10 @@ import type {
   AmsActivityLogFilter,
   AmsAsset,
   AmsAssetFromLabelInput,
+  AmsAssetPatch,
+  AmsCategoryInput,
+  AmsIncidentPatch,
+  AmsInvestment,
   AmsAssetEvent,
   AmsAuditRound,
   AmsAuditRoundInput,
@@ -192,7 +196,7 @@ export const amsApi = {
       (fx) => ({ ...fx.amsIncidents[0], id: "inc-new", code: "SC-2026-199", assetId: input.assetId, title: input.title, severity: input.severity, status: "open" }),
       () => post(ams.incidents, input),
     ),
-  updateIncident: (id: string, patch: Partial<Pick<AmsIncident, "status" | "assigneeName" | "severity">>): Promise<AmsIncident> =>
+  updateIncident: (id: string, patch: AmsIncidentPatch): Promise<AmsIncident> =>
     run(
       (fx) => ({ ...need(fx.amsIncidents.find((i) => i.id === id), "sự cố"), ...patch }),
       () => client().request(ams.incident(id), { method: "PATCH", body: json(patch) }),
@@ -262,6 +266,23 @@ export const amsApi = {
         form.set("file", file);
         return client().request(ams.contractDocument(id), { method: "POST", body: form });
       },
+    ),
+  updateAsset: (id: string, patch: AmsAssetPatch): Promise<AmsAsset> =>
+    run(
+      (fx) => ({ ...need(fx.amsAssets.find((a) => a.id === id), "tài sản"), ...patch }),
+      () => client().request(ams.asset(id), { method: "PATCH", body: json(patch) }),
+    ),
+  deleteAsset: (id: string): Promise<void> => run(() => undefined, () => client().request(ams.asset(id), { method: "DELETE" })),
+  investment: (): Promise<AmsInvestment> => run((fx) => fx.amsInvestment, () => client().request(ams.investment)),
+  createCategory: (input: AmsCategoryInput): Promise<AmsCategory> =>
+    run(
+      () => ({ id: "cat-new", code: (input.code ?? "").toUpperCase(), name: input.name ?? "", depreciationMonths: input.depreciationMonths ?? 36 }),
+      () => post(ams.categories, input),
+    ),
+  updateCategory: (id: string, input: AmsCategoryInput): Promise<AmsCategory> =>
+    run(
+      (fx) => ({ ...need(fx.amsCategories.find((c) => c.id === id), "loại thiết bị"), ...input }),
+      () => client().request(ams.category(id), { method: "PATCH", body: json(input) }),
     ),
   addSheetLink: (input: AmsSheetLinkInput): Promise<AmsSheetLink> =>
     run((fx) => ({ ...fx.amsSheetLinks[0], id: "sl-new", ...input }), () => post(ams.sheetLinks, input)),

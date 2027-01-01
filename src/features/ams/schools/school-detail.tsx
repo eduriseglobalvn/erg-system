@@ -2,10 +2,12 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { ErgButton, ErgMetricStrip, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsContracts, useAmsIncidents, useAmsMovements, useAmsRooms, useAmsSchool } from "@/features/ams/api/ams-query";
-import type { AmsSchool } from "@/features/ams/api/ams-types";
+import type { AmsRoom, AmsSchool } from "@/features/ams/api/ams-types";
+import { RoomDialog } from "@/features/ams/schools/room-dialog";
 import { AmsCard, AmsKeyValue, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { CONTRACT_KIND, CONTRACT_STATUS, ONBOARD_STATE, TruncatedName, dateOrDash } from "@/features/ams/schools/schools-common";
@@ -17,24 +19,36 @@ const { radius } = ergEnterpriseTokens;
 function Rooms({ schoolId }: { schoolId: string }) {
   const navigate = useNavigate();
   const query = useAmsRooms(schoolId);
+  const { canManageSites, canDeleteSites } = useAmsAccess();
+  /** undefined: closed; null: new room. */
+  const [editing, setEditing] = useState<AmsRoom | null | undefined>(undefined);
   return (
-    <AmsCard subtitle="Phòng do cổng tài sản quản lý, gắn vào trường của LMS" title="Phòng máy">
-      <AmsQueryState empty={{ title: "Chưa có phòng máy" }} query={query}>
+    <AmsCard
+      action={canManageSites ? <ErgButton onClick={() => setEditing(null)} size="small" variant="outlined">Thêm phòng</ErgButton> : undefined}
+      subtitle="Phòng do cổng tài sản quản lý, gắn vào trường của LMS"
+      title="Phòng máy"
+    >
+      {editing !== undefined ? (
+        <RoomDialog canDelete={canDeleteSites} key={editing?.id ?? "new"} onClose={() => setEditing(undefined)} room={editing} schoolId={schoolId} />
+      ) : null}
+      <AmsQueryState empty={{ title: "Chưa có phòng máy", description: canManageSites ? "Bấm Thêm phòng để tạo phòng máy đầu tiên." : undefined }} query={query}>
         {(rooms) => (
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
             {rooms.map((room) => {
               const counts = { ok: 0, warn: 0, error: 0 };
               room.seats.forEach((s) => { if (s.state !== "empty") counts[s.state] += 1; });
               return (
+                <Box key={room.id} sx={{ minWidth: 0 }}>
                 <ButtonBase
-                  key={room.id}
                   onClick={() => void navigate({ to: "/ams/schools/$schoolId/rooms/$roomId", params: { schoolId, roomId: room.id } })}
-                  sx={{ alignItems: "flex-start", border: "1px solid", borderColor: "divider", borderRadius: `${radius.card}px`, display: "block", minWidth: 0, p: 2, textAlign: "left" }}
+                  sx={{ alignItems: "flex-start", border: "1px solid", borderColor: "divider", borderRadius: `${radius.card}px`, display: "block", minWidth: 0, p: 2, textAlign: "left", width: "100%" }}
                 >
                   <TruncatedName name={room.name} />
                   <Typography color="text.secondary" variant="body2">{room.seatCount} vị trí · {room.rows} × {room.cols}</Typography>
                   <Typography color="text.secondary" variant="caption">Tốt {counts.ok} · Đang sửa {counts.warn} · Hỏng {counts.error}</Typography>
                 </ButtonBase>
+                {canManageSites ? <ErgButton onClick={() => setEditing(room)} size="small" variant="text">Sửa phòng</ErgButton> : null}
+                </Box>
               );
             })}
           </Box>
@@ -50,7 +64,7 @@ function SchoolSide({ school }: { school: AmsSchool }) {
   const incidents = useAmsIncidents();
   const movements = useAmsMovements();
   const myContracts = (contracts.data ?? []).filter((c) => c.schoolId === school.id);
-  const myIncidents = (incidents.data ?? []).filter((i) => i.schoolName === school.name && i.status !== "resolved");
+  const myIncidents = (incidents.data ?? []).filter((i) => (i.schoolId ? i.schoolId === school.id : i.schoolName === school.name) && i.status !== "resolved");
   const myMovements = (movements.data ?? []).filter((m) => m.schoolId === school.id);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
@@ -61,7 +75,8 @@ function SchoolSide({ school }: { school: AmsSchool }) {
             <AmsKeyValue label="Số hợp đồng" value={c.code} />
             <AmsKeyValue label="Hình thức" value={CONTRACT_KIND[c.kind]} />
             <AmsKeyValue label="Thời hạn" value={`${dateOrDash(c.startDate)} → ${dateOrDash(c.endDate)}`} />
-            {canSeeCost && c.monthlyFee != null ? <AmsKeyValue label="Tiền thuê" value={`${formatVnd(c.monthlyFee)}/tháng`} /> : null}
+            {canSeeCost && c.monthlyFee != null ? <AmsKeyValue label="Phí thu" value={`${formatVnd(c.monthlyFee)}/tháng`} /> : null}
+            {canSeeCost && c.assetCost != null ? <AmsKeyValue label="Nguyên giá thiết bị" value={formatVnd(c.assetCost)} /> : null}
             <ErgStatusChip label={CONTRACT_STATUS[c.status].label} tone={CONTRACT_STATUS[c.status].tone} />
           </Box>
         ))}
@@ -115,9 +130,17 @@ export function SchoolDetail() {
                 { label: "Phòng máy", value: s.roomCount },
                 { label: "Hợp đồng", value: s.contractCount },
                 { label: "Sự cố đang mở", value: s.openIncidents },
-                ...(canSeeTotals ? [{ label: "Giá trị còn lại", value: formatVnd(s.bookValue) }] : []),
               ]}
             />
+            {canSeeTotals ? (
+              <ErgMetricStrip
+                items={[
+                  { label: "Đã đầu tư", value: formatVnd(s.cost), hint: "Nguyên giá thiết bị tại trường" },
+                  { label: "Giá trị còn lại", value: formatVnd(s.bookValue), hint: "Sau khấu hao" },
+                  { label: "Thu mỗi tháng", value: s.monthlyFee ? formatVnd(s.monthlyFee) : "—", hint: "Hợp đồng đang hiệu lực" },
+                ]}
+              />
+            ) : null}
             <Box sx={{ alignItems: "start", display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", lg: "2fr 1fr" } }}>
               <Rooms schoolId={s.id} />
               <SchoolSide school={s} />

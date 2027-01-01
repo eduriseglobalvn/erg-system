@@ -33,6 +33,7 @@ export function AssetOverviewTab({ asset: a }: { asset: AmsAsset }) {
           <AmsKeyValue label="Lô mua" value={dash(a.lotCode)} />
           <AmsKeyValue label="Ngày mua" value={dash(formatDateVi(a.purchaseDate))} />
           <AmsKeyValue label="Bảo hành đến" value={dash(formatDateVi(a.warrantyUntil))} />
+          {a.disposedOn ? <AmsKeyValue label="Rời sổ từ ngày" value={dash(formatDateVi(a.disposedOn))} /> : null}
           <AmsKeyValue label="Ghi chú" value={dash(a.note)} />
         </AmsCard>
       </Box>

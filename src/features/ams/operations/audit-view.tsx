@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
 import TableBody from "@mui/material/TableBody";
@@ -6,12 +7,12 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 
-import { ErgDataTableShell, ErgMetricStrip, ErgStatusChip, ErgTable } from "@/components/erg-mui";
-import { useAmsAuditRounds } from "@/features/ams/api/ams-query";
+import { ErgButton, ErgConfirmDialog, ErgDataTableShell, ErgMetricStrip, ErgStatusChip, ErgTable } from "@/components/erg-mui";
+import { useAmsAuditRounds, useAmsFinishAuditRoundMutation } from "@/features/ams/api/ams-query";
 import type { AmsAuditRound } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
-import { PendingBackendButton } from "@/features/ams/operations/pending-backend-button";
+import { AuditRoundDialog } from "@/features/ams/operations/audit-round-dialog";
 import { dateOrDash, TruncatedName } from "@/features/ams/schools/schools-common";
 import type { AmsTone } from "@/features/ams/utils/ams-format";
 
@@ -27,14 +28,27 @@ const total = (rounds: AmsAuditRound[], pick: (r: AmsAuditRound) => number) => r
 export function AuditView() {
   const query = useAmsAuditRounds();
   const { canRunAudit } = useAmsAccess();
+  const finish = useAmsFinishAuditRoundMutation();
+  const [creating, setCreating] = useState(false);
+  const [closing, setClosing] = useState<AmsAuditRound | null>(null);
   return (
     <AmsPageFrame
-      actions={canRunAudit ? <PendingBackendButton label="Đợt mới" /> : undefined}
+      actions={canRunAudit ? <ErgButton onClick={() => setCreating(true)} variant="contained">Đợt mới</ErgButton> : undefined}
       crumb="Vận hành / Kiểm kê"
       description="Nhân viên IT kiểm bằng điện thoại, mất mạng vẫn làm được, có mạng thì tự gửi lên"
       title="Kiểm kê"
     >
-      <AmsQueryState empty={{ title: "Chưa có đợt kiểm kê nào" }} query={query}>
+      {creating ? <AuditRoundDialog onClose={() => setCreating(false)} /> : null}
+      <ErgConfirmDialog
+        confirmLabel="Kết thúc đợt"
+        description={closing ? `Đã quét ${closing.found}/${closing.expected} thiết bị. Kết thúc rồi thì không quét thêm được; máy chưa quét sẽ tính là thiếu.` : undefined}
+        loading={finish.isPending}
+        onCancel={() => setClosing(null)}
+        onConfirm={() => closing && finish.mutate(closing.id, { onSettled: () => setClosing(null) })}
+        open={closing !== null}
+        title={`Kết thúc kiểm kê ${closing?.schoolName ?? ""}?`}
+      />
+      <AmsQueryState empty={{ title: "Chưa có đợt kiểm kê nào", description: canRunAudit ? "Bấm Đợt mới để mở đợt kiểm kê cho một trường." : undefined }} query={query}>
         {(rounds) => {
           const expected = total(rounds, (r) => r.expected);
           const found = total(rounds, (r) => r.found);
@@ -60,6 +74,7 @@ export function AuditView() {
                         <TableCell align="right">Thừa</TableCell>
                         <TableCell>Hạn</TableCell>
                         <TableCell>Trạng thái</TableCell>
+                        {canRunAudit ? <TableCell /> : null}
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -78,6 +93,11 @@ export function AuditView() {
                           <TableCell align="right">{r.extra}</TableCell>
                           <TableCell>{dateOrDash(r.dueDate)}</TableCell>
                           <TableCell><ErgStatusChip label={STATUS[r.status].label} tone={STATUS[r.status].tone} /></TableCell>
+                          {canRunAudit ? (
+                            <TableCell align="right">
+                              {r.status !== "done" ? <ErgButton onClick={() => setClosing(r)} size="small" variant="outlined">Kết thúc</ErgButton> : null}
+                            </TableCell>
+                          ) : null}
                         </TableRow>
                       ))}
                     </TableBody>

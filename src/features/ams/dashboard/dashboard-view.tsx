@@ -18,7 +18,10 @@ function metrics(d: AmsDashboard, canSeeTotals: boolean): ErgMetricItem[] {
     { label: "Trong kho", value: d.inStock },
     { label: "Cần xử lý", value: d.openIncidents, hint: `${d.inRepair} đang sửa` },
   ];
-  if (canSeeTotals) items.push({ label: "Giá trị còn lại", value: formatVnd(d.bookValue) });
+  if (canSeeTotals) {
+    items.push({ label: "Đã đầu tư", value: formatVnd(d.cost), hint: "Nguyên giá tài sản đang có" });
+    items.push({ label: "Giá trị còn lại", value: formatVnd(d.bookValue) });
+  }
   return items;
 }
 

@@ -679,11 +679,27 @@ export interface paths {
         };
         readonly get: operations["listCategories"];
         readonly put?: never;
-        readonly post?: never;
+        readonly post: operations["createCategory"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/categories/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["patchCategory"];
         readonly trace?: never;
     };
     readonly "/api/v1/ams/contracts": {
@@ -812,6 +828,22 @@ export interface paths {
         readonly options?: never;
         readonly head?: never;
         readonly patch: operations["patchIncident"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ams/investment": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["getInvestment"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
         readonly trace?: never;
     };
     readonly "/api/v1/ams/labels/{token}": {
@@ -7608,6 +7640,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseCategory: {
+            readonly data?: components["schemas"]["Category"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseCertificateResponse: {
             readonly data?: components["schemas"]["CertificateResponse"];
             readonly errors?: unknown;
@@ -8281,6 +8324,17 @@ export interface components {
         };
         readonly ApiResponseIncident: {
             readonly data?: components["schemas"]["Incident"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseInvestment: {
+            readonly data?: components["schemas"]["Investment"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10465,6 +10519,10 @@ export interface components {
             readonly contractId?: string;
             /** Format: int64 */
             readonly cost?: number;
+            /** Format: int32 */
+            readonly depreciationMonths?: number;
+            /** Format: date */
+            readonly disposedOn?: string;
             readonly id?: string;
             readonly labelState?: string;
             readonly lotCode?: string;
@@ -11406,6 +11464,17 @@ export interface components {
             readonly id?: string;
             readonly name?: string;
         };
+        readonly CategoryInput: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly depreciationMonths?: number;
+            readonly name?: string;
+        };
+        readonly CategoryInvestment: {
+            readonly categoryId?: string;
+            readonly categoryName?: string;
+            readonly figures?: components["schemas"]["InvestmentLine"];
+        };
         readonly CertificateResponse: {
             readonly certificateNumber?: string;
             readonly evidenceRef?: string;
@@ -11660,6 +11729,10 @@ export interface components {
             readonly type?: string;
         };
         readonly Contract: {
+            /** Format: int64 */
+            readonly assetBookValue?: number;
+            /** Format: int64 */
+            readonly assetCost?: number;
             /** Format: int64 */
             readonly assetCount?: number;
             readonly code?: string;
@@ -12235,6 +12308,8 @@ export interface components {
             readonly assetTotal?: number;
             /** Format: int64 */
             readonly bookValue?: number;
+            /** Format: int64 */
+            readonly cost?: number;
             /** Format: int64 */
             readonly deployed?: number;
             /** Format: int64 */
@@ -12868,9 +12943,15 @@ export interface components {
             readonly assigneeName?: string;
             readonly code?: string;
             readonly id?: string;
+            /** Format: int64 */
+            readonly repairCost?: number;
             /** Format: date-time */
             readonly reportedAt?: string;
             readonly reporterName?: string;
+            readonly resolution?: string;
+            /** Format: date-time */
+            readonly resolvedAt?: string;
+            readonly schoolId?: string;
             readonly schoolName?: string;
             readonly severity?: string;
             readonly source?: string;
@@ -12887,8 +12968,35 @@ export interface components {
         };
         readonly IncidentPatch: {
             readonly assigneeName?: string;
+            /** Format: int64 */
+            readonly repairCost?: number;
+            readonly resolution?: string;
             readonly severity?: string;
             readonly status?: string;
+        };
+        readonly Investment: {
+            readonly categories?: readonly components["schemas"]["CategoryInvestment"][];
+            readonly disposed?: components["schemas"]["InvestmentLine"];
+            /** Format: int64 */
+            readonly monthlyFee?: number;
+            readonly schools?: readonly components["schemas"]["SchoolInvestment"][];
+            readonly stock?: components["schemas"]["InvestmentLine"];
+            readonly total?: components["schemas"]["InvestmentLine"];
+            readonly years?: readonly components["schemas"]["YearInvestment"][];
+        };
+        readonly InvestmentLine: {
+            /** Format: int64 */
+            readonly accumulated?: number;
+            /** Format: int64 */
+            readonly assetCount?: number;
+            /** Format: int64 */
+            readonly bookValue?: number;
+            /** Format: int64 */
+            readonly cost?: number;
+            /** Format: int64 */
+            readonly repairCost?: number;
+            /** Format: int64 */
+            readonly uncostedCount?: number;
         };
         readonly IpSecurityStatusResponse: {
             readonly allowlisted?: boolean;
@@ -14929,7 +15037,11 @@ export interface components {
             readonly bookValue?: number;
             /** Format: int32 */
             readonly contractCount?: number;
+            /** Format: int64 */
+            readonly cost?: number;
             readonly id?: string;
+            /** Format: int64 */
+            readonly monthlyFee?: number;
             readonly name?: string;
             readonly onboardState?: string;
             /** Format: int64 */
@@ -14970,6 +15082,17 @@ export interface components {
             readonly phone?: string;
             readonly position?: string;
             readonly primary?: boolean;
+        };
+        readonly SchoolInvestment: {
+            /** Format: int32 */
+            readonly contractCount?: number;
+            readonly figures?: components["schemas"]["InvestmentLine"];
+            /** Format: int64 */
+            readonly monthlyFee?: number;
+            /** Format: int32 */
+            readonly paybackMonths?: number;
+            readonly schoolId?: string;
+            readonly schoolName?: string;
         };
         readonly SchoolPeriodOptions: {
             readonly hasSite?: boolean;
@@ -16362,6 +16485,14 @@ export interface components {
             readonly tenantId?: string;
             readonly verb?: string;
         };
+        readonly YearInvestment: {
+            /** Format: int64 */
+            readonly assetCount?: number;
+            /** Format: int64 */
+            readonly cost?: number;
+            /** Format: int32 */
+            readonly year?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -17597,6 +17728,56 @@ export interface operations {
             };
         };
     };
+    readonly createCategory: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCategory"];
+                };
+            };
+        };
+    };
+    readonly patchCategory: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCategory"];
+                };
+            };
+        };
+    };
     readonly listContracts: {
         readonly parameters: {
             readonly query?: never;
@@ -17892,6 +18073,26 @@ export interface operations {
                 };
                 content: {
                     readonly "*/*": components["schemas"]["ApiResponseIncident"];
+                };
+            };
+        };
+    };
+    readonly getInvestment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseInvestment"];
                 };
             };
         };

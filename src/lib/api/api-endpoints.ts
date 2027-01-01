@@ -158,6 +158,8 @@ export const API_ENDPOINTS = {
     qr: (token: string) => `${amsRoot}/qr/${encodeApiPathSegment(token)}` as ContractPath,
     publicQr: (token: string) => `${amsRoot}/public/qr/${encodeApiPathSegment(token)}` as ContractPath,
     categories: `${amsRoot}/categories` as ContractPath,
+    category: (id: string) => `${amsRoot}/categories/${encodeApiPathSegment(id)}` as ContractPath,
+    investment: `${amsRoot}/investment` as ContractPath,
     schools: `${amsRoot}/schools` as ContractPath,
     school: (id: string) => `${amsRoot}/schools/${encodeApiPathSegment(id)}` as ContractPath,
     rooms: (schoolId: string) => `${amsRoot}/schools/${encodeApiPathSegment(schoolId)}/rooms` as ContractPath,

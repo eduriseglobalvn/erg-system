@@ -1,0 +1,105 @@
+import { useState } from "react";
+
+import { ErgSelect, ErgTextField } from "@/components/erg-mui";
+import { useAmsUpdateAssetMutation } from "@/features/ams/api/ams-query";
+import type { AmsAsset, AmsAssetPatch, AssetStatus } from "@/features/ams/api/ams-types";
+import { AmsDateField, AmsFormDialog, AmsMoneyField, parseCount, parseVnd } from "@/features/ams/components/ams-form";
+import { assetStatusLabel } from "@/features/ams/utils/ams-format";
+
+/**
+ * The statuses a person may set by hand from the current one. Moving a machine is the job of a handover or recall,
+ * so a machine standing at a school never goes back to stock here (the server refuses it too).
+ */
+export function statusChoices(asset: Pick<AmsAsset, "status" | "schoolId">): AssetStatus[] {
+  const { status, schoolId } = asset;
+  const gone = status === "lost" || status === "retired";
+  const next: AssetStatus[] = [status];
+  if (!gone && status !== "lent" && status !== "in_repair") next.push("in_repair");
+  if (schoolId && (status === "in_repair" || gone)) next.push("deployed");
+  if (!schoolId && status !== "lent" && status !== "in_stock") next.push("in_stock");
+  if (status !== "lost") next.push("lost");
+  if (status !== "retired") next.push("retired");
+  return next;
+}
+
+const STATUS_HINT: Partial<Record<AssetStatus, string>> = {
+  lost: "Máy rời sổ từ hôm nay: ngừng khấu hao, không còn tính vào tài sản của trường.",
+  retired: "Thanh lý: máy rời trường, rời hợp đồng và ngừng khấu hao từ hôm nay.",
+};
+
+export function AssetEditDialog({ asset, canEditCost, onClose, open }: { asset: AmsAsset; canEditCost: boolean; onClose: () => void; open: boolean }) {
+  return open ? <AssetEditForm asset={asset} canEditCost={canEditCost} key={asset.id} onClose={onClose} /> : null;
+}
+
+function AssetEditForm({ asset, canEditCost, onClose }: { asset: AmsAsset; canEditCost: boolean; onClose: () => void }) {
+  const update = useAmsUpdateAssetMutation();
+  const [model, setModel] = useState(asset.model);
+  const [serial, setSerial] = useState(asset.serial ?? "");
+  const [status, setStatus] = useState<AssetStatus>(asset.status);
+  const [warrantyUntil, setWarrantyUntil] = useState(asset.warrantyUntil ?? "");
+  const [note, setNote] = useState(asset.note ?? "");
+  const [cost, setCost] = useState(asset.cost != null ? String(asset.cost) : "");
+  const [months, setMonths] = useState(asset.depreciationMonths != null ? String(asset.depreciationMonths) : "");
+  const [purchaseDate, setPurchaseDate] = useState(asset.purchaseDate ?? "");
+  const [acceptanceDate, setAcceptanceDate] = useState(asset.acceptanceDate ?? "");
+
+  const costValue = parseVnd(cost);
+  const monthsValue = parseCount(months, 1, 240);
+  const invalid = !model.trim() || Number.isNaN(costValue) || Number.isNaN(monthsValue);
+
+  const submit = () => {
+    const patch: AmsAssetPatch = {};
+    if (model.trim() !== asset.model) patch.model = model.trim();
+    if (serial.trim() !== (asset.serial ?? "")) patch.serial = serial.trim();
+    if (status !== asset.status) patch.status = status;
+    if (warrantyUntil && warrantyUntil !== asset.warrantyUntil) patch.warrantyUntil = warrantyUntil;
+    if (note.trim() !== (asset.note ?? "")) patch.note = note.trim();
+    if (canEditCost) {
+      if (costValue != null && costValue !== asset.cost) patch.cost = costValue;
+      if (monthsValue != null && monthsValue !== asset.depreciationMonths) patch.depreciationMonths = monthsValue;
+      if (purchaseDate && purchaseDate !== asset.purchaseDate) patch.purchaseDate = purchaseDate;
+      if (acceptanceDate && acceptanceDate !== asset.acceptanceDate) patch.acceptanceDate = acceptanceDate;
+    }
+    if (Object.keys(patch).length === 0) return onClose();
+    update.mutate({ id: asset.id, patch }, { onSuccess: onClose });
+  };
+
+  return (
+    <AmsFormDialog
+      description="Vị trí của máy chỉ đổi qua phiếu bàn giao, điều chuyển, thu hồi."
+      loading={update.isPending}
+      onClose={onClose}
+      onSubmit={submit}
+      open
+      submitDisabled={invalid}
+      title={`Sửa ${asset.code}`}
+    >
+      <ErgTextField error={!model.trim()} label="Model" onChange={(e) => setModel(e.target.value)} value={model} />
+      <ErgTextField label="Số serial" onChange={(e) => setSerial(e.target.value)} value={serial} />
+      <ErgSelect
+        helperText={status !== asset.status ? STATUS_HINT[status] : undefined}
+        label="Trạng thái"
+        onChange={(e) => setStatus(e.target.value as AssetStatus)}
+        options={statusChoices(asset).map((s) => ({ value: s, label: assetStatusLabel(s) }))}
+        value={status}
+      />
+      <AmsDateField label="Bảo hành đến" onChange={setWarrantyUntil} value={warrantyUntil} />
+      {canEditCost ? (
+        <>
+          <AmsMoneyField helperText="Giá mua một máy, đồng" label="Nguyên giá" onChange={setCost} value={cost} />
+          <ErgTextField
+            error={Number.isNaN(monthsValue)}
+            helperText="Từ 1 đến 240 tháng. Để trống thì theo loại thiết bị"
+            label="Số tháng khấu hao"
+            onChange={(e) => setMonths(e.target.value)}
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
+            value={months}
+          />
+          <AmsDateField label="Ngày mua" onChange={setPurchaseDate} value={purchaseDate} />
+          <AmsDateField label="Ngày nghiệm thu (bắt đầu khấu hao từ tháng sau)" onChange={setAcceptanceDate} value={acceptanceDate} />
+        </>
+      ) : null}
+      <ErgTextField label="Ghi chú" minRows={2} multiline onChange={(e) => setNote(e.target.value)} value={note} />
+    </AmsFormDialog>
+  );
+}
