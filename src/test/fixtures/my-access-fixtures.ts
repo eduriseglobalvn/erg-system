@@ -79,11 +79,12 @@ export const viewOnlySchoolAccess = answer(
   [
     "account.self.password.change", "account.self.read", "account.self.sessions.read", "account.self.update",
     "admin.workspace.access", "learning.outcomes.read", "lms.assignment.progress.read", "lms.assignment.read",
-    "lms.attendance.read", "lms.class.read", "lms.class_log.read", "lms.dashboard.read",
-    "lms.grade.export", "lms.grade.read", "lms.notification.read", "lms.progress.read",
-    "lms.report.export", "lms.report.read", "lms.schedule.read", "lms.school.read",
-    "lms.scope.read", "lms.student.read", "lms.student_group.read", "lms.subject.read",
-    "lms.unit.read", "notifications.read", "profile.self",
+    "lms.attendance.read", "lms.class.read", "lms.class_log.read", "lms.class_log.report.read",
+    "lms.class_teacher.read", "lms.dashboard.read", "lms.grade.export", "lms.grade.read",
+    "lms.notification.read", "lms.progress.read", "lms.report.export", "lms.report.read",
+    "lms.schedule.read", "lms.school.read", "lms.scope.read", "lms.student.read",
+    "lms.student_group.read", "lms.subject.read", "lms.unit.read", "notifications.read",
+    "profile.self",
   ],
   [
     ...byPortal("ADMIN", {
@@ -122,9 +123,10 @@ export const moneyReaderAccess = answer(
     "ams.depreciation.close", "ams.depreciation.export", "ams.depreciation.read", "ams.incident.read",
     "ams.inventory.read", "ams.lot.read", "ams.movement.read", "ams.read",
     "ams.site.read", "ams.workspace.access", "crm.analytics.read", "crm.school.read",
-    "crm.workspace.access", "lms.class.read", "lms.dashboard.read", "lms.report.export",
-    "lms.report.read", "lms.schedule.read", "lms.school.read", "lms.scope.read",
-    "lms.unit.read", "profile.self", "timekeeping.read", "timekeeping.self",
+    "crm.workspace.access", "lms.class.read", "lms.class_teacher.read", "lms.dashboard.read",
+    "lms.report.export", "lms.report.read", "lms.schedule.read", "lms.school.read",
+    "lms.scope.read", "lms.unit.read", "profile.self", "timekeeping.read",
+    "timekeeping.self", "timekeeping.teaching.read",
   ],
   [
     ...byPortal("ADMIN", {
@@ -137,7 +139,7 @@ export const moneyReaderAccess = answer(
       "admin.timekeeping": "/admin/employees/timekeeping",
       "admin.timesheet": "/admin/employees/timesheet",
       "admin.teaching_hours": "/admin/employees/teaching-hours",
-    }), 
+    }),
     ...byPortal("AMS", {
       "ams.home": "/ams",
       "ams.assets": "/ams/assets",
@@ -176,7 +178,7 @@ export const moneyReaderAccess = answer(
     "ams.sheets": ["manage"],
     "ams.timekeeping": [],
   },
-  ["admin.home.activity", "admin.schedule.overview", "admin.training_monitor.kpis", "admin.training_monitor.weekly_quality", "admin.timekeeping.today_kpis", "admin.timekeeping.punch_histogram", "ams.home.status", "ams.home.remaining_value", "ams.assets.cost", "ams.schools.value", "ams.contracts.fee", "ams.depreciation.by_period"],
+  ["admin.schedule.overview", "admin.training_monitor.kpis", "admin.training_monitor.weekly_quality", "admin.timekeeping.today_kpis", "admin.timekeeping.punch_histogram", "ams.home.status", "ams.home.remaining_value", "ams.assets.cost", "ams.schools.value", "ams.contracts.fee", "ams.depreciation.by_period"],
 );
 
 export const centreAccess = answer(
@@ -189,17 +191,18 @@ export const centreAccess = answer(
     "elearning.discussion.moderate", "elearning.leaderboard.manage", "elearning.student.preview", "learning.outcomes.read",
     "lms.assignment.progress.read", "lms.assignment.read", "lms.attendance.export", "lms.attendance.read",
     "lms.attendance.write", "lms.class.manage", "lms.class.read", "lms.class_log.approve",
-    "lms.class_log.read", "lms.dashboard.read", "lms.enrollment.manage", "lms.exercise.read",
-    "lms.grade.export", "lms.grade.finalize", "lms.grade.read", "lms.notification.read",
-    "lms.progress.read", "lms.quiz.read", "lms.report.export", "lms.report.read",
-    "lms.resource.read", "lms.schedule.create", "lms.schedule.delete", "lms.schedule.import",
-    "lms.schedule.publish", "lms.schedule.read", "lms.schedule.read_self", "lms.schedule.update",
-    "lms.school.read", "lms.school.update", "lms.scope.read", "lms.student.manage",
-    "lms.student.read", "lms.student_group.create", "lms.student_group.delete", "lms.student_group.read",
-    "lms.student_group.update", "lms.subject.read", "lms.unit.read", "notification.campaign.send",
-    "notifications.read", "profile.self", "rbac.assignment.read", "rbac.permission.read",
-    "rbac.role.assign", "rbac.role.read", "support.ticket.manage", "timekeeping.approve",
-    "timekeeping.read", "timekeeping.self", "users.manage", "users.read",
+    "lms.class_log.read", "lms.class_log.report.read", "lms.class_teacher.read", "lms.dashboard.read",
+    "lms.enrollment.manage", "lms.exercise.read", "lms.grade.export", "lms.grade.finalize",
+    "lms.grade.read", "lms.notification.read", "lms.progress.read", "lms.quiz.read",
+    "lms.report.export", "lms.report.read", "lms.resource.read", "lms.schedule.create",
+    "lms.schedule.delete", "lms.schedule.import", "lms.schedule.publish", "lms.schedule.read",
+    "lms.schedule.read_self", "lms.schedule.update", "lms.school.read", "lms.school.update",
+    "lms.scope.read", "lms.student.manage", "lms.student.read", "lms.student_group.create",
+    "lms.student_group.delete", "lms.student_group.read", "lms.student_group.update", "lms.subject.read",
+    "lms.unit.read", "notification.campaign.send", "notifications.read", "profile.self",
+    "rbac.assignment.read", "rbac.permission.read", "rbac.role.assign", "rbac.role.read",
+    "support.ticket.manage", "timekeeping.approve", "timekeeping.read", "timekeeping.self",
+    "timekeeping.teaching.read", "users.manage", "users.read",
   ],
   [
     ...byPortal("ADMIN", {
@@ -211,7 +214,6 @@ export const centreAccess = answer(
       "admin.class_teachers": "/admin/schools/class-teachers",
       "admin.training_monitor": "/admin/schools/reports",
       "admin.class_scores": "/admin/schools/scores",
-      "admin.self_practice": "/admin/self-practice",
       "admin.lesson_reports": "/admin/training/lesson-reports",
       "admin.discussion": "/admin/discussion",
       "admin.leaderboard": "/admin/leaderboard",
@@ -225,7 +227,7 @@ export const centreAccess = answer(
       "admin.employees": "/admin/employees",
       "admin.access": "/admin/access",
       "admin.support": "/admin/support",
-    }), 
+    }),
     ...byPortal("AMS", {
       "ams.home": "/ams",
       "ams.assets": "/ams/assets",
@@ -247,7 +249,6 @@ export const centreAccess = answer(
     "admin.class_teachers": ["assign"],
     "admin.training_monitor": ["export"],
     "admin.class_scores": ["export", "finalize"],
-    "admin.self_practice": [],
     "admin.lesson_reports": ["approve"],
     "admin.discussion": ["moderate"],
     "admin.leaderboard": ["manage"],
@@ -285,7 +286,7 @@ export const twoScreenTeacherAccess = answer(
     }),
   ],
   {
-    "teacher.attendance": ["write"],
+    "teacher.attendance": [],
     "teacher.students": [],
   },
   [],

@@ -10906,6 +10906,7 @@ export interface components {
             readonly changes?: components["schemas"]["BulkChanges"];
         };
         readonly ButtonView: {
+            readonly also?: readonly string[];
             readonly code?: string;
             readonly label?: string;
             readonly permission?: string;
@@ -15068,6 +15069,7 @@ export interface components {
             readonly path?: string;
             readonly portal?: string;
             readonly portalLabel?: string;
+            readonly requires?: readonly (readonly string[])[];
             readonly roles?: readonly string[];
             readonly widgets?: readonly components["schemas"]["WidgetView"][];
         };
