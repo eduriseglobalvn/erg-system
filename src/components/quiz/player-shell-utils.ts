@@ -10,26 +10,33 @@ export function serverNowMs(session: { serverClockOffsetMs?: number }, nowMs = D
   return nowMs + session.serverClockOffsetMs;
 }
 
+/**
+ * The one clock rule, for a fresh load, a reopened attempt and a pushed change of time alike (#697):
+ * the limit is the largest of the quiz's own, the minutes at start and the assignment's minutes since;
+ * the clock is the earlier of the server's deadline and start + limit.
+ */
 export function attemptDeadlineMs(
-  session: { deadlineAt?: string; serverStartedAt?: string; serverClockOffsetMs?: number; startedAt?: string; durationMinutes?: number },
-  durationSeconds: number,
+  session: { deadlineAt?: string; serverStartedAt?: string; serverClockOffsetMs?: number; startedAt?: string; durationMinutes?: number; laterDurationMinutes?: number },
+  quizSeconds: number,
   /** Portable/offline: fall back to the locally stored start time when the server never started the attempt. */
   localStart = false,
 ) {
+  const startSeconds = Math.max(quizSeconds, (session.durationMinutes ?? 0) * 60);
+  // An attempt that started with no limit at all never gets one later.
+  const limitSeconds = startSeconds > 0 ? Math.max(startSeconds, (session.laterDurationMinutes ?? 0) * 60) : 0;
   const startedAt = session.serverStartedAt ? Date.parse(session.serverStartedAt) : Number.NaN;
-  const quizDeadline = Number.isFinite(startedAt) && durationSeconds > 0 ? startedAt + durationSeconds * 1000 : Number.NaN;
-  const explicitDeadline = session.deadlineAt ? Date.parse(session.deadlineAt) : Number.NaN;
-  if (Number.isFinite(explicitDeadline)) {
+  const limitDeadline = Number.isFinite(startedAt) && limitSeconds > 0 ? startedAt + limitSeconds * 1000 : Number.NaN;
+  const serverDeadline = session.deadlineAt ? Date.parse(session.deadlineAt) : Number.NaN;
+  if (Number.isFinite(serverDeadline)) {
     // Assigned without a duration, the server deadline is only the due date: the quiz's own limit still runs from the start (BUG-026).
-    const assignmentTimed = (session.durationMinutes ?? 0) > 0;
-    return !assignmentTimed && Number.isFinite(quizDeadline) ? Math.min(explicitDeadline, quizDeadline) : explicitDeadline;
+    return Number.isFinite(limitDeadline) ? Math.min(serverDeadline, limitDeadline) : serverDeadline;
   }
 
-  if (Number.isFinite(quizDeadline)) return quizDeadline;
+  if (Number.isFinite(limitDeadline)) return limitDeadline;
 
-  if (localStart && durationSeconds > 0) {
+  if (localStart && limitSeconds > 0) {
     const localStartedAt = session.startedAt ? Date.parse(session.startedAt) : Number.NaN;
-    if (Number.isFinite(localStartedAt)) return localStartedAt + durationSeconds * 1000;
+    if (Number.isFinite(localStartedAt)) return localStartedAt + limitSeconds * 1000;
   }
 
   return null;

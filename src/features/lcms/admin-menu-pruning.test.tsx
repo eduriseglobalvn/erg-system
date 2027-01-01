@@ -44,9 +44,11 @@ describe("Admin pruned navigation contract", () => {
     expect(paths.filter((path) => ["/questions", "/quiz-bank", "/quiz-editor", "/resources"].includes(path))).toEqual([]);
     expect(paths).toEqual(expect.arrayContaining([
       "/employees",
-      "/settings/roles",
+      "/access",
       "/settings/audit-log",
     ]));
+    // Màn hình cũ đã gộp vào «Quản lý truy cập».
+    expect(paths).not.toContain("/settings/roles");
     // Không có API thật: báo cáo, tổng đài, Zalo, API key không được xuất hiện trong menu.
     expect(paths.filter((path) => path.startsWith("/report") || path.startsWith("/integration/setting-"))).toEqual([]);
     expect(paths).not.toEqual(expect.arrayContaining([

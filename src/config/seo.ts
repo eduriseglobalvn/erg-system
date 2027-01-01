@@ -90,8 +90,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/employees/timekeeping-settings": "Cấu hình chấm công",
   "/admin/access": "Quản lý truy cập",
   "/admin/settings": "Cài đặt",
-  "/admin/settings/roles": "Vai trò & quyền",
-  "/admin/settings/permissions": "Vai trò & quyền",
   "/admin/settings/audit-log": "Nhật ký hệ thống",
   "/admin/integrations": "Tích hợp",
   "/admin/integrations/learning-standards": "Chuẩn học liệu",

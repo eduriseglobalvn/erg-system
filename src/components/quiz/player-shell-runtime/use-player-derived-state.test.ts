@@ -20,7 +20,7 @@ function state(session: Partial<LocalQuizAttemptSession>, mode: "testing" | "tra
 }
 
 const run = (loadState: PlayerLoadState, portableOffline?: boolean) =>
-  renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, portableOffline, reviewingSubmittedAttempt: false, timeUp: false })).result.current;
+  renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, portableOffline, reviewingSubmittedAttempt: false, saveSession: vi.fn(), setLoadState: vi.fn(), timeUp: false })).result.current;
 
 describe("usePlayerDerivedState offline timer (8.4.4)", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(START + 60_000); });

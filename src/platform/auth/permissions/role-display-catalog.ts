@@ -8,7 +8,7 @@ export interface RoleDisplayMeta {
   label: string;
 }
 
-// Fixed fallback labels for the 7 business roles; the real labels and descriptions come from GET /api/v1/rbac/catalog.
+// Fixed fallback labels for the 7 business roles; the real labels and descriptions come from the access console API (GET /api/v1/iam/roles).
 const ROLE_CATEGORY = "Vai trò nghiệp vụ";
 
 function roleMeta(label: string, badgeTone: RoleTone, description: string): RoleDisplayMeta {

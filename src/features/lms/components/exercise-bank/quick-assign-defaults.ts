@@ -2,7 +2,7 @@ const QUICK_ASSIGN_DUE_DAYS = 7;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** yyyy-MM-dd in the LOCAL timezone (never UTC). */
-export function toLocalDateInput(date: Date): string {
+function toLocalDateInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 

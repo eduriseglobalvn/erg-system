@@ -23,6 +23,7 @@ const IAM_ERROR_TEXT: Record<string, string> = {
   SELF_GRANT_NOT_ALLOWED: "Bạn không tự đổi quyền của chính mình được. Nhờ một quản trị viên khác.",
   GRANT_NOT_EDITABLE: "Lượt cấp này không đổi thời hạn được. Thu hồi rồi cấp lại với thời hạn mới.",
   GROUP_NAME_TAKEN: "Đã có nhóm tên này. Đặt tên khác.",
+  ROLE_NOT_FOR_GROUPS: "Giáo viên và Học sinh phải cấp cho từng người, không cấp qua nhóm.",
   ROLE_HELD_BY_EXTERNAL:
     "Vai trò này đang có tài khoản ngoài tổ chức giữ nên chỉ được xem. Thu hồi của họ trước rồi mới bật được việc thêm, sửa, xoá.",
   NETWORK_ERROR: "Mạng yếu hoặc mất kết nối, thao tác chưa gửi được. Vui lòng thử lại.",
