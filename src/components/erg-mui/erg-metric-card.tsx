@@ -17,7 +17,7 @@ function MetricBody({ item }: { item: ErgMetricItem }) {
   return (
     <>
       <Typography sx={{ color: "text.secondary", fontSize: 13 }}>{item.label}</Typography>
-      <Typography sx={{ fontSize: 24, fontVariantNumeric: "tabular-nums", fontWeight: 600, mt: 0.5 }}>
+      <Typography sx={{ fontSize: 24, fontVariantNumeric: "tabular-nums", fontWeight: 600, mt: 0.5, whiteSpace: "nowrap" }}>
         {empty ? "—" : item.value}
       </Typography>
       {item.hint ? <Typography sx={{ color: "text.secondary", fontSize: 12, mt: 0.5 }}>{item.hint}</Typography> : null}
@@ -25,7 +25,9 @@ function MetricBody({ item }: { item: ErgMetricItem }) {
   );
 }
 
-const cellSx = { alignItems: "flex-start", display: "block", flex: 1, minWidth: 140, p: 2, textAlign: "left" } as const;
+// A cell starts at 140px and never gets narrower than its own figure: a long amount on a phone moves the cell to
+// the next row instead of running over the divider.
+const cellSx = { alignItems: "flex-start", display: "block", flex: "1 1 140px", minWidth: "min-content", p: 2, textAlign: "left" } as const;
 
 function MetricCell({ item }: { item: ErgMetricItem }) {
   if (item.href || item.onClick) {
