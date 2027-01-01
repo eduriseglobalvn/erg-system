@@ -195,6 +195,8 @@ export async function loadLmsAssignmentProgressWorkspace(
     { input: LmsAssignmentProgressWorkspaceInput }
   >({
     operationName: "LmsAssignmentProgressWorkspace",
+    // Newer than a backend that has not been deployed or was rolled back: without it the page must still load.
+    optionalFields: ["maxDurationMinutes"],
     portal: "lms",
     query: LmsAssignmentProgressWorkspaceDocument,
     signal,
