@@ -3,7 +3,9 @@ import type {
   AmsActivityEntry,
   AmsAsset,
   AmsAssetEvent,
+  AmsAuditMissing,
   AmsAuditRound,
+  AmsStaffRef,
   AmsCaptureSession,
   AmsCategory,
   AmsContract,
@@ -100,6 +102,7 @@ function makeAssets(): AmsAsset[] {
         lotId: "lot-2026-020",
         lotCode: "PN-2026-020",
         ownerUserName: categoryId === "cat-lt" ? "Nguyễn Thị Lan" : null,
+        ownerUserId: categoryId === "cat-lt" ? "staff-lan" : null,
         purchaseDate,
         acceptanceDate: placed ? "2025-08-25" : null,
         cost,
@@ -308,3 +311,19 @@ export const amsActivityLog: AmsActivityEntry[] = [
   { id: "log-4", at: "2026-11-27T15:15:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "role.assign", targetType: "user", targetId: "u-4", summary: "Gán vai trò Nhân viên IT cho Vũ Trọng Nghĩa" },
   { id: "log-5", at: "2026-11-26T08:30:00+07:00", actorId: "u-1", actorName: "Phạm Thu Hằng", action: "depreciation.close", targetType: "depreciation", targetId: "2026-10", summary: "Chốt kỳ khấu hao 10/2026" },
 ];
+
+export const amsStaff: AmsStaffRef[] = [
+  { id: "staff-lan", fullName: "Nguyễn Thị Lan", jobTitle: "Giáo viên Tin học" },
+  { id: "staff-huy", fullName: "Đinh Quốc Huy", jobTitle: "IT phần cứng" },
+  { id: "staff-nghia", fullName: "Vũ Trọng Nghĩa", jobTitle: "IT phần cứng" },
+  { id: "staff-hang", fullName: "Phạm Thu Hằng", jobTitle: "Kế toán" },
+];
+
+/** Machines the round has not scanned: the first few booked at its school. */
+export const amsAuditMissing = (roundId: string): AmsAuditMissing[] => {
+  const round = amsAuditRounds.find((r) => r.id === roundId);
+  return amsAssets
+    .filter((a) => a.schoolId === round?.schoolId && (a.status === "deployed" || a.status === "in_repair"))
+    .slice(0, 3)
+    .map((a) => ({ assetId: a.id, code: a.code, categoryName: a.categoryName, model: a.model, serial: a.serial, roomId: a.roomId, roomName: a.roomName, seatNo: a.seatNo, status: a.status }));
+};

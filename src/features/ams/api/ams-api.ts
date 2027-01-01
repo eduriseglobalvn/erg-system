@@ -41,6 +41,8 @@ import type {
   AmsSheetLink,
   AmsSheetLinkInput,
   AmsSignMovementInput,
+  AmsAuditMissing,
+  AmsStaffRef,
   AmsTask,
   AssetListFilter,
 } from "@/features/ams/api/ams-types";
@@ -244,6 +246,15 @@ export const amsApi = {
     ),
   createAuditRound: (input: AmsAuditRoundInput): Promise<AmsAuditRound> =>
     run((fx) => ({ ...fx.amsAuditRounds[0], id: "audit-new", status: "planned" as const, dueDate: input.dueDate }), () => post(ams.auditRounds, input)),
+  auditMissing: (roundId: string): Promise<AmsAuditMissing[]> =>
+    run((fx) => fx.amsAuditMissing(roundId), () => client().request(ams.auditRoundMissing(roundId))),
+  markAuditLost: (roundId: string, assetIds: string[]): Promise<AmsAuditMissing[]> =>
+    run((fx) => fx.amsAuditMissing(roundId).filter((m) => !assetIds.includes(m.assetId)), () => post(ams.auditRoundLost(roundId), { assetIds })),
+  staff: (q: string): Promise<AmsStaffRef[]> =>
+    run(
+      (fx) => fx.amsStaff.filter((s) => s.fullName.toLowerCase().includes(q.trim().toLowerCase())),
+      () => client().request(withQuery(ams.staff, { q: q.trim() || undefined })),
+    ),
   finishAuditRound: (id: string): Promise<AmsAuditRound> =>
     run((fx) => ({ ...need(fx.amsAuditRounds.find((r) => r.id === id), "đợt kiểm kê"), status: "done" as const }), () => post(ams.auditRoundFinish(id), {})),
 

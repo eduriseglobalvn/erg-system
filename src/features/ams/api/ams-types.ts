@@ -31,6 +31,8 @@ export interface AmsAsset {
   lotId: string | null;
   lotCode: string | null;
   ownerUserName: string | null;
+  /** The staff account behind `ownerUserName`, when the holder was picked from the accounts. */
+  ownerUserId: string | null;
   purchaseDate: string | null;
   acceptanceDate: string | null;
   cost: number | null;
@@ -202,6 +204,26 @@ export interface AmsAuditRound {
   missing: number;
   extra: number;
   dueDate: string;
+}
+
+/** A machine booked at the round's school that the round has not scanned. */
+export interface AmsAuditMissing {
+  assetId: string;
+  code: string;
+  categoryName: string | null;
+  model: string | null;
+  serial: string | null;
+  roomId: string | null;
+  roomName: string | null;
+  seatNo: number | null;
+  status: AssetStatus;
+}
+
+/** A staff account a machine can be held or borrowed by. */
+export interface AmsStaffRef {
+  id: string;
+  fullName: string;
+  jobTitle: string | null;
 }
 
 export interface AmsDepreciationRow {
@@ -382,8 +404,10 @@ export interface AmsCreateMovementInput {
   contractId?: string | null;
   roomId?: string | null;
   note?: string;
-  /** Borrower of a lend. */
+  /** Borrower of a lend without a staff account. */
   toName?: string;
+  /** Borrower of a lend: a staff account. */
+  toUserId?: string;
 }
 
 export type AmsMovementTargetStatus = "pending_approval" | "approved" | "installing" | "cancelled";
@@ -473,6 +497,8 @@ export interface AmsAssetPatch {
   status?: AssetStatus;
   ownership?: AssetOwnership;
   ownerUserName?: string;
+  /** A staff account as the holder; wins over `ownerUserName`. */
+  ownerUserId?: string;
   contractId?: string;
   purchaseDate?: string;
   acceptanceDate?: string;

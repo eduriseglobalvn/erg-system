@@ -22,7 +22,10 @@ export function AssetOverviewTab({ asset: a }: { asset: AmsAsset }) {
           <AmsKeyValue label="Trường (từ LMS)" value={a.schoolName ?? "Kho trung tâm"} />
           <AmsKeyValue label="Phòng, vị trí" value={dash(place)} />
           <AmsKeyValue label="Hợp đồng" value={dash(a.contractCode)} />
-          <AmsKeyValue label="Nhân viên IT phụ trách" value={dash(a.ownerUserName)} />
+          <AmsKeyValue
+            label={a.status === "lent" ? "Người mượn" : "Người giữ máy"}
+            value={a.ownerUserName ? `${a.ownerUserName}${a.ownerUserId ? "" : " (tên gõ tay)"}` : "—"}
+          />
         </AmsCard>
         <AmsCard title="Thông tin tài sản">
           <AmsKeyValue label="Mã tài sản" value={a.code} />

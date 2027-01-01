@@ -4,6 +4,7 @@ import { ErgSelect, ErgTextField } from "@/components/erg-mui";
 import { useAmsUpdateAssetMutation } from "@/features/ams/api/ams-query";
 import type { AmsAsset, AmsAssetPatch, AssetStatus } from "@/features/ams/api/ams-types";
 import { AmsDateField, AmsFormDialog, AmsMoneyField, parseCount, parseVnd } from "@/features/ams/components/ams-form";
+import { StaffPicker, type AmsHolder } from "@/features/ams/components/staff-picker";
 import { assetStatusLabel } from "@/features/ams/utils/ams-format";
 
 /**
@@ -38,6 +39,7 @@ function AssetEditForm({ asset, canEditCost, onClose }: { asset: AmsAsset; canEd
   const [status, setStatus] = useState<AssetStatus>(asset.status);
   const [warrantyUntil, setWarrantyUntil] = useState(asset.warrantyUntil ?? "");
   const [note, setNote] = useState(asset.note ?? "");
+  const [holder, setHolder] = useState<AmsHolder | null>(asset.ownerUserName ? { id: asset.ownerUserId, name: asset.ownerUserName } : null);
   const [cost, setCost] = useState(asset.cost != null ? String(asset.cost) : "");
   const [months, setMonths] = useState(asset.depreciationMonths != null ? String(asset.depreciationMonths) : "");
   const [purchaseDate, setPurchaseDate] = useState(asset.purchaseDate ?? "");
@@ -54,6 +56,10 @@ function AssetEditForm({ asset, canEditCost, onClose }: { asset: AmsAsset; canEd
     if (status !== asset.status) patch.status = status;
     if (warrantyUntil && warrantyUntil !== asset.warrantyUntil) patch.warrantyUntil = warrantyUntil;
     if (note.trim() !== (asset.note ?? "")) patch.note = note.trim();
+    if ((holder?.id ?? null) !== asset.ownerUserId || (holder?.name ?? null) !== asset.ownerUserName) {
+      if (holder?.id) patch.ownerUserId = holder.id;
+      else patch.ownerUserName = holder?.name ?? "";
+    }
     if (canEditCost) {
       if (costValue != null && costValue !== asset.cost) patch.cost = costValue;
       if (monthsValue != null && monthsValue !== asset.depreciationMonths) patch.depreciationMonths = monthsValue;
@@ -83,6 +89,7 @@ function AssetEditForm({ asset, canEditCost, onClose }: { asset: AmsAsset; canEd
         options={statusChoices(asset).map((s) => ({ value: s, label: assetStatusLabel(s) }))}
         value={status}
       />
+      {asset.status !== "lent" ? <StaffPicker label="Người giữ máy" onChange={setHolder} value={holder} /> : null}
       <AmsDateField label="Bảo hành đến" onChange={setWarrantyUntil} value={warrantyUntil} />
       {canEditCost ? (
         <>

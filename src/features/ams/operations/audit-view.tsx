@@ -12,6 +12,7 @@ import { useAmsAuditRounds, useAmsFinishAuditRoundMutation } from "@/features/am
 import type { AmsAuditRound } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
 import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
+import { AuditMissingDialog } from "@/features/ams/operations/audit-missing-dialog";
 import { AuditRoundDialog } from "@/features/ams/operations/audit-round-dialog";
 import { dateOrDash, TruncatedName } from "@/features/ams/schools/schools-common";
 import type { AmsTone } from "@/features/ams/utils/ams-format";
@@ -31,6 +32,7 @@ export function AuditView() {
   const finish = useAmsFinishAuditRoundMutation();
   const [creating, setCreating] = useState(false);
   const [closing, setClosing] = useState<AmsAuditRound | null>(null);
+  const [gaps, setGaps] = useState<AmsAuditRound | null>(null);
   return (
     <AmsPageFrame
       actions={canRunAudit ? <ErgButton onClick={() => setCreating(true)} variant="contained">Đợt mới</ErgButton> : undefined}
@@ -39,6 +41,7 @@ export function AuditView() {
       title="Kiểm kê"
     >
       {creating ? <AuditRoundDialog onClose={() => setCreating(false)} /> : null}
+      {gaps ? <AuditMissingDialog onClose={() => setGaps(null)} round={gaps} /> : null}
       <ErgConfirmDialog
         confirmLabel="Kết thúc đợt"
         description={closing ? `Đã quét ${closing.found}/${closing.expected} thiết bị. Kết thúc rồi thì không quét thêm được; máy chưa quét sẽ tính là thiếu.` : undefined}
@@ -74,7 +77,7 @@ export function AuditView() {
                         <TableCell align="right">Thừa</TableCell>
                         <TableCell>Hạn</TableCell>
                         <TableCell>Trạng thái</TableCell>
-                        {canRunAudit ? <TableCell /> : null}
+                        <TableCell />
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -93,11 +96,10 @@ export function AuditView() {
                           <TableCell align="right">{r.extra}</TableCell>
                           <TableCell>{dateOrDash(r.dueDate)}</TableCell>
                           <TableCell><ErgStatusChip label={STATUS[r.status].label} tone={STATUS[r.status].tone} /></TableCell>
-                          {canRunAudit ? (
-                            <TableCell align="right">
-                              {r.status !== "done" ? <ErgButton onClick={() => setClosing(r)} size="small" variant="outlined">Kết thúc</ErgButton> : null}
-                            </TableCell>
-                          ) : null}
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                            <ErgButton onClick={() => setGaps(r)} size="small" variant="text">{r.status === "done" ? "Máy thiếu" : "Máy chưa quét"}</ErgButton>
+                            {canRunAudit && r.status !== "done" ? <ErgButton onClick={() => setClosing(r)} size="small" variant="outlined">Kết thúc</ErgButton> : null}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

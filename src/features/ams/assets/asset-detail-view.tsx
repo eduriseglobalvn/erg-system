@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { ErgButton, ErgConfirmDialog, ErgStatusChip, ergChipTabsSx } from "@/components/erg-mui";
 import { useAmsAsset, useAmsCategories, useAmsDeleteAssetMutation } from "@/features/ams/api/ams-query";
+import { LendDialog } from "@/features/ams/assets/lend-dialog";
 import { AssetEditDialog } from "@/features/ams/assets/asset-edit-dialog";
 import { AssetDepreciationTab } from "@/features/ams/assets/asset-depreciation-tab";
 import { AssetFilesTab, AssetHistoryTab, AssetIncidentsTab } from "@/features/ams/assets/asset-history-tabs";
@@ -25,6 +26,7 @@ export function AssetDetailView({ assetId }: { assetId: string }) {
   const [tab, setTab] = useState<TabKey>("overview");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [lending, setLending] = useState(false);
   const remove = useAmsDeleteAssetMutation();
   const asset = query.data;
   const inUse = asset?.status === "deployed" || asset?.status === "lent";
@@ -44,11 +46,13 @@ export function AssetDetailView({ assetId }: { assetId: string }) {
               <ErgStatusChip dot={false} label={ownershipLabel(a.ownership)} tone="info" />
               <Typography color="text.secondary" variant="body2">{a.code}</Typography>
               <Box sx={{ display: "flex", gap: 1, ml: "auto" }}>
+                {canManageMovements && a.status === "in_stock" ? <ErgButton onClick={() => setLending(true)} size="small" variant="outlined">Cho mượn</ErgButton> : null}
                 {canManageAssets ? <ErgButton onClick={() => setEditing(true)} size="small" variant="outlined">Sửa thông tin</ErgButton> : null}
                 {canDeleteAssets && !inUse ? <ErgButton color="error" onClick={() => setDeleting(true)} size="small" variant="text">Xoá</ErgButton> : null}
               </Box>
             </Box>
             <AssetEditDialog asset={a} canEditCost={canEditCost} onClose={() => setEditing(false)} open={editing} />
+            {lending ? <LendDialog asset={a} onClose={() => setLending(false)} /> : null}
             <ErgConfirmDialog
               confirmLabel="Xoá tài sản"
               description="Chỉ xoá khi nhập nhầm. Máy hỏng, mất hay bán thì đổi trạng thái để giữ lịch sử và số liệu khấu hao."
