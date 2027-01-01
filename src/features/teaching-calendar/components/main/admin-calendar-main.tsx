@@ -29,6 +29,7 @@ import { scheduleTokens } from "../shared/schedule-cell-sx";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { teacherTonesFor } from "../shared/teacher-tone";
 import { ReuseDialog } from "../reuse/reuse-dialog";
+import { useCanChangeSlot } from "../slot-change/use-can-change-slot";
 import { useSlotChangeDialogs } from "../slot-change/use-slot-change-dialogs";
 import { DaysOffLink } from "./days-off-link";
 import { DraftCard } from "./draft-card";
@@ -64,6 +65,7 @@ export function addMonthsToDate(date: string, delta: number) {
 function AdminCalendarDesktop() {
   const main = useCalendarMain();
   const canEdit = useMyAccess().canButton("admin.schedule", "edit");
+  const canChangeSlot = useCanChangeSlot();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [reuseOpen, setReuseOpen] = useState(false);
@@ -148,7 +150,7 @@ function AdminCalendarDesktop() {
         />
       ) : null}
       <EventPopover
-        anchorEl={selected?.anchor ?? null} canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected?.event ?? null}
+        anchorEl={selected?.anchor ?? null} canChange={canChangeSlot(selected?.event)} canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected?.event ?? null}
         onClose={() => setSelected(null)} onDelete={(event) => deleteEvent.mutateAsync(event).then(() => undefined)} onOpenSchedule={openSchedule}
         repeatUntil={main.repeatUntilOf(selected?.event.batchId)} toneOf={toneOf}
       />

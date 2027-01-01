@@ -33,6 +33,7 @@ import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { queryKeys } from "@/lib/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 
 export function useLmsTeacherShellController() {
@@ -43,6 +44,7 @@ export function useLmsTeacherShellController() {
   const apiBacked = hasApiBase();
   // Teachers count as online on every page of the portal. The only mount in this portal: a second one would take over the topic.
   useInboxRealtime(apiBacked && Boolean(account?.id));
+  const { mayRead } = useMyAccess();
   const tenantId = session?.tenantId?.trim() || getDefaultTenantId();
   const unreadNotificationCount = useLmsTeacherNotifications({ accountId: account?.id, apiBacked, tenantId });
   const pathname = location.pathname;
@@ -66,7 +68,7 @@ export function useLmsTeacherShellController() {
   const unreadMessageCount = useQuery({
     queryKey: chatKeys.unread,
     queryFn: ({ signal }) => loadUnreadCount("lms", signal),
-    enabled: apiBacked && Boolean(account?.id),
+    enabled: apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.write_self", "elearning.discussion.moderate", "support.ticket.manage"),
   }).data ?? 0;
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
@@ -118,7 +120,7 @@ export function useLmsTeacherShellController() {
     queryFn: ({ signal }) => loadLmsTeacherHomeworkWorkspace({ academicClassId: selectedClassId || undefined, page: 0, size: 50, status: "active", tenantId }, signal),
     // Until the class list is known the class is "": that request (every class of the teacher, the heaviest form) was
     // sent on each page load and thrown away as soon as the class in the bar resolved.
-    enabled: apiBacked && shouldLoadHomeworkWorkspace && !bootstrapQuery.isPending,
+    enabled: apiBacked && shouldLoadHomeworkWorkspace && mayRead("lms.assignment.read") && !bootstrapQuery.isPending,
     staleTime: QUERY_POLICIES.offlineCore.staleTime,
     gcTime: QUERY_POLICIES.offlineCore.gcTime,
     refetchOnWindowFocus: false,

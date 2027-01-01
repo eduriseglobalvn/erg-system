@@ -13,9 +13,9 @@ import { requestErrorText } from "../components/requests/request-model";
 const REMIND_KEY = [...timekeepingKeys.root, "admin", "remind"] as const;
 type Press = { userId: string; name: string; key: string };
 
-/** Server time for "N phút trước", refreshed every minute. */
+/** Server time for "N phút trước", refreshed every minute. The clock belongs to people who punch; others get device time. */
 export function useReminderNow(): Date {
-  const clock = useServerClock();
+  const clock = useServerClock(useMyAccess().mayRead("timekeeping.self"));
   useServerNow(clock.now, 60_000);
   return clock.now();
 }

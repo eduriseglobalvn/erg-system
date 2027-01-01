@@ -26,6 +26,7 @@ import { isWorkingSchool } from "@/features/lcms/school-management/types/school-
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 
 export function useEmployees(tenantId: string, filters: EmployeeListFilters, enabled = true) {
   return useQuery({ enabled, queryKey: employeeManagementQueryKeys.list(tenantId, filters), queryFn: ({ signal }) => listEmployees(filters, signal), staleTime: QUERY_POLICIES.transactional.staleTime, placeholderData: keepPreviousData });
@@ -65,16 +66,19 @@ export function useEmployeeSecurityFeed(tenantId: string, filters: SecurityFeedF
 }
 
 export function useEmployeeRoleOptions(tenantId: string) {
+  const allowed = useMyAccess().mayRead("rbac.role.read");
   return useQuery({
+    enabled: allowed,
     queryKey: [...employeeManagementQueryKeys.root(tenantId), "role-options"],
     queryFn: ({ signal }) => listRoles(signal),
     staleTime: QUERY_POLICIES.reference.staleTime,
   });
 }
 
-/** Roles the signed-in person may grant (backend decides; the wizard and the quick-assign dialog list only these). */
+/** Roles the signed-in person may grant (backend decides; the wizard and the quick-assign dialog list only these). Only account managers may ask. */
 export function useAssignableRoles() {
-  return useQuery({ queryKey: rbacQueryKeys.assignableRoles, queryFn: ({ signal }) => listAssignableRoles(signal), staleTime: QUERY_POLICIES.reference.staleTime });
+  const allowed = useMyAccess().canButton("admin.employees", "manage");
+  return useQuery({ enabled: allowed, queryKey: rbacQueryKeys.assignableRoles, queryFn: ({ signal }) => listAssignableRoles(signal), staleTime: QUERY_POLICIES.reference.staleTime });
 }
 
 export function useEmployeeSchoolOptions(selectedSchoolId?: string) {

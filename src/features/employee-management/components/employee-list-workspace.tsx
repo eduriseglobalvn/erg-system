@@ -79,7 +79,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
   });
   const employees = query.data?.users ?? [];
   const total = query.data?.meta.total;
-  const { canButton } = useMyAccess();
+  const { canButton, mayRead } = useMyAccess();
   const canManage = canButton("admin.employees", "manage");
 
   const openMenu = (event: React.MouseEvent<HTMLElement>, employee: EmployeeItem) => {
@@ -127,7 +127,7 @@ export function EmployeeListWorkspace({ tenantId }: { tenantId: string }) {
               onSearchChange={setSearch}
               onStatusChange={(value) => { setStatus(value); setPage(1); }}
               role={role}
-              roles={rolesQuery.data ?? []}
+              roles={mayRead("rbac.role.read") ? rolesQuery.data ?? [] : undefined}
               search={search}
               status={status}
               total={total}

@@ -16,11 +16,14 @@ export type MyAccessView = {
   /** Without the server's answer buttons stay as they were: shown, and the API refuses what is not allowed. */
   canButton: (screenCode: string, buttonCode: string) => boolean;
   canWidget: (code: string) => boolean;
+  /** Before a read the page can live without: any one of the permissions. True while the server's answer is missing. */
+  mayRead: (...permissions: string[]) => boolean;
 };
 
 export function createMyAccessView(access: MyAccess | null, claims: AccessClaims, pending = false): MyAccessView {
   const grantedPermissions = grantedOf(claims, access);
   const everything = AUTH_BYPASS_ENABLED || grantedPermissions.includes("*");
+  const can = (permission: string) => AUTH_BYPASS_ENABLED || evaluatePermission({ permission, grantedPermissions, deniedPermissions: claims.deniedPermissions ?? [] });
   return {
     loaded: Boolean(access),
     pending,
@@ -28,9 +31,10 @@ export function createMyAccessView(access: MyAccess | null, claims: AccessClaims
       const workspace = workspaceOfPath(path);
       return Boolean(workspace) && isRouteOpen(path, workspace!, AUTH_BYPASS_ENABLED ? { permissions: ["*"] } : claims, access);
     },
-    can: (permission) => AUTH_BYPASS_ENABLED || evaluatePermission({ permission, grantedPermissions, deniedPermissions: claims.deniedPermissions ?? [] }),
+    can,
     canButton: (screenCode, buttonCode) => !access || everything || Boolean(access.buttons[screenCode]?.includes(buttonCode)),
     canWidget: (code) => !access || everything || access.widgets.includes(code),
+    mayRead: (...permissions) => !access || permissions.some(can),
   };
 }
 

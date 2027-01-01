@@ -36,7 +36,7 @@ const APPROVALS = "/employees/teacher-absence";
 /** A01: who has punched today, who has not, and what needs action. Filters live in `?schoolId=&date=`. */
 export function AdminTodayPage() {
   const { search, update } = useAdminSearch("/employees/timekeeping");
-  const { canOpen } = useMyAccess();
+  const { canButton, canOpen } = useMyAccess();
   const navigate = useNavigate();
   const schools = useTimekeepingSchools();
   const schoolId = search.schoolId ?? "";
@@ -45,9 +45,9 @@ export function AdminTodayPage() {
   const { data: answer, isPlaceholderData, isLoading, isError, refetch, dataUpdatedAt } = useAdminToday(schoolId, date);
   // The hook keeps the previous day's or school's answer while the next one loads: never show, act on or export it here.
   const data = isPlaceholderData ? undefined : answer;
-  // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a single school's manager (403).
+  // The dashboard carries no shift: today's company shift. Past days get no line (the API cannot say what applied), nor does a viewer who cannot configure.
   const weekday = new Date(`${date}T00:00:00`).getDay() || 7;
-  const shifts = useCompanySettings().data?.shifts;
+  const shifts = useCompanySettings(canButton("admin.timekeeping_settings", "manage")).data?.shifts;
   const shift = date === today ? shifts?.find((item) => item.active && item.weekdays?.includes(weekday)) : undefined;
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const go = (href: string) => void navigate({ href: adminPath(href) });

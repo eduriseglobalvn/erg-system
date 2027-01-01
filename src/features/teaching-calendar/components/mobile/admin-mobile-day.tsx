@@ -32,6 +32,7 @@ import { scheduleTokens } from "../shared/schedule-cell-sx";
 import { AdminMobileCard, mobileCardTag } from "./admin-mobile-card";
 import { AdminMobileFilterSheet } from "./admin-mobile-filter-sheet";
 import { AdminMobileSheet } from "./admin-mobile-sheet";
+import { useCanChangeSlot } from "../slot-change/use-can-change-slot";
 import { useSlotChangeDialogs } from "../slot-change/use-slot-change-dialogs";
 
 const color = ergEnterpriseTokens.color;
@@ -62,6 +63,7 @@ export function AdminMobileDay() {
   });
   const go = (query: string) => void navigate({ href: `${adminPath("/calendar/schedule")}${query}` });
   const canEdit = useMyAccess().canButton("admin.schedule", "edit");
+  const canChangeSlot = useCanChangeSlot();
   const slotDialogs = useSlotChangeDialogs(main.canDelete);
 
   return (
@@ -120,7 +122,7 @@ export function AdminMobileDay() {
       <MobileBottomSheet onOpenChange={(open) => !open && setSelected(null)} open={Boolean(selected)} title={selected ? `${selected.className} · ${dayLabel(selected.date)}` : "Chi tiết"}>
         {selected ? (
           <EventDetails
-            canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected} onClose={() => setSelected(null)} repeatUntil={main.repeatUntilOf(selected.batchId)} showClose={false}
+            canChange={canChangeSlot(selected)} canDelete={main.canDelete} canEdit={canEdit} conflicts={main.conflicts} event={selected} onClose={() => setSelected(null)} repeatUntil={main.repeatUntilOf(selected.batchId)} showClose={false}
             onDelete={(event) => deleteEvent.mutateAsync(event).then(() => undefined)}
             onOpenSchedule={(event, intent) => (slotDialogs.open(event, intent) ? setSelected(null) : go(`?batchId=${event.batchId ?? ""}&focus=${event.date}:${event.periodStart}&intent=${intent}`))}
           />
