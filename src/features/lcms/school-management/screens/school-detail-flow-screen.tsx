@@ -90,7 +90,7 @@ export default function SchoolDetailFlowScreen() {
     listed: schools.find((item) => item.id === school.id),
     open,
     openDialog,
-    openSchedule: canAccess(adminPath("/calendar")) ? () => leave(() => void navigate({ href: adminPath("/calendar") })) : undefined,
+    openSchedule: actions.canEditSchedule && canAccess(adminPath("/calendar")) ? () => leave(() => void navigate({ href: adminPath("/calendar") })) : undefined,
     school,
     sections,
     waiting,

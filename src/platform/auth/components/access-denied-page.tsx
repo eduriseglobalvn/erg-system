@@ -44,7 +44,8 @@ export function AccessDeniedPage() {
   const redirect = sanitizeAccessDeniedRedirect(params.get("redirect"));
   const requestedWorkspace = workspaceFromAccessDeniedPortal(portal);
   // The page asked for names the workspace ("/admin" is the Admin Workspace), whatever portal key the redirect carried.
-  const workspaceLabel = accessDeniedWorkspaceLabel(canonicalWorkspaceForPath(redirect.split(/[?#]/, 1)[0]) ?? portal);
+  const askedWorkspace = canonicalWorkspaceForPath(redirect.split(/[?#]/, 1)[0]);
+  const workspaceLabel = accessDeniedWorkspaceLabel(askedWorkspace ?? portal);
   const accountEmail = auth.account?.email || emailFromQuery;
   const access = useMyAccessAnswer();
   const claims = {
@@ -59,6 +60,7 @@ export function AccessDeniedPage() {
   // One screen of the account's only workspace was refused: that workspace still has screens to offer.
   const own = access && !others.length ? resolveWorkspaceLandingTarget(claims) : undefined;
   const targets = own ? [own] : others;
+  const onlyThisPage = Boolean(own && own.workspace === askedWorkspace);
 
   // A learner-only account never rests on this page: it goes to the student home.
   const studentHome = auth.account
@@ -114,9 +116,9 @@ export function AccessDeniedPage() {
               <GppBadRoundedIcon fontSize="small" />
               <Typography component="p" variant="caption">Không có quyền</Typography>
             </Box>
-            <Typography component="h1" variant="h1">Bạn chưa có quyền vào {workspaceLabel}</Typography>
+            <Typography component="h1" variant="h1">{onlyThisPage ? "Bạn chưa có quyền xem trang này" : `Bạn chưa có quyền vào ${workspaceLabel}`}</Typography>
             <Typography color="text.secondary" variant="body2">
-              Tài khoản này chưa được cấp quyền dùng khu vực này. Nếu bạn cần dùng, nhờ phòng đào tạo hoặc quản trị viên ERG cấp quyền.
+              Tài khoản này chưa được cấp quyền dùng {onlyThisPage ? "trang" : "khu vực"} này. Nếu bạn cần dùng, nhờ phòng đào tạo hoặc quản trị viên ERG cấp quyền.
             </Typography>
             {accountEmail ? (
               <Typography color="text.secondary" variant="body2">

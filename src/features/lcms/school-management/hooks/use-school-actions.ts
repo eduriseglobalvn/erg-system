@@ -7,6 +7,7 @@ export function useSchoolActions() {
     canArchive: canButton("admin.schools", "archive"),
     canAssignTeachers: canButton("admin.class_teachers", "assign"),
     canCreate: canButton("admin.schools", "create"),
+    canEditSchedule: canButton("admin.schedule", "edit"),
     canManageClasses: canButton("admin.schools", "classes"),
     canManageStudents: canButton("admin.students", "manage"),
     canTransfer: canButton("admin.students", "transfer"),

@@ -119,3 +119,14 @@ it("shows a viewer the figures, no write button and no to-do they cannot do", ()
   for (const name of ["Thêm lớp", "Tải tài khoản", "Nhập học sinh"]) expect(screen.queryByRole("button", { name })).toBeNull();
   expect(todos().getByText("Không còn việc nào.")).toBeInTheDocument();
 });
+
+it("offers to arrange lessons only to people who may edit the timetable", () => {
+  mocks.school = { ...ready, classCount: 2, scheduledClassCount: 0 };
+  const { unmount } = open();
+  expect(todos().getByRole("button", { name: "Xếp lịch" })).toBeInTheDocument();
+  unmount();
+  viewer.readOnly = true;
+  open();
+  expect(todos().queryByRole("button", { name: "Xếp lịch" })).not.toBeInTheDocument();
+  expect(todos().getByRole("button", { name: "Xem lớp" })).toBeInTheDocument();
+});
