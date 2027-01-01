@@ -3,17 +3,21 @@ import type { ReactNode } from "react";
 
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 
-/** Whole VND from what was typed ("12.000.000" or "12000000"); null when empty, NaN when not a number. */
+/**
+ * Whole VND from what was typed; null when empty, NaN when not an amount. Dots, commas and spaces count only as
+ * separators of thousands ("12.000.000", "12,000,000"), so "12,5" is refused instead of being read as 125.
+ */
 export function parseVnd(text: string): number | null {
-  const digits = text.replace(/[.\s,đ]/g, "");
-  if (!digits) return null;
-  return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
+  const typed = text.trim().replace(/\s*đ$/i, "");
+  if (!typed) return null;
+  if (!/^\d+$/.test(typed) && !/^\d{1,3}([.,\s]\d{3})+$/.test(typed)) return Number.NaN;
+  return Number(typed.replace(/\D/g, ""));
 }
 
-/** A whole number in a range; null when empty, NaN when outside it. */
+/** A whole number in a range, digits only; null when empty, NaN when outside it or not plain digits. */
 export function parseCount(text: string, min: number, max: number): number | null {
   if (!text.trim()) return null;
-  const value = Number(text);
+  const value = /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
   return Number.isInteger(value) && value >= min && value <= max ? value : Number.NaN;
 }
 

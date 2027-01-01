@@ -480,6 +480,8 @@ export interface AmsContractInput {
   endDate?: string | null;
   monthlyFee?: number | null;
   status?: AmsContract["status"];
+  /** On an update: fields to empty on purpose; a field left out stays as it is. */
+  clear?: Array<"endDate" | "monthlyFee">;
 }
 
 export interface AmsSheetLinkInput {
@@ -506,6 +508,8 @@ export interface AmsAssetPatch {
   depreciationMonths?: number;
   warrantyUntil?: string;
   note?: string;
+  /** Fields to empty on purpose; a field left out stays as it is. */
+  clear?: Array<"warrantyUntil" | "purchaseDate" | "acceptanceDate" | "depreciationMonths" | "cost">;
 }
 
 /** What the unauthenticated QR page may show. */

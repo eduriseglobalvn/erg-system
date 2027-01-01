@@ -26,6 +26,23 @@ interface Props {
   onClose: () => void;
 }
 
+/** What to send. On an edit, an end date or fee emptied in the form goes into `clear`; leaving it out would keep it. */
+export function contractInput(
+  contract: AmsContract | null,
+  v: { startDate: string; endDate: string; status: AmsContract["status"]; fee: number | null },
+  canEditCost: boolean,
+): AmsContractInput {
+  const input: AmsContractInput = { startDate: v.startDate, status: v.status, ...(v.endDate ? { endDate: v.endDate } : {}) };
+  const clear: NonNullable<AmsContractInput["clear"]> = [];
+  if (contract?.endDate && !v.endDate) clear.push("endDate");
+  if (canEditCost) {
+    if (v.fee != null && v.fee !== contract?.monthlyFee) input.monthlyFee = v.fee;
+    else if (v.fee == null && contract?.monthlyFee != null) clear.push("monthlyFee");
+  }
+  if (clear.length > 0) input.clear = clear;
+  return input;
+}
+
 /** Create or edit a contract. Kind and school are fixed once created (the code and the assets hang on them). */
 export function ContractDialog({ contract, canEditCost, canDelete, onClose }: Props) {
   const schools = useAmsSchools().data ?? [];
@@ -47,8 +64,7 @@ export function ContractDialog({ contract, canEditCost, canDelete, onClose }: Pr
   const invalid = !schoolId || !startDate || badDates || Number.isNaN(feeValue);
 
   const submit = () => {
-    const input: AmsContractInput = { startDate, status, ...(endDate ? { endDate } : {}) };
-    if (canEditCost && feeValue != null && feeValue !== contract?.monthlyFee) input.monthlyFee = feeValue;
+    const input = contractInput(contract, { startDate, endDate, status, fee: feeValue }, canEditCost);
     if (contract) update.mutate({ id: contract.id, input }, { onSuccess: onClose });
     else create.mutate({ ...input, kind, schoolId }, { onSuccess: onClose });
   };

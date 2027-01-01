@@ -10641,6 +10641,7 @@ export interface components {
             /** Format: date */
             readonly acceptanceDate?: string;
             readonly boardUuid?: string;
+            readonly clear?: readonly string[];
             readonly contractId?: string;
             /** Format: int64 */
             readonly cost?: number;
@@ -11839,6 +11840,7 @@ export interface components {
             readonly status?: string;
         };
         readonly ContractInput: {
+            readonly clear?: readonly string[];
             /** Format: date */
             readonly endDate?: string;
             readonly kind?: string;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Typography from "@mui/material/Typography";
 
 import { ErgSelect, ErgTextField } from "@/components/erg-mui";
@@ -22,16 +22,16 @@ export function IncidentReportDialog({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState("");
   const [severity, setSeverity] = useState<AmsIncident["severity"]>("medium");
 
+  // What the field holds right now: an answer for a code that was since edited must not attach its machine.
+  const typed = useRef("");
+
   const lookup = async () => {
     const wanted = code.trim();
     if (!wanted || asset?.code === wanted.toUpperCase()) return;
-    try {
-      setAsset(await amsApi.findByQr(wanted));
-      setNotFound(false);
-    } catch {
-      setAsset(null);
-      setNotFound(true);
-    }
+    const found = await amsApi.findByQr(wanted).catch(() => null);
+    if (typed.current.trim() !== wanted) return;
+    setAsset(found);
+    setNotFound(!found);
   };
 
   return (
@@ -49,7 +49,7 @@ export function IncidentReportDialog({ onClose }: { onClose: () => void }) {
         helperText={notFound ? "Không tìm thấy tài sản có mã này" : "Mã in trên tem, ví dụ ERG-PC-0312"}
         label="Mã tài sản"
         onBlur={() => void lookup()}
-        onChange={(e) => { setCode(e.target.value); setAsset(null); }}
+        onChange={(e) => { typed.current = e.target.value; setCode(e.target.value); setAsset(null); setNotFound(false); }}
         onKeyDown={(e) => { if (e.key === "Enter") void lookup(); }}
         value={code}
       />

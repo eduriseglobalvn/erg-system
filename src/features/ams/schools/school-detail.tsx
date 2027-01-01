@@ -137,7 +137,7 @@ export function SchoolDetail() {
                 items={[
                   { label: "Đã đầu tư", value: formatVnd(s.cost), hint: "Nguyên giá thiết bị tại trường" },
                   { label: "Giá trị còn lại", value: formatVnd(s.bookValue), hint: "Sau khấu hao" },
-                  { label: "Thu mỗi tháng", value: s.monthlyFee ? formatVnd(s.monthlyFee) : "—", hint: "Hợp đồng đang hiệu lực" },
+                  { label: "Thu mỗi tháng", value: s.monthlyFee != null ? formatVnd(s.monthlyFee) : "—", hint: "Hợp đồng đang hiệu lực" },
                 ]}
               />
             ) : null}

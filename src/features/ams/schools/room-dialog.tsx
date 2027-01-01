@@ -51,10 +51,10 @@ export function RoomDialog({ schoolId, room, canDelete, onClose }: Props) {
       title={room ? `Sửa ${room.name}` : "Thêm phòng máy"}
     >
       <ErgTextField error={!name.trim()} label="Tên phòng" onChange={(e) => setName(e.target.value)} placeholder="Phòng máy 1" value={name} />
-      <ErgTextField error={Number.isNaN(seatCount)} helperText="Từ 0 đến 500" label="Số chỗ ngồi" onChange={(e) => setSeats(e.target.value)} slotProps={numeric} value={seats} />
-      <ErgTextField error={Number.isNaN(rowCount)} label="Số hàng trên sơ đồ" onChange={(e) => setRows(e.target.value)} slotProps={numeric} value={rows} />
+      <ErgTextField error={seatCount == null || Number.isNaN(seatCount)} helperText="Từ 0 đến 500" label="Số chỗ ngồi" onChange={(e) => setSeats(e.target.value)} slotProps={numeric} value={seats} />
+      <ErgTextField error={rowCount == null || Number.isNaN(rowCount)} label="Số hàng trên sơ đồ" onChange={(e) => setRows(e.target.value)} slotProps={numeric} value={rows} />
       <ErgTextField
-        error={Number.isNaN(colCount) || tooSmall}
+        error={colCount == null || Number.isNaN(colCount) || tooSmall}
         helperText={tooSmall ? "Hàng x cột chưa đủ chỗ cho số chỗ ngồi" : undefined}
         label="Số cột trên sơ đồ"
         onChange={(e) => setCols(e.target.value)}

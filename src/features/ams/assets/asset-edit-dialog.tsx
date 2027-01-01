@@ -23,6 +23,47 @@ export function statusChoices(asset: Pick<AmsAsset, "status" | "schoolId">): Ass
   return next;
 }
 
+export interface AssetEditValues {
+  model: string;
+  serial: string;
+  status: AssetStatus;
+  warrantyUntil: string;
+  note: string;
+  holder: AmsHolder | null;
+  cost: number | null;
+  months: number | null;
+  purchaseDate: string;
+  acceptanceDate: string;
+}
+
+/** What changed, as a PATCH. A field emptied in the form goes into `clear`; leaving it out would keep the old value. */
+export function assetPatch(asset: AmsAsset, v: AssetEditValues, canEditCost: boolean): AmsAssetPatch {
+  const patch: AmsAssetPatch = {};
+  const clear: NonNullable<AmsAssetPatch["clear"]> = [];
+  if (v.model.trim() !== asset.model) patch.model = v.model.trim();
+  if (v.serial.trim() !== (asset.serial ?? "")) patch.serial = v.serial.trim();
+  if (v.status !== asset.status) patch.status = v.status;
+  if (!v.warrantyUntil && asset.warrantyUntil) clear.push("warrantyUntil");
+  else if (v.warrantyUntil && v.warrantyUntil !== asset.warrantyUntil) patch.warrantyUntil = v.warrantyUntil;
+  if (v.note.trim() !== (asset.note ?? "")) patch.note = v.note.trim();
+  if ((v.holder?.id ?? null) !== asset.ownerUserId || (v.holder?.name ?? null) !== asset.ownerUserName) {
+    if (v.holder?.id) patch.ownerUserId = v.holder.id;
+    else patch.ownerUserName = v.holder?.name ?? "";
+  }
+  if (canEditCost) {
+    if (v.cost == null && asset.cost != null) clear.push("cost");
+    else if (v.cost != null && v.cost !== asset.cost) patch.cost = v.cost;
+    if (v.months == null && asset.depreciationMonths != null) clear.push("depreciationMonths");
+    else if (v.months != null && v.months !== asset.depreciationMonths) patch.depreciationMonths = v.months;
+    if (!v.purchaseDate && asset.purchaseDate) clear.push("purchaseDate");
+    else if (v.purchaseDate && v.purchaseDate !== asset.purchaseDate) patch.purchaseDate = v.purchaseDate;
+    if (!v.acceptanceDate && asset.acceptanceDate) clear.push("acceptanceDate");
+    else if (v.acceptanceDate && v.acceptanceDate !== asset.acceptanceDate) patch.acceptanceDate = v.acceptanceDate;
+  }
+  if (clear.length > 0) patch.clear = clear;
+  return patch;
+}
+
 const STATUS_HINT: Partial<Record<AssetStatus, string>> = {
   lost: "Máy rời sổ từ hôm nay: ngừng khấu hao, không còn tính vào tài sản của trường.",
   retired: "Thanh lý: máy rời trường, rời hợp đồng và ngừng khấu hao từ hôm nay.",
@@ -50,22 +91,11 @@ function AssetEditForm({ asset, canEditCost, onClose }: { asset: AmsAsset; canEd
   const invalid = !model.trim() || Number.isNaN(costValue) || Number.isNaN(monthsValue);
 
   const submit = () => {
-    const patch: AmsAssetPatch = {};
-    if (model.trim() !== asset.model) patch.model = model.trim();
-    if (serial.trim() !== (asset.serial ?? "")) patch.serial = serial.trim();
-    if (status !== asset.status) patch.status = status;
-    if (warrantyUntil && warrantyUntil !== asset.warrantyUntil) patch.warrantyUntil = warrantyUntil;
-    if (note.trim() !== (asset.note ?? "")) patch.note = note.trim();
-    if ((holder?.id ?? null) !== asset.ownerUserId || (holder?.name ?? null) !== asset.ownerUserName) {
-      if (holder?.id) patch.ownerUserId = holder.id;
-      else patch.ownerUserName = holder?.name ?? "";
-    }
-    if (canEditCost) {
-      if (costValue != null && costValue !== asset.cost) patch.cost = costValue;
-      if (monthsValue != null && monthsValue !== asset.depreciationMonths) patch.depreciationMonths = monthsValue;
-      if (purchaseDate && purchaseDate !== asset.purchaseDate) patch.purchaseDate = purchaseDate;
-      if (acceptanceDate && acceptanceDate !== asset.acceptanceDate) patch.acceptanceDate = acceptanceDate;
-    }
+    const patch = assetPatch(
+      asset,
+      { model, serial, status, warrantyUntil, note, holder, cost: costValue, months: monthsValue, purchaseDate, acceptanceDate },
+      canEditCost,
+    );
     if (Object.keys(patch).length === 0) return onClose();
     update.mutate({ id: asset.id, patch }, { onSuccess: onClose });
   };
