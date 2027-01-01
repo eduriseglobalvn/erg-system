@@ -43,6 +43,7 @@ type BackendStartAttemptResponse = {
     serverTimeAtStart?: string;
     serverTime?: string;
     durationMinutes?: number;
+    currentDurationMinutes?: number;
   };
   attempt?: {
     id?: string;

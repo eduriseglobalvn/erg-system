@@ -43,3 +43,35 @@ it("an attempt kept on the device that the server closed is replaced, and the de
   await saveAttemptDraft({ attemptId: resumed.attemptId, payload: { answers: resumed.answers } as never, portal: "elearning" }).catch(() => undefined);
   expect(String(apiRequest.mock.calls[1][0])).toContain("attempt-new");
 });
+
+it("a resumed attempt takes the deadline in force now, not the one kept on the device (#697)", async () => {
+  const fresh = await createFreshLocalSession("assignment-1", quizPackage);
+  await localQuizAttemptStore.markServerStarted(fresh, {
+    attemptId: "attempt-extended",
+    policySnapshot: { deadlineAt: "2027-01-01T05:00:00Z", durationMinutes: 60, startedAt: "2027-01-01T04:00:00Z" },
+  });
+  const stored = await localQuizAttemptStore.getSession("assignment-1", "quiz-1");
+
+  // The teacher has given 30 more minutes since; this page may have no socket to hear it.
+  // The server's durationMinutes stays the value at start: only its deadlineAt is current.
+  apiRequest.mockReset();
+  apiRequest.mockResolvedValueOnce({ attemptId: "attempt-extended", policySnapshot: { deadlineAt: "2027-01-01T05:30:00Z", durationMinutes: 60 } });
+  const resumed = await ensureServerAttempt(stored!, quizPackage, "elearning");
+
+  expect(resumed).toMatchObject({ attemptId: "attempt-extended", deadlineAt: "2027-01-01T05:30:00Z", durationMinutes: 60, serverStartedAt: "2027-01-01T04:00:00Z" });
+  expect(await localQuizAttemptStore.getSession("assignment-1", "quiz-1")).toMatchObject({ deadlineAt: "2027-01-01T05:30:00Z" });
+});
+
+it("the minutes given since the start are read back from the device (#697)", async () => {
+  const fresh = await createFreshLocalSession("assignment-1", quizPackage);
+  await localQuizAttemptStore.saveSession({ ...fresh, laterDurationMinutes: 45 });
+
+  expect((await localQuizAttemptStore.getSession("assignment-1", "quiz-1"))?.laterDurationMinutes).toBe(45);
+});
+
+it("a second machine starts with the assignment's current minutes (#697)", async () => {
+  const fresh = await createFreshLocalSession("assignment-1", quizPackage);
+  const started = await localQuizAttemptStore.markServerStarted(fresh, { attemptId: "server-1", policySnapshot: { durationMinutes: 15, currentDurationMinutes: 45 } });
+
+  expect(started).toMatchObject({ durationMinutes: 15, laterDurationMinutes: 45 });
+});

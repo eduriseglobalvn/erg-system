@@ -258,7 +258,15 @@ export function HomeworkProgressPage({
     />
   ) : null;
   const timingDialog = editingTiming && selectedRunId ? (
-    <AssignmentTimingDialog assignmentId={selectedRunId} dueAt={progressQuery.data?.assignment.dueAt} startAt={selectedRun?.startAt} onClose={() => setEditingTiming(false)} />
+    <AssignmentTimingDialog
+      assignmentId={selectedRunId}
+      dueAt={progressQuery.data?.assignment.dueAt}
+      maxDurationMinutes={progressQuery.data?.assignment.maxDurationMinutes}
+      onClose={() => setEditingTiming(false)}
+      testing={assignmentKindOf(selectedRun?.kind) === "testing"}
+      resultsAtRisk={assignmentKindOf(selectedRun?.kind) === "testing" && (progressQuery.data?.summary.submittedCount ?? 0) > 0}
+      startAt={selectedRun?.startAt}
+    />
   ) : null;
   const timingButton = apiBacked && selectedRunId ? (
     <Button variant="outlined" size="small" startIcon={<ScheduleOutlinedIcon />} onClick={() => setEditingTiming(true)}>

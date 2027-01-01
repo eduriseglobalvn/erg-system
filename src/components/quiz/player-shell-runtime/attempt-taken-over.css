@@ -1,0 +1,12 @@
+/* #697: students close this one on a phone mid-test. A 28px circle with a 44px touch area, inside a 16px screen margin. */
+[data-sonner-toast][data-styled="true"] [data-close-button].attempt-close {
+  width: 28px;
+  height: 28px;
+  transform: translate(-30%, -30%);
+}
+
+[data-sonner-toast][data-styled="true"] [data-close-button].attempt-close::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
