@@ -11,7 +11,7 @@ import { AccessAvatar, Meta, NoteBox, QueryState, SectionTitle } from "@/feature
 import { SidePanel } from "@/features/iam/components/shared/side-panel";
 import { iamApi } from "@/features/iam/api/iam-api";
 import { useIamCommand } from "@/features/iam/hooks/use-iam-command";
-import { useGroup } from "@/features/iam/hooks/use-iam-queries";
+import { iamRootKey, useGroup } from "@/features/iam/hooks/use-iam-queries";
 import { activeGrants } from "@/features/iam/lib/access-text";
 import type { GrantPrincipal } from "@/features/iam/lib/grant-draft";
 import { iamErrorText } from "@/features/iam/lib/iam-errors";
@@ -36,7 +36,7 @@ function GroupBody({ group, onClose, onGrant }: PanelProps & { group: GroupDetai
   const close = () => setDialog(undefined);
   const grants = activeGrants(group.grants);
   const remove = useIamCommand((userId: string) => iamApi.removeGroupMember(group.id, userId), { showError: false, success: "Đã gỡ khỏi nhóm" });
-  const destroy = useIamCommand(() => iamApi.deleteGroup(group.id), { showError: false, success: "Đã xoá nhóm" });
+  const destroy = useIamCommand(() => iamApi.deleteGroup(group.id), { forget: [...iamRootKey(), "group", group.id], showError: false, success: "Đã xoá nhóm" });
 
   return (
     <>

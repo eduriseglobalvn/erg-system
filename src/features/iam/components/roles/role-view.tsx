@@ -13,6 +13,7 @@ import { RolesLayout } from "@/features/iam/components/roles/roles-layout";
 import { NoteBox } from "@/features/iam/components/shared/access-parts";
 import { iamApi } from "@/features/iam/api/iam-api";
 import { useIamCommand } from "@/features/iam/hooks/use-iam-command";
+import { iamRootKey } from "@/features/iam/hooks/use-iam-queries";
 import { iamErrorText } from "@/features/iam/lib/iam-errors";
 import { comparisonRefs, enabledRefs, indexCatalog } from "@/features/iam/lib/role-draft";
 import type { AccessCatalog, RoleDetail, RoleSummary } from "@/features/iam/types/iam-types";
@@ -59,7 +60,7 @@ export function RoleView({ actions, catalog, detail, list, roles }: { actions?: 
 function DeleteRoleButton({ role }: { role: RoleSummary }) {
   const { go } = useAccessConsole();
   const [open, setOpen] = useState(false);
-  const remove = useIamCommand(iamApi.deleteRole, { showError: false, success: "Đã xoá vai trò" });
+  const remove = useIamCommand(iamApi.deleteRole, { forget: [...iamRootKey(), "role", role.id], showError: false, success: "Đã xoá vai trò" });
   return (
     <>
       <ErgButton color="error" onClick={() => setOpen(true)} size="small" variant="outlined">Xoá</ErgButton>
