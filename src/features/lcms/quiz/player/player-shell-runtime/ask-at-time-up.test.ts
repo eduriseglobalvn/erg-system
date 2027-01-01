@@ -31,9 +31,10 @@ it("hands in when the end is the same", async () => {
   await expect(askAtTimeUp(session(), quiz, "elearning")).resolves.toEqual({ kind: "submit" });
 });
 
-it.each(["submitted", "closed"])("hands nothing in for an attempt the server reports as %s", async (status) => {
-  answer({ status });
-  await expect(askAtTimeUp(session(), quiz, "elearning")).resolves.toEqual({ kind: "closed" });
+// The sweep closes an offline student with nothing; the server grades the answers when they arrive (closedBeforeAnyAnswer).
+it.each(["submitted", "graded", "needs_review"])("still hands in for an attempt the server reports as %s, even with a later end", async (status) => {
+  answer({ status, deadlineAt: at(30), currentDurationMinutes: 90 });
+  await expect(askAtTimeUp(session(), quiz, "elearning")).resolves.toEqual({ kind: "submit" });
 });
 
 it("hands in as before when the question fails", async () => {

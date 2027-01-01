@@ -1,11 +1,6 @@
 import { withServerTiming } from "@/features/lcms/quiz/player/server-timing";
-import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
 import {
-  buildAttemptFromLatestSubmitted,
   createRuntimeKey,
-  getLatestSubmittedAttempt,
-  prepareQuizPackageForAttempt,
-  withSubmittedAnswerKey,
   hasServerResults,
   type LocalQuizAttemptScope,
   localQuizAttemptStore,
@@ -74,23 +69,6 @@ export function createReviewSession(
     tenantId: scope?.tenantId ?? undefined,
     updatedAt: submittedAt,
   };
-}
-
-/** The hand-in the server holds, as the screen that shows it. Null when there is none or it cannot be read. */
-export async function loadHandedIn(
-  assignmentId: string,
-  quizPackage: QuizPackage,
-  portal: QuizRuntimePortal,
-  scope?: LocalQuizAttemptScope,
-): Promise<Extract<PlayerLoadState, { status: "ready" }> | null> {
-  const submission = await getLatestSubmittedAttempt(assignmentId, portal).catch(() => null);
-  if (!submission) return null;
-  // In memory only, like the review session: the key of a finished test never reaches the cached package.
-  const reviewPackage = withSubmittedAnswerKey(prepareQuizPackageForAttempt(quizPackage, submission.attemptId), submission);
-  const attempt = buildAttemptFromLatestSubmitted(reviewPackage, submission);
-  if (!attempt) return null;
-  const session = createReviewSession(assignmentId, reviewPackage, submission, attempt, scope);
-  return { status: "ready", attempt, quizPackage: reviewPackage, restored: false, session };
 }
 
 /** The server answers 409 when the assignment has no attempts left ("Làm lại" after the last one); other errors keep their own message. */

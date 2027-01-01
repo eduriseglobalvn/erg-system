@@ -2,7 +2,6 @@ import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import type { PlayerLoadState, SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
-import { loadHandedIn } from "@/features/lcms/quiz/player/player-shell-session";
 import { createEmptyAttempt, localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime";
 import { attemptDeadlineMs } from "@/components/quiz/player-shell-utils";
 import { askAtTimeUp } from "./ask-at-time-up";
@@ -74,6 +73,14 @@ export function useTimeUpSubmit({
     return () => window.removeEventListener("online", retry);
   }, [phase, retry]);
 
+  // More time arrived after a hand-in that did not go through: the cover goes, and the new end hands in again.
+  if (!timeUp && !submitting && phase !== "idle") setPhase("idle");
+  useEffect(() => {
+    if (timeUp || submitting || firedForRef.current === null) return;
+    firedForRef.current = null;
+    setSubmitError(null);
+  }, [timeUp, submitting, setSubmitError]);
+
   useEffect(() => {
     if (!started || !isTestingMode || attemptCompleted || !timeUp || submitting || !activePackage || !activeSession) {
       return;
@@ -104,17 +111,11 @@ export function useTimeUpSubmit({
               status: "in_progress",
             };
             await localQuizAttemptStore.saveSession(session);
-            setLoadState((state) => (state.status === "ready" ? { ...state, session } : state));
+            setLoadState((state) => (state.status === "ready" && state.session.attemptId === session.attemptId ? { ...state, session } : state));
             setSubmitError(null);
             setTimeUp(false);
             setPhase("idle");
             firedForRef.current = null;
-            return;
-          }
-          const handedIn = answer.kind === "closed" ? await loadHandedIn(activeSession.assignmentId, activePackage, attemptScope.portal, attemptScope) : null;
-          if (handedIn) {
-            setLoadState(handedIn);
-            setPhase("idle");
             return;
           }
         }

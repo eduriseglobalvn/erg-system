@@ -7,14 +7,16 @@ import { getAttemptTiming } from "@/features/lcms/quiz/quiz-runtime/api/quiz-run
 /** The longest the automatic hand-in waits for an answer. */
 const PATIENCE_MS = 3000;
 
-export type TimeUpAnswer = { kind: "submit" } | { kind: "closed" } | { kind: "later"; session: LocalQuizAttemptSession };
+export type TimeUpAnswer = { kind: "submit" } | { kind: "later"; session: LocalQuizAttemptSession };
 
-/** The clock reached zero: has the server got a later end, or the hand-in already? Anything unclear means hand in (#697). */
+/**
+ * The clock reached zero: has the server got a later end? Anything else means hand in (#697), a closed attempt too:
+ * one closed with nothing in it is graded from the answers that arrive now.
+ */
 export async function askAtTimeUp(session: LocalQuizAttemptSession, quizPackage: QuizPackage, portal: QuizRuntimePortal): Promise<TimeUpAnswer> {
   const gaveUp = new Promise<null>((resolve) => setTimeout(resolve, PATIENCE_MS, null));
   const answer = await Promise.race([getAttemptTiming(session.attemptId, portal).catch(() => null), gaveUp]);
-  if (!answer) return { kind: "submit" };
-  if (answer.status !== "in_progress") return { kind: "closed" };
+  if (answer?.status !== "in_progress") return { kind: "submit" };
 
   const { mode, timeLimitMinutes } = quizPackage.quiz.settings;
   const quizSeconds = mode === "testing" ? Math.max(timeLimitMinutes ?? 0, 0) * 60 : 0;
