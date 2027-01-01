@@ -37,6 +37,7 @@ vi.mock("@/features/lcms/school-management/components/setup/school-information-s
 vi.mock("@/features/lcms/school-management/components/setup/school-structure-step", () => ({ SchoolStructureStep: () => <div>class step</div> }));
 vi.mock("@/features/lcms/school-management/components/setup/school-students-step", () => ({ SchoolStudentsStep: ({ initialStatus }: { initialStatus?: string }) => <div>{`students ${initialStatus}`}</div>, studentsStepStatus: (value: string | null) => value ?? undefined }));
 vi.mock("@/features/lcms/school-management/components/setup/school-curriculum-step", () => ({ SchoolCurriculumStep: () => null }));
+vi.mock("@/features/ams/schools/school-assets-card", () => ({ SchoolAssetsCard: () => null }));
 
 const open = (searchStr = "?schoolId=s1") => { mocks.searchStr = searchStr; return render(<SchoolDetailFlowScreen />); };
 const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
