@@ -34,6 +34,7 @@ import {
 const draft = {
   name: "Trường ERG",
   address: "1 Nguyễn Huệ",
+  lat: "", lng: "", radiusM: "100",
   district: "Quận 1",
   principal: "Nguyễn An",
   contactPhone: "0900000000",
@@ -101,6 +102,30 @@ describe("school management API", () => {
     expect(graphQlRequest).toHaveBeenLastCalledWith(
       expect.objectContaining({ signal: controller.signal }),
     );
+  });
+
+  it("sends the location with its revision when creating and updating", async () => {
+    apiRequest.mockResolvedValue({ id: "s1", version: 1 });
+    const location = { lat: 10.5, lng: 106.5, radiusM: 100 };
+    await createSchool(draft, location);
+    await updateSchool("s1", 4, draft, { ...location, revision: "r1" });
+    expect(JSON.parse(apiRequest.mock.calls[0][1].body).location).toEqual(location);
+    expect(JSON.parse(apiRequest.mock.calls[1][1].body).location).toEqual({ ...location, revision: "r1" });
+  });
+
+  // For a school with no location yet, an empty address would be saved as "no address".
+  it("leaves the address out of an update when there is none to send", async () => {
+    apiRequest.mockResolvedValue({ id: "s1", version: 1 });
+    await updateSchool("s1", 4, { ...draft, address: "" });
+    expect(JSON.parse(apiRequest.mock.calls[0][1].body)).not.toHaveProperty("address");
+  });
+
+  it("asks GraphQL for the school's location", async () => {
+    graphQlRequest.mockRejectedValue(new Error("stop"));
+    await getSchoolDirectory().catch(() => {});
+    await getSchoolOperations("s1").catch(() => {});
+    expect(graphQlRequest.mock.calls[0][0].query).toContain("hasLocation");
+    expect(graphQlRequest.mock.calls[1][0].query).toMatch(/location \{[^}]*revision/);
   });
 
   it("creates and updates schools through REST", async () => {

@@ -1,8 +1,10 @@
 // Christmas look v3 (approved mockup 22/12/2026): a winter-sunset scene. Kept out of erg-enterprise-tokens: seasonal and temporary.
+import { noelAuthSx } from "./erg-seasonal-noel-snow";
+
 export const NOEL_ART = "/seasonal/noel/";
 
 export const noel = {
-  sky: "#E8A1AA",
+  sky: noelAuthSx.sky.day,
   plum: "#3A2745",
   plumMuted: "#5A4560",
   berry: "#B23A48",

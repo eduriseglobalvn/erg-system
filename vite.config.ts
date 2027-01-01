@@ -175,6 +175,8 @@ export default defineConfig(({ command, mode }) => {
             { name: "mui-lazy", test: muiModules, priority: 5, minShareCount: 2 },
             // App code the entry statically needs (auth, i18n, api client, route shell) in one chunk instead of ~40 small ones.
             { name: "shell", test: /[\\/]src[\\/]/, priority: 1, tags: ["$initial"] },
+            // The Christmas bits the student home and quiz player share: one chunk, one precache entry. Below `shell`, so nothing the shell needs lands here.
+            { name: "noel-shared", test: /[\\/]src[\\/](themes[\\/]erg-seasonal-noel(-title|-train|-art)?\.ts|components[\\/]seasonal[\\/]noel-(script-font|icons|train-art)\.tsx)/, priority: 0 },
           ],
         },
       },

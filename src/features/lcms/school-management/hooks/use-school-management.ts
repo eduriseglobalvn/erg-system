@@ -1,7 +1,9 @@
+import { configRoot } from "@/features/timekeeping/api/timekeeping-config-query";
+import { useSaveSchool } from "@/features/lcms/school-management/hooks/use-save-school";
+import { readLastSchool, toStudentInput, writeLastSchool } from "@/features/lcms/school-management/utils/school-management-session";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseClassNameAndGrade } from "@/features/lcms/school-management/utils/vietnamese-school-sheet-parser";
-import { ApiClientError } from "@/lib/api-client";
 import {
   activateAcademicYear,
   archiveSchool,
@@ -12,7 +14,6 @@ import {
   createAcademicYear,
   createSchoolClass,
   createGrade,
-  createSchool,
   createSchoolStudent,
   importSchoolStudents,
   importSchoolStudentsWithAccounts,
@@ -24,25 +25,13 @@ import {
   schoolManagementQueryKeys,
   syncDefaultGrades,
   updateGrade,
-  updateSchool,
 } from "@/features/lcms/school-management/api/school-management-api";
 import { isWorkingSchool, type SchoolClass, type SchoolDraft, type SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
-import type { OperationalClassRecord, SchoolClassInput, SchoolStudentAccountInput, SchoolStudentInput } from "@/features/lcms/school-management/api/school-management-api";
+import type { OperationalClassRecord, SchoolClassInput, SchoolStudentInput } from "@/features/lcms/school-management/api/school-management-api";
 import { lmsAssignmentReadQueryKeys } from "@/features/lms/api/lms-assignment-command-query";
 import { getDefaultTenantId } from "@/lib/graphql-client";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getCurrentAccountId } from "@/platform/auth/api/auth-storage";
-
-// The sidebar links carry no ?schoolId, so the school picked last is kept for this tab and account
-// and "Người học" → "Bảng điểm lớp" stays on the same school.
-const lastSchoolKey = () => `erg.lcms.last-school:${getCurrentAccountId("lcms")}`;
-function readLastSchool() {
-  try { return window.sessionStorage.getItem(lastSchoolKey()) ?? ""; } catch { return ""; }
-}
-function writeLastSchool(schoolId: string) {
-  if (!schoolId) return;
-  try { window.sessionStorage.setItem(lastSchoolKey(), schoolId); } catch { /* storage blocked: the school just is not remembered */ }
-}
 
 export function useSchoolManagement(initialSchoolId?: string | null) {
   const queryClient = useQueryClient();
@@ -106,19 +95,7 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     }
   }, [accountId, queryClient, tenantId]);
 
-  const saveMutation = useMutation({
-    mutationFn: async ({ draft, schoolId, version }: { draft: SchoolDraft; schoolId?: string; version?: number }) => {
-      try {
-        return await (schoolId ? updateSchool(schoolId, version, draft) : createSchool(draft));
-      } catch (error) {
-        // Backend gửi câu tiếng Anh khi trùng tên; đổi sang tiếng Việt cho người dùng.
-        if (error instanceof ApiClientError && error.status === 409 && /name already exists/i.test(error.message)) {
-          throw new ApiClientError("Tên trường đã tồn tại. Vui lòng nhập tên khác.", error.code, error.status, error.details, error.requestId);
-        }
-        throw error;
-      }
-    },
-  });
+  const saveMutation = useSaveSchool();
   const archiveMutation = useMutation({ mutationFn: archiveSchool });
   const restoreMutation = useMutation({ mutationFn: restoreSchool });
   const yearCreateMutation = useMutation({ mutationFn: ({ schoolId, input }: { schoolId: string; input: Parameters<typeof createAcademicYear>[1] }) => createAcademicYear(schoolId, input) });
@@ -136,14 +113,16 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const studentImportMutation = useMutation({ mutationFn: ({ schoolId, items }: { schoolId: string; items: SchoolStudentInput[] }) => importSchoolStudents(schoolId, items) });
   const enrollmentMutation = useMutation({ mutationFn: ({ items }: { items: Array<{ studentId: string; classId: string; academicYear?: string | null }> }) => bulkEnrollSchoolStudents(items) });
 
-  const saveSchool = useCallback(async (draft: SchoolDraft, schoolId?: string) => {
-    const version = selectedSchool && schoolId === selectedSchool.id ? selectedSchool.version : schools.find((school) => school.id === schoolId)?.version;
-    const result = await saveMutation.mutateAsync({ draft, schoolId, version });
+  const saveSchool = useCallback(async (draft: SchoolDraft, schoolId?: string, options?: { conflictShownHere?: boolean }) => {
+    const school = selectedSchool && schoolId === selectedSchool.id ? selectedSchool : schools.find((item) => item.id === schoolId);
+    const result = await saveMutation.mutateAsync({ draft, schoolId, school, ...options });
     const resolvedId = result.id;
     setSelectedSchoolId(resolvedId);
+    // The school's location is a punch site: the settings screen reads it again.
+    void queryClient.invalidateQueries({ queryKey: configRoot });
     await refreshSchoolData(resolvedId);
     return resolvedId;
-  }, [refreshSchoolData, saveMutation, schools, selectedSchool]);
+  }, [queryClient, refreshSchoolData, saveMutation, schools, selectedSchool]);
 
   // Archive keeps the school selected: the detail screen then shows it as archived with a restore button.
   const archiveSchoolById = useCallback(async (schoolId: string) => {
@@ -323,18 +302,5 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     error: directoryQuery.error ?? operationsQuery.error,
     refetch: () => refreshSchoolData(selectedSchoolId),
     unsupportedApiMessage: "Ghi danh môn học cho học sinh chưa làm được ở màn này.",
-  };
-}
-
-function toStudentInput(row: Omit<SchoolStudent, "id">, school: ReturnType<typeof useSchoolManagement>["selectedSchool"]): SchoolStudentInput | SchoolStudentAccountInput {
-  const classroom = school?.classes.find((item) => item.name.trim().toLocaleLowerCase() === row.className.trim().toLocaleLowerCase());
-  return {
-    studentCode: row.code.trim(),
-    fullName: row.fullName.trim(),
-    academicClassId: row.academicClassId || classroom?.id || undefined,
-    birthday: row.birthDate || undefined,
-    parentPhone: row.guardianPhone || undefined,
-    status: row.status === "studying" ? "ACTIVE" : row.status === "at-risk" ? "AT_RISK" : "INACTIVE",
-    ...(row.account ? { username: row.account.username, password: row.account.password } : {}),
   };
 }

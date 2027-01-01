@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 
+import { isStaleSchool } from "@/features/lcms/school-management/types/school-draft";
 import { useSaveSite } from "../../api/timekeeping-config-query";
 import { requestErrorText } from "../../components/requests/request-model";
 import { formToSiteCommand, type SiteForm } from "./settings-model";
@@ -17,5 +18,6 @@ export function useSettingsSave(onSiteSaved: (id: string) => void) {
         toast.success("Đã lưu địa điểm");
       },
     });
-  return { run, pending: saveSite.isPending, error: saveSite.error ? requestErrorText(saveSite.error) : null };
+  const stale = isStaleSchool(saveSite.error);
+  return { run, stale, reset: saveSite.reset, pending: saveSite.isPending, error: saveSite.error && !stale ? requestErrorText(saveSite.error) : null };
 }

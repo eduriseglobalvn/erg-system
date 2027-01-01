@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import { schoolManagementQueryKeys } from "@/features/lcms/school-management/api/school-api/query-keys";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { timekeepingAdminApi as api } from "./timekeeping-admin-api";
 import { timekeepingKeys } from "./timekeeping-query";
 import { teachingCalendarQueryKeys } from "@/features/teaching-calendar/api/teaching-calendar-query-keys";
 import { timekeepingErrorCode, type CompanySettings, type CompanySettingsCommand, type HolidayCommand, type HolidayImportRow, type RemoteRuleCommand, type SaturdayMode, type ShiftCommand, type SiteCommand } from "./timekeeping-types";
 
-const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
+export const configRoot = [...timekeepingKeys.root, "admin", "config"] as const;
 const keys = {
   company: () => [...configRoot, "company"] as const,
   sites: (schoolId: string) => [...configRoot, "sites", schoolId] as const,
@@ -46,8 +47,14 @@ export const isShiftReplaced = (error: unknown) => timekeepingErrorCode(error) =
 
 type WithId<T> = { id?: string; body: T };
 
-export const useSaveSite = () => useConfigMutation(({ id, body }: WithId<SiteCommand>) => api.saveSite(id, body));
-export const useDeleteSite = () => useConfigMutation((id: string) => api.deleteSite(id));
+/** The school form shows the main site: its data is reloaded with the site lists. */
+function useSiteMutation<TVars, TResult>(mutationFn: (vars: TVars) => Promise<TResult>) {
+  const client = useQueryClient();
+  const reload = () => Promise.all([configRoot, schoolManagementQueryKeys.all].map((queryKey) => client.invalidateQueries({ queryKey })));
+  return useConfigMutation(mutationFn, { onSuccess: reload });
+}
+export const useSaveSite = () => useSiteMutation(({ id, body }: WithId<SiteCommand>) => api.saveSite(id, body));
+export const useDeleteSite = () => useSiteMutation((id: string) => api.deleteSite(id));
 /** Screens computed from shifts and policy: they would show the old numbers until their cache goes stale. */
 const refreshWorkViews = (client: QueryClient) =>
   Promise.all([timekeepingKeys.today, timekeepingKeys.months, timekeepingKeys.adminTimesheets].map((queryKey) => client.invalidateQueries({ queryKey })));

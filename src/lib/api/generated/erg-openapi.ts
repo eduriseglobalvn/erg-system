@@ -11966,6 +11966,7 @@ export interface components {
             readonly contactEmail?: string;
             readonly contactPhone?: string;
             readonly district?: string;
+            readonly location?: components["schemas"]["SchoolLocationInput"];
             readonly name: string;
             readonly principalName?: string;
             readonly schoolType: string;
@@ -14971,6 +14972,21 @@ export interface components {
             readonly position?: string;
             readonly primary?: boolean;
         };
+        readonly SchoolLocation: {
+            readonly lat?: number;
+            readonly lng?: number;
+            /** Format: int32 */
+            readonly radiusM?: number;
+            readonly revision?: string;
+            readonly siteId?: string;
+        };
+        readonly SchoolLocationInput: {
+            readonly lat?: number;
+            readonly lng?: number;
+            /** Format: int32 */
+            readonly radiusM?: number;
+            readonly revision?: string;
+        };
         readonly SchoolPeriodOptions: {
             readonly hasSite?: boolean;
             readonly slots?: readonly components["schemas"]["SchoolSlot"][];
@@ -15077,6 +15093,7 @@ export interface components {
             readonly district?: string;
             readonly grades?: readonly components["schemas"]["GradeResponse"][];
             readonly id?: string;
+            readonly location?: components["schemas"]["SchoolLocation"];
             readonly name?: string;
             readonly principalName?: string;
             readonly schoolType?: string;
@@ -15380,6 +15397,7 @@ export interface components {
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteConfig: {
@@ -15388,9 +15406,11 @@ export interface components {
             readonly id?: string;
             readonly lat?: number;
             readonly lng?: number;
+            readonly main?: boolean;
             readonly name?: string;
             /** Format: int32 */
             readonly radiusM?: number;
+            readonly revision?: string;
             readonly schoolId?: string;
         };
         readonly SiteCount: {
@@ -16186,6 +16206,7 @@ export interface components {
             readonly contactEmail?: string;
             readonly contactPhone?: string;
             readonly district?: string;
+            readonly location?: components["schemas"]["SchoolLocationInput"];
             readonly name?: string;
             readonly principalName?: string;
             readonly schoolType?: string;
