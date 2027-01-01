@@ -8,12 +8,14 @@ import { useSchoolManagementContext } from "@/features/lcms/school-management/co
 import { SchoolPage } from "@/features/lcms/school-management/components/school-page";
 import { SchoolStudentDirectory } from "@/features/lcms/school-management/components/students/school-student-directory";
 import { StudentImportDialog } from "@/features/lcms/school-management/components/student-import-dialog";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
 import { useStudentImportWithAccounts } from "@/features/lcms/school-management/hooks/use-student-import-with-accounts";
 import { SchoolPicker } from "@/features/lcms/school-management/monitoring/school-picker";
 import { isWorkingSchool } from "@/features/lcms/school-management/types/school-management-types";
 
 export default function SchoolStudentsScreen() {
+  const { canManageStudents } = useSchoolActions();
   const { schools, selectedSchool, selectSchool } = useSchoolManagementContext();
   const { credentialsDialog, importStudents } = useStudentImportWithAccounts();
   // Links from the admin home: "?import=1" opens the import dialog at once, "?status=unplaced" presets the list filter; "?status=at-risk" comes from "Giám sát đào tạo".
@@ -29,8 +31,12 @@ export default function SchoolStudentsScreen() {
       actions={(
         <>
           <SchoolPicker onChange={(next) => { if (next) selectSchool(next); }} schools={schools.filter((school) => isWorkingSchool(school) || school.id === selectedSchool.id)} value={selectedSchool.id} withAll={false} />
-          <ErgButton loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
-          <ErgButton onClick={() => setImportOpen(true)} startIcon={<FileUploadRoundedIcon />} variant="contained">Nhập học sinh</ErgButton>
+          {canManageStudents ? (
+            <>
+              <ErgButton loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
+              <ErgButton onClick={() => setImportOpen(true)} startIcon={<FileUploadRoundedIcon />} variant="contained">Nhập học sinh</ErgButton>
+            </>
+          ) : null}
         </>
       )}
       facts={`${selectedSchool.name} · ${selectedSchool.classes.length} lớp`}
@@ -38,7 +44,7 @@ export default function SchoolStudentsScreen() {
       title="Người học"
     >
       <SchoolStudentDirectory initialStatus={status === "unplaced" || status === "at-risk" ? status : undefined} key={selectedSchool.id} school={selectedSchool} />
-      {importOpen ? <StudentImportDialog onClose={() => setImportOpen(false)} onImport={async (rows) => { await importStudents(rows); }} school={selectedSchool} /> : null}
+      {importOpen && canManageStudents ? <StudentImportDialog onClose={() => setImportOpen(false)} onImport={async (rows) => { await importStudents(rows); }} school={selectedSchool} /> : null}
       {credentialsDialog}
     </SchoolPage>
   );

@@ -38,13 +38,13 @@ const sumAssets = (list: AmsMovement[], kind: AmsMovement["kind"], month: string
 
 export function MovementList() {
   const query = useAmsMovements();
-  const { canManage } = useAmsAccess();
+  const { canManageMovements } = useAmsAccess();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   return (
     <AmsPageFrame
-      actions={canManage ? <ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Tạo phiếu bàn giao</ErgButton> : undefined}
+      actions={canManageMovements ? <ErgButton onClick={() => void navigate({ to: "/ams/handover/new" })} variant="contained">Tạo phiếu bàn giao</ErgButton> : undefined}
       crumb="Vận hành"
       description="Mọi lần tài sản đổi chỗ hoặc đổi người giữ đều là một phiếu, có biên bản tự đánh số theo năm"
       title="Cấp phát & thu hồi"

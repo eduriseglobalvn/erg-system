@@ -8,6 +8,7 @@ import { ErgButton, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsAssets, useAmsRoom } from "@/features/ams/api/ams-query";
 import type { AmsRoom, AmsSeat } from "@/features/ams/api/ams-types";
 import { AmsCard, AmsKeyValue, AmsPageFrame, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { assetStatusLabel, type AmsTone } from "@/features/ams/utils/ams-format";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -51,10 +52,11 @@ export function LabMap() {
   const { schoolId = "", roomId = "" } = useParams({ strict: false });
   const navigate = useNavigate();
   const query = useAmsRoom(roomId);
+  const { canRunAudit } = useAmsAccess();
   const [selected, setSelected] = useState<number | null>(null);
   return (
     <AmsPageFrame
-      actions={<ErgButton onClick={() => void navigate({ to: "/ams/audit" })} variant="contained">Kiểm kê phòng này</ErgButton>}
+      actions={canRunAudit ? <ErgButton onClick={() => void navigate({ to: "/ams/audit" })} variant="contained">Kiểm kê phòng này</ErgButton> : undefined}
       crumb="Trường & phòng máy"
       title={query.data?.name ?? "Phòng máy"}
     >

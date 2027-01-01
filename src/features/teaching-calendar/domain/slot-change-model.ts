@@ -14,7 +14,7 @@ export const SWAP_REASONS: ReadonlyArray<{ label: string; value: SwapReason }> =
 export const NOTE_MAX = 200;
 
 /** Tiet da xuat ban moi sua/doi duoc bang hai mutation nay; ban nhap sua o luoi xep lich. */
-export const isChangeable = (event: Pick<TeachingCalendarEvent, "status">) => event.status === "PUBLISHED";
+export const isChangeable = (event: { status: string }) => event.status === "PUBLISHED";
 
 export const scopeInput = (scope: ScopeState): EditSlotInput["scope"] => ({ dates: scope.kind === "SELECTED_DATES" ? [...scope.dates].sort() : undefined, kind: scope.kind });
 

@@ -21,7 +21,8 @@ type Props = {
   onExport?: () => void;
   /** «Xoá cả đợt…»: undefined = ẩn. */
   onDeleteBatch?: () => void;
-  onPublish: () => void;
+  /** Absent: the person may lay out lessons but not publish them. */
+  onPublish?: () => void;
   /** «Dùng lại tuần trước»: mo dialog dung lai lich tuan truoc; undefined = an. */
   onReusePrevious?: () => void;
   onRename: (anchor: HTMLElement) => void;
@@ -87,7 +88,7 @@ export function ScheduleHeader({ batchLabel, batchStatus, errorCount, onDeleteBa
         {onExport ? <ErgButton onClick={onExport} sx={{ ...buttonSx(radius.control), px: 1.25 }} variant="text">Xuất Excel theo mẫu</ErgButton> : null}
         <Tooltip title={blocked ? `Còn ${errorCount} xung đột cần xử lý` : ""}>
           <span>
-            <ErgButton disabled={disabled} loading={publishing} onClick={onPublish} sx={{ ...buttonSx(radius.control), px: 2.25 }} variant="contained">Áp dụng & thông báo</ErgButton>
+            {onPublish ? <ErgButton disabled={disabled} loading={publishing} onClick={onPublish} sx={{ ...buttonSx(radius.control), px: 2.25 }} variant="contained">Áp dụng & thông báo</ErgButton> : null}
           </span>
         </Tooltip>
       </Stack>

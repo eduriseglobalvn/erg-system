@@ -42,9 +42,10 @@ const emptySource: PortalNotificationsSource = () => ({
 // The real hook lives in features/notifications and is provided by App (components must not import features).
 export const PortalNotificationsSourceContext = createContext<PortalNotificationsSource>(emptySource);
 
-/** Same session portal the workspace's inbox page uses (admin = lcms, teacher = lms, student = elearning), so one cache and one badge. */
+/** Same session portal the workspace's inbox page uses (admin = lcms, teacher = lms, student = elearning; CRM and AMS have their own), so one cache and one badge. */
 export function notificationPortalFromPath(pathname: string) {
-  if (pathname.split("/").filter(Boolean)[0] === "crm") return "crm";
+  const root = pathname.split("/").filter(Boolean)[0];
+  if (root === "crm" || root === "ams") return root;
   const workspace = canonicalWorkspaceForPath(pathname);
   return workspace ? CANONICAL_LMS_WORKSPACE_ROUTES[workspace].legacyPortal : "lms";
 }

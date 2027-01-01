@@ -5,6 +5,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import SchoolClassTeachersScreen from "@/features/lcms/school-management/screens/school-class-teachers-screen";
 
 const hook = vi.hoisted(() => ({ clear: { isPending: false, mutateAsync: vi.fn() }, search: "", selectSchool: vi.fn() }));
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+// A partner school's principal, as the server answers them; null = no answer, every button stays.
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { viewOnlySchoolAccess } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? viewOnlySchoolAccess : null, {}) };
+});
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
   useLocation: ({ select }: { select: (location: { searchStr: string }) => unknown }) => select({ searchStr: hook.search }),
@@ -36,7 +43,7 @@ vi.mock("@/features/lcms/school-management/hooks/use-school-class-teachers", () 
   }),
 }));
 
-beforeEach(() => { vi.clearAllMocks(); hook.search = ""; });
+beforeEach(() => { vi.clearAllMocks(); hook.search = ""; viewer.readOnly = false; });
 
 const show = () => render(<SchoolClassTeachersScreen />, { wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider> });
 /** Each row as teacher and their schools with classes. */
@@ -76,4 +83,12 @@ it("finds a teacher by name, with or without accents", () => {
   expect(listed()).toEqual(["Thầy An | THCS A 6A"]);
   fireEvent.change(screen.getByLabelText("Tìm giáo viên"), { target: { value: "zzz" } });
   expect(screen.getByText("Không có giáo viên nào khớp.")).toBeInTheDocument();
+});
+
+it("lists the teachers for a viewer without any way to change them", () => {
+  viewer.readOnly = true;
+  show();
+  expect(listed()).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Gán giáo viên" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Thao tác với/ })).toBeNull();
 });

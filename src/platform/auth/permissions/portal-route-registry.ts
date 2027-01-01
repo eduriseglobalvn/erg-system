@@ -18,6 +18,7 @@ export const lcmsWorkspacePaths = [
   "schools/audit-log",
   "quiz-bank",
   "quiz-editor",
+  "access",
   "settings/permissions",
   "settings/roles",
   "settings/audit-log",

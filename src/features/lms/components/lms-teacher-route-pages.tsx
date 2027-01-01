@@ -58,7 +58,7 @@ export function TeacherHomeRoute() {
   const workspace = useTeacherClassWorkspace(m.selectedClass).data;
   return (
     <LmsHomeDashboard
-      canPunch={canNavigateToLmsPath(teacherPath("/timekeeping"), m.grantedPermissions, m.deniedPermissions)}
+      canPunch={canNavigateToLmsPath(teacherPath("/timekeeping"), m.grantedPermissions, m.deniedPermissions, m.access)}
       classes={m.selectedClassOptions}
       mobile={m.isMobile}
       onNavigate={(href) => void m.navigate({ href })}

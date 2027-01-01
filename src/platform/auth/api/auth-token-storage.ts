@@ -34,7 +34,11 @@ export const AUTH_SESSION_STORAGE_CHANGED_EVENT = "erg-auth-session-storage-chan
 /** "Xem như học sinh": this tab signs in as the class's test student; staff sessions stay stored but hidden. */
 export const PREVIEW_STUDENT_KEY = "erg-learning.preview-student";
 
-export type PreviewStudentState = { classId: string; label: string; session?: StoredAuthIdentity };
+/**
+ * `entered` marks the other use of this slot, "Vào hộ tài khoản": a system administrator working inside someone else's
+ * account in this tab. `label` is then that person's name and `returnTo` where the administrator came from.
+ */
+export type PreviewStudentState = { classId: string; label: string; session?: StoredAuthIdentity; entered?: { returnTo: string } };
 
 let teacherSessionSnapshot: StoredAuthIdentity | null = null;
 
@@ -90,6 +94,11 @@ export function readPreviewStudentState(): PreviewStudentState | null {
 /** Enter preview mode; the next writeStoredAuthIdentity stores the test student's session in this slot. */
 export function beginPreviewStudent(classId: string, label: string) {
   window.sessionStorage.setItem(PREVIEW_STUDENT_KEY, JSON.stringify({ classId, label } satisfies PreviewStudentState));
+}
+
+/** Enter someone else's account in this tab; the next writeStoredAuthIdentity stores their session in the slot. */
+export function beginEnteredAccount(name: string, returnTo: string) {
+  window.sessionStorage.setItem(PREVIEW_STUDENT_KEY, JSON.stringify({ classId: "", entered: { returnTo }, label: name } satisfies PreviewStudentState));
 }
 
 export function endPreviewStudent() {

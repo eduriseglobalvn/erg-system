@@ -25,7 +25,10 @@ const color = ergEnterpriseTokens.color;
 
 type Props = {
   anchorEl: HTMLElement | null;
+  /** May change this period itself (see `useCanChangeSlot`). */
+  canChange: boolean;
   canDelete: boolean;
+  canEdit: boolean;
   conflicts: readonly ScheduleConflict[];
   event: TeachingCalendarEvent | null;
   onClose: () => void;
@@ -40,7 +43,7 @@ type Props = {
 type DetailsProps = Omit<Props, "anchorEl" | "event"> & { event: TeachingCalendarEvent; /** Ngay cuoi cua dot lap (yyyy-MM-dd) khi biet; dot da xuat ban chua co trong hop dong su kien. */ repeatUntil?: string; showClose?: boolean };
 
 /** Noi dung chi tiet tiet (6.1): dung chung cho popover desktop va bottom sheet mobile (6.8). */
-export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, onOpenSchedule, repeatUntil, showClose = true, toneOf = teacherTone }: DetailsProps) {
+export function EventDetails({ canChange, canDelete, canEdit, conflicts, event, onClose, onDelete, onOpenSchedule, repeatUntil, showClose = true, toneOf = teacherTone }: DetailsProps) {
   const [confirm, setConfirm] = useState(false);
   const [deleteBatch, setDeleteBatch] = useState(false);
   const main = event.teachers.find((teacher) => teacher.role === "MAIN")?.displayName;
@@ -52,8 +55,8 @@ export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, o
     <>
       <Box sx={{ color: color.textSecondary, display: "flex", flexDirection: "column", fontSize: "0.8125rem", gap: 1 }}>
         <Stack direction="row" spacing={0.5} sx={{ color: color.textMuted, justifyContent: "flex-end" }}>
-          <ErgIconButton label="Sửa" disabled={!canOpen} onClick={() => onOpenSchedule(event, "edit")} size="small"><EditOutlinedIcon fontSize="small" /></ErgIconButton>
-          <ErgIconButton label="Nhân bản" disabled={!event.batchId} onClick={() => onOpenSchedule(event, "copy")} size="small"><ContentCopyOutlinedIcon fontSize="small" /></ErgIconButton>
+          {canChange ? <ErgIconButton label="Sửa" disabled={!canOpen} onClick={() => onOpenSchedule(event, "edit")} size="small"><EditOutlinedIcon fontSize="small" /></ErgIconButton> : null}
+          {canEdit ? <ErgIconButton label="Nhân bản" disabled={!event.batchId} onClick={() => onOpenSchedule(event, "copy")} size="small"><ContentCopyOutlinedIcon fontSize="small" /></ErgIconButton> : null}
           {canDelete ? <ErgIconButton label="Xoá" onClick={() => setConfirm(true)} size="small"><DeleteOutlinedIcon fontSize="small" /></ErgIconButton> : null}
           {showClose ? <ErgIconButton label="Đóng" onClick={onClose} size="small"><CloseIcon fontSize="small" /></ErgIconButton> : null}
         </Stack>
@@ -74,8 +77,10 @@ export function EventDetails({ canDelete, conflicts, event, onClose, onDelete, o
           return <Box key={conflict.id} sx={{ bgcolor: scheduleTokens.clash.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: scheduleTokens.clash.text, px: "10px", py: 1 }}>{text}</Box>;
         })}
         <Box sx={{ alignItems: "center", borderTop: `1px solid ${color.divider}`, display: "flex", gap: 1, pt: 1 }}>
-          <Link component="button" disabled={!canOpen} onClick={() => onOpenSchedule(event, "teacher")} sx={{ typography: "subtitle2", fontSize: "0.8125rem" }} type="button" underline="none">Đổi giáo viên</Link>
-          <Link component="button" color="inherit" disabled={!canOpen} onClick={() => onOpenSchedule(event, "move")} sx={{ fontSize: "0.8125rem" }} type="button" underline="none">Dời tiết</Link>
+          {canChange ? <>
+            <Link component="button" disabled={!canOpen} onClick={() => onOpenSchedule(event, "teacher")} sx={{ typography: "subtitle2", fontSize: "0.8125rem" }} type="button" underline="none">Đổi giáo viên</Link>
+            <Link component="button" color="inherit" disabled={!canOpen} onClick={() => onOpenSchedule(event, "move")} sx={{ fontSize: "0.8125rem" }} type="button" underline="none">Dời tiết</Link>
+          </> : null}
           {canDelete && event.batchId ? <Link color="error" component="button" onClick={() => setDeleteBatch(true)} sx={{ fontSize: "0.8125rem" }} type="button" underline="none">Xoá cả đợt…</Link> : null}
           {draft ? <Box component="span" sx={{ bgcolor: scheduleTokens.neutral.bg, borderRadius: "999px", color: scheduleTokens.neutral.text, fontSize: "0.75rem", ml: "auto", px: 1, py: "1px" }}>Nháp</Box> : null}
         </Box>

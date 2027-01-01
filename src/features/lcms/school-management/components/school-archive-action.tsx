@@ -6,13 +6,15 @@ import { toast } from "sonner";
 
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 
 /** Archive locks the school's open classes, students and their logins (backend keeps a record so restore reopens exactly those); an archived school shows a restore button instead. */
 export function SchoolArchiveAction() {
   const { archiveSchool, isSaving, restoreSchool, selectedSchool } = useSchoolManagementContext();
+  const { canArchive } = useSchoolActions();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
-  if (!selectedSchool) return null;
+  if (!selectedSchool || !canArchive) return null;
   const { id, name } = selectedSchool;
 
   if (selectedSchool.status === "archived") {

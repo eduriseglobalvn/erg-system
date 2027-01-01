@@ -6,6 +6,7 @@ import { ErgButton, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsRooms, useAmsSchool, useAmsSchools } from "@/features/ams/api/ams-query";
 import type { AmsRoom, AmsSeat } from "@/features/ams/api/ams-types";
 import { AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, MobileRow, useGo } from "@/features/ams/mobile/mobile-ui";
 
@@ -22,6 +23,7 @@ function Stat({ label, value, danger = false }: { label: string; value: number; 
 
 function RoomCard({ room }: { room: AmsRoom }) {
   const go = useGo();
+  const { canManageLots, canRunAudit } = useAmsAccess();
   const bad = room.seats.filter((s) => s.state === "error" || s.state === "warn").length;
   return (
     <MobileCard title={room.name} trailing={bad ? <ErgStatusChip label={`${bad} cần xem`} tone="warning" /> : null}>
@@ -30,8 +32,8 @@ function RoomCard({ room }: { room: AmsRoom }) {
         {room.seats.map((s) => <Box key={s.seatNo} sx={{ aspectRatio: "1", bgcolor: SEAT_COLOR[s.state], borderRadius: 0.5 }} />)}
       </Box>
       <Box sx={{ display: "flex", gap: 1 }}>
-        <ErgButton onClick={() => go("/ams/m/audit")} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Kiểm kê</ErgButton>
-        <ErgButton onClick={() => go(`/ams/m/onboard/${room.id}`)} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Nhập máy</ErgButton>
+        {canRunAudit ? <ErgButton onClick={() => go("/ams/m/audit")} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Kiểm kê</ErgButton> : null}
+        {canManageLots ? <ErgButton onClick={() => go(`/ams/m/onboard/${room.id}`)} sx={{ flex: 1, minHeight: 44 }} variant="outlined">Nhập máy</ErgButton> : null}
       </Box>
     </MobileCard>
   );

@@ -96,7 +96,7 @@ function TodoCard({ group, confirming, onEdit, onConfirm }: { group: PeriodGroup
   return (
     <Box sx={{ bgcolor: "background.paper", border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1.25, px: 1.75, py: 1.5 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
-        <Box component="span" sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: "8px", color: t.statusTint.info.color, display: "inline-flex", flex: "none", fontWeight: t.type.label.fontWeight, height: 36, justifyContent: "center", width: 48 }}>{group.className}</Box>
+        <Box component="span" sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: "8px", color: t.statusTint.info.color, display: "inline-flex", flex: "none", fontWeight: t.type.label.fontWeight, height: 36, justifyContent: "center", maxWidth: 112, minWidth: 48, overflow: "hidden", px: 0.75, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.className}</Box>
         <Box component="span" sx={{ flex: 1, fontWeight: t.type.label.fontWeight }}>{whenText(group)}</Box>
         {group.upcoming ? null : <Box component="span" sx={{ bgcolor: t.color.danger, borderRadius: "50%", height: 8, width: 8 }} />}
       </Box>
@@ -113,7 +113,7 @@ function TodoCard({ group, confirming, onEdit, onConfirm }: { group: PeriodGroup
 function DoneRow({ group, first }: { group: PeriodGroup; first: boolean }) {
   return (
     <Box sx={{ alignItems: "center", borderTop: first ? 0 : `1px solid ${t.color.divider}`, display: "flex", gap: 1.25, minHeight: 56, px: 1.75, py: 1.25 }}>
-      <Box component="span" sx={{ alignItems: "center", bgcolor: t.color.surfaceSubtle, borderRadius: "8px", display: "inline-flex", flex: "none", fontSize: t.type.small.fontSize, fontWeight: t.type.label.fontWeight, height: 32, justifyContent: "center", width: 48 }}>{group.className}</Box>
+      <Box component="span" sx={{ alignItems: "center", bgcolor: t.color.surfaceSubtle, borderRadius: "8px", display: "inline-flex", flex: "none", fontSize: t.type.small.fontSize, fontWeight: t.type.label.fontWeight, height: 32, justifyContent: "center", maxWidth: 112, minWidth: 48, overflow: "hidden", px: 0.75, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{group.className}</Box>
       <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
         <Typography sx={{ color: t.color.textMuted, fontSize: t.type.label.fontSize }}>{`${whenText(group)}${group.late ? " · muộn" : ""}`}</Typography>
         <Typography noWrap sx={{ fontSize: t.type.small.fontSize }}>{lessonLines(group).join(" · ")}</Typography>

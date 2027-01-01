@@ -88,6 +88,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/employees/teaching-hours": "Công tiết dạy",
   "/admin/employees/teacher-absence": "Duyệt đơn",
   "/admin/employees/timekeeping-settings": "Cấu hình chấm công",
+  "/admin/access": "Quản lý truy cập",
   "/admin/settings": "Cài đặt",
   "/admin/settings/roles": "Vai trò & quyền",
   "/admin/settings/permissions": "Vai trò & quyền",

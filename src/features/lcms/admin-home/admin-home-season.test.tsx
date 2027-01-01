@@ -14,8 +14,15 @@ vi.mock("@/features/lms/home-activity/home-activity-api", () => ({
 vi.mock("@/components/seasonal/noel-scene", () => ({ NoelScene: () => <p>noel scene</p> }));
 vi.mock("@/components/seasonal/noel-kpi-strip", () => ({ NoelKpiStrip: () => <p>noel kpis</p> }));
 vi.mock("@/features/seasonal/components/new-year-staff-slot", () => ({ NewYearStaffSlot: () => <p>new year banner</p> }));
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+// A partner school's principal, as the server answers them; null = no answer, every button stays.
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { viewOnlySchoolAccess } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? viewOnlySchoolAccess : null, {}) };
+});
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => { viewer.readOnly = false; vi.useRealTimers(); });
 
 const home = (date: Date) => {
   vi.useFakeTimers({ now: date });
@@ -34,4 +41,11 @@ it("still shows the Christmas scene and tags at Christmas", () => {
   expect(screen.getByText("noel scene")).toBeTruthy();
   expect(screen.getByText("noel kpis")).toBeTruthy();
   expect(screen.queryByText("new year banner")).toBeNull();
+});
+
+it("offers a viewer no action they cannot do", () => {
+  viewer.readOnly = true;
+  home(new Date(2026, 9, 5));
+  expect(screen.getByRole("region", { name: "Số liệu chính" })).toBeTruthy();
+  for (const name of ["Nhập học sinh", "Thêm trường", "Tạo tài khoản nhân sự"]) expect(screen.queryByRole("button", { name })).toBeNull();
 });

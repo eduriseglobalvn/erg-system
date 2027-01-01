@@ -8,6 +8,8 @@ export type AdminHomeTask = {
   detail: string;
   /** Admin-relative path with its query, e.g. "/schools/students?schoolId=…&status=unplaced". */
   path: string;
+  /** Screen and button that fix it, as the access catalog names them. */
+  button: readonly [screen: string, button: string];
   tone: "error" | "warning" | "info";
 };
 
@@ -71,20 +73,20 @@ export function buildAdminHomeSummary(
   for (const school of schools) {
     const at = `?schoolId=${encodeURIComponent(school.id)}`;
     if (school.studentCount === 0) {
-      tasks.push({ id: `empty-${school.id}`, title: `${school.name} chưa có học sinh`, detail: "Nhập danh sách học sinh để bắt đầu xếp lớp.", path: `/schools/students${at}&import=1`, tone: "warning" });
+      tasks.push({ id: `empty-${school.id}`, title: `${school.name} chưa có học sinh`, detail: "Nhập danh sách học sinh để bắt đầu xếp lớp.", path: `/schools/students${at}&import=1`, button: ["admin.students", "manage"], tone: "warning" });
     }
     const detail = details.get(school.id);
     const unplaced = detail ? detail.studentCount - detail.assignedStudentCount : 0;
     if (unplaced > 0) {
-      tasks.push({ id: `unplaced-${school.id}`, title: `${unplaced} học sinh chưa được xếp môn`, detail: `${school.name}. Học sinh chưa có môn sẽ không nhận được bài tập.`, path: `/schools/students${at}&status=unplaced`, tone: "error" });
+      tasks.push({ id: `unplaced-${school.id}`, title: `${unplaced} học sinh chưa được xếp môn`, detail: `${school.name}. Học sinh chưa có môn sẽ không nhận được bài tập.`, path: `/schools/students${at}&status=unplaced`, button: ["admin.students", "transfer"], tone: "error" });
     }
     const noTeacher = detail?.classes.filter((item) => !hasTeacher(item.homeroomTeacher)).length ?? 0;
     if (noTeacher > 0) {
-      tasks.push({ id: `no-teacher-${school.id}`, title: `${noTeacher} lớp chưa phân công giáo viên`, detail: `${school.name}. Giáo viên chỉ thấy lớp đã được phân công.`, path: `/schools/class-teachers${at}`, tone: "warning" });
+      tasks.push({ id: `no-teacher-${school.id}`, title: `${noTeacher} lớp chưa phân công giáo viên`, detail: `${school.name}. Giáo viên chỉ thấy lớp đã được phân công.`, path: `/schools/class-teachers${at}`, button: ["admin.class_teachers", "assign"], tone: "warning" });
     }
   }
   if (staffNeverSignedIn) {
-    tasks.push({ id: "staff-idle", title: `${staffNeverSignedIn} tài khoản chưa đăng nhập lần nào`, detail: "Kiểm tra email kích hoạt hoặc đặt lại mật khẩu.", path: "/employees", tone: "info" });
+    tasks.push({ id: "staff-idle", title: `${staffNeverSignedIn} tài khoản chưa đăng nhập lần nào`, detail: "Kiểm tra email kích hoạt hoặc đặt lại mật khẩu.", path: "/employees", button: ["admin.employees", "manage"], tone: "info" });
   }
 
   return {

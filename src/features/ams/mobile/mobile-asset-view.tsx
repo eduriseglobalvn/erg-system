@@ -8,6 +8,7 @@ import { ErgButton, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsAsset, useAmsAssetEvents } from "@/features/ams/api/ams-query";
 import type { AmsAsset } from "@/features/ams/api/ams-types";
 import { AmsKeyValue, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, MobileTile, tileGridSx, useGo } from "@/features/ams/mobile/mobile-ui";
 import { formatDateVi } from "@/domain/formatters/format-date";
@@ -30,6 +31,7 @@ const place = (a: AmsAsset) =>
 export function MobileAssetView({ assetId }: { assetId: string }) {
   const go = useGo();
   const query = useAmsAsset(assetId);
+  const { canManageMovements, canReportIncident } = useAmsAccess();
   const events = useAmsAssetEvents(assetId).data ?? [];
 
   return (
@@ -47,13 +49,15 @@ export function MobileAssetView({ assetId }: { assetId: string }) {
             <Typography variant="subtitle2">{place(a)}</Typography>
             <Typography color="text.secondary" variant="caption">{a.categoryName}</Typography>
           </MobileCard>
-          <MobileCard>
-            <Box sx={tileGridSx}>
-              <MobileTile icon={<ReportProblemRoundedIcon />} label="Báo hỏng" onClick={() => go(`/ams/m/a/${a.id}/report`)} />
-              <MobileTile icon={<SwapHorizRoundedIcon />} label="Đổi vị trí" onClick={() => go("/ams/m/move")} />
-              <MobileTile icon={<InventoryRoundedIcon />} label="Rút về kho" onClick={() => go("/ams/m/move")} />
-            </Box>
-          </MobileCard>
+          {canReportIncident || canManageMovements ? (
+            <MobileCard>
+              <Box sx={tileGridSx}>
+                {canReportIncident ? <MobileTile icon={<ReportProblemRoundedIcon />} label="Báo hỏng" onClick={() => go(`/ams/m/a/${a.id}/report`)} /> : null}
+                {canManageMovements ? <MobileTile icon={<SwapHorizRoundedIcon />} label="Đổi vị trí" onClick={() => go("/ams/m/move")} /> : null}
+                {canManageMovements ? <MobileTile icon={<InventoryRoundedIcon />} label="Rút về kho" onClick={() => go("/ams/m/move")} /> : null}
+              </Box>
+            </MobileCard>
+          ) : null}
           <MobileCard title="Thông tin">
             <AmsKeyValue label="Serial" value={a.serial} />
             <AmsKeyValue label="Bảo hành" value={a.warrantyUntil ? `đến ${formatDateVi(a.warrantyUntil)}` : null} />

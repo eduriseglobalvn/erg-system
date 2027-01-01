@@ -8,6 +8,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { usePunchReview } from "../api/timekeeping-admin-query";
 import type { ActionItem, RecentPunch } from "../api/timekeeping-types";
 import { requestErrorText } from "../components/requests/request-model";
@@ -35,6 +36,7 @@ function Line({ label, value }: { label: string; value: string }) {
  * The admin API carries no distance or photo URL for a punch, so the dialog shows what the list row and the item label hold.
  */
 export function PunchReviewDialog({ item, onClose, punch }: PunchReviewDialogProps) {
+  const canReview = useMyAccess().canButton("admin.timekeeping", "edit");
   const review = usePunchReview();
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState("");
@@ -50,8 +52,10 @@ export function PunchReviewDialog({ item, onClose, punch }: PunchReviewDialogPro
       actions={
         <>
           <ErgButton disabled={review.isPending} onClick={onClose} variant="text">Đóng</ErgButton>
-          <ErgButton color="error" disabled={review.isPending} onClick={() => decide("REJECT")} variant="outlined">Từ chối</ErgButton>
-          <ErgButton loading={review.isPending} onClick={() => decide("ACCEPT")} variant="contained">Chấp nhận</ErgButton>
+          {canReview ? <>
+            <ErgButton color="error" disabled={review.isPending} onClick={() => decide("REJECT")} variant="outlined">Từ chối</ErgButton>
+            <ErgButton loading={review.isPending} onClick={() => decide("ACCEPT")} variant="contained">Chấp nhận</ErgButton>
+          </> : null}
         </>
       }
       maxWidth="xs"

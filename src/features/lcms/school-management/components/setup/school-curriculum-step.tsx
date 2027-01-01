@@ -16,6 +16,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ApiClientError } from "@/lib/api-client";
 import { useCurriculumCatalogQuery } from "@/features/lcms/school-management/api/curriculum-catalog";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { SchoolClassSubjectAllocation } from "@/features/lcms/school-management/api/school-class-subjects-api";
 import { assignSubjectToClasses, removeSubjectFromClasses } from "@/features/lcms/school-management/api/school-class-subjects-allocation";
 import {
@@ -50,6 +51,7 @@ function toSubjectMap(allocations: SchoolClassSubjectAllocation[]): SubjectClass
 }
 
 export function SchoolCurriculumStep() {
+  const { canTransfer, canUpdate } = useSchoolActions();
   const { enrollStudentsInClass, selectedSchool } = useSchoolManagementContext();
   const [assignOpen, setAssignOpen] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
@@ -157,8 +159,8 @@ export function SchoolCurriculumStep() {
         action={
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Segments label="Cách xem" onChange={setViewMode} options={[["by-subject", "Theo môn học"], ["by-class", "Theo lớp học"]]} value={viewMode} />
-            <Button disabled={!selectedSchool.studentCount || !selectedSchool.classes.length} onClick={() => setEnrollOpen(true)} startIcon={<GroupAddRoundedIcon />} variant="outlined">Ghi danh vào lớp</Button>
-            <Button disabled={!allocationQuery.isSuccess} onClick={() => openAssign()} startIcon={<AddRoundedIcon />} variant="outlined">Thêm {subjectLabel} & level</Button>
+            {canTransfer ? <Button disabled={!selectedSchool.studentCount || !selectedSchool.classes.length} onClick={() => setEnrollOpen(true)} startIcon={<GroupAddRoundedIcon />} variant="outlined">Ghi danh vào lớp</Button> : null}
+            {canUpdate ? <Button disabled={!allocationQuery.isSuccess} onClick={() => openAssign()} startIcon={<AddRoundedIcon />} variant="outlined">Thêm {subjectLabel} & level</Button> : null}
           </Box>
         }
         title={selectedSchool.subjects.length ? `${selectedSchool.subjects.length} ${subjectLabel}` : `Chưa đăng ký ${subjectLabel}`}
@@ -187,10 +189,10 @@ export function SchoolCurriculumStep() {
                             {assigned.length ? assigned.map((cls) => (
                               <Chip
                                 deleteIcon={removeIcon(`Gỡ ${subject.name} khỏi lớp ${cls.name}`)}
-                                disabled={removeDisabled}
+                                disabled={canUpdate && removeDisabled}
                                 key={cls.id}
                                 label={levelNames.size > 1 && levelNameFor(cls.id, subject.id) ? `${cls.name} · ${levelNameFor(cls.id, subject.id)}` : cls.name}
-                                onDelete={() => setRemoval({ subjectId: subject.id, subjectName: subject.name, classIds: [cls.id], className: cls.name })}
+                                onDelete={canUpdate ? () => setRemoval({ subjectId: subject.id, subjectName: subject.name, classIds: [cls.id], className: cls.name }) : undefined}
                                 size="small"
                                 variant="outlined"
                               />
@@ -199,8 +201,10 @@ export function SchoolCurriculumStep() {
                         </TableCell>
                         <TableCell align="right">{assigned.reduce((sum, c) => sum + (c.studentCount || 0), 0) || subject.studentCount}</TableCell>
                         <TableCell align="right" sx={{ py: "6px !important", whiteSpace: "nowrap" }}>
-                          <Button onClick={() => openAssign()} size="small" variant="text">Phân lớp</Button>
-                          <Button color="error" disabled={removeDisabled || !assigned.length} onClick={() => setRemoval({ subjectId: subject.id, subjectName: subject.name, classIds: assigned.map((c) => c.id) })} size="small" variant="text">Gỡ khỏi trường</Button>
+                          {canUpdate ? <>
+                            <Button onClick={() => openAssign()} size="small" variant="text">Phân lớp</Button>
+                            <Button color="error" disabled={removeDisabled || !assigned.length} onClick={() => setRemoval({ subjectId: subject.id, subjectName: subject.name, classIds: assigned.map((c) => c.id) })} size="small" variant="text">Gỡ khỏi trường</Button>
+                          </> : null}
                         </TableCell>
                       </TableRow>
                     );
@@ -225,10 +229,10 @@ export function SchoolCurriculumStep() {
                             {subjects.length ? subjects.map((s) => (
                               <Chip
                                 deleteIcon={removeIcon(`Gỡ ${s.name} khỏi lớp ${cls.name}`)}
-                                disabled={removeDisabled}
+                                disabled={canUpdate && removeDisabled}
                                 key={s.id}
                                 label={s.levelName ? `${s.name} · ${s.levelName}` : s.name}
-                                onDelete={() => setRemoval({ subjectId: s.id, subjectName: s.name, classIds: [cls.id], className: cls.name })}
+                                onDelete={canUpdate ? () => setRemoval({ subjectId: s.id, subjectName: s.name, classIds: [cls.id], className: cls.name }) : undefined}
                                 size="small"
                                 variant="outlined"
                               />
@@ -236,7 +240,7 @@ export function SchoolCurriculumStep() {
                           </Box>
                         </TableCell>
                         <TableCell align="right">{cls.studentCount || 0}</TableCell>
-                        <TableCell align="right" sx={{ py: "6px !important" }}><Button disabled={!allocationQuery.isSuccess} onClick={() => openAssign(cls.id)} size="small" variant="text">Gán môn & level</Button></TableCell>
+                        <TableCell align="right" sx={{ py: "6px !important" }}>{canUpdate ? <Button disabled={!allocationQuery.isSuccess} onClick={() => openAssign(cls.id)} size="small" variant="text">Gán môn & level</Button> : null}</TableCell>
                       </TableRow>
                     );
                   })}

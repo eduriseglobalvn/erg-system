@@ -15,6 +15,7 @@ import { formatDateVi } from "@/domain/formatters/format-date";
 import { useHomeActivity, useHomeActivityRealtime } from "@/features/lms/home-activity/home-activity-api";
 import { activityKpis } from "@/features/lms/home-activity/home-activity-model";
 import { ActivityKpiStrip, activityStripItems } from "@/features/lms/home-activity/home-activity-panels";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -33,13 +34,17 @@ const TONE_DOT = { error: t.statusTint.error.dot, warning: t.statusTint.warning.
 /** Admin "Trang chủ" (design canvas): KPI strip, partner schools, and the queue of real gaps to fix. */
 export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
   const navigate = useNavigate();
+  const { canButton, canOpen, canWidget } = useMyAccess();
+  const showActivity = canWidget("admin.home.activity");
   const { summary, loading, detailsLoading, failed, refetch } = useAdminHomeData(tenantId);
   const go = (path: string) => void navigate({ href: adminPath(path) });
+  // A gap is listed for whoever can fix it.
+  const canDoTask = (task: AdminHomeTask) => canOpen(adminPath(task.path)) && canButton(...task.button);
   const today = new Date();
   const noelNow = useNoelPhase();
   // One read for the whole page; null = the backend has no activity data, the page then looks as before.
-  const live = useHomeActivityRealtime(true);
-  const activity = useHomeActivity(null, live);
+  const live = useHomeActivityRealtime(showActivity);
+  const activity = useHomeActivity(null, live, showActivity);
   const activityItems = useMemo(() => {
     if (!activity.data) return null;
     const placed = kpiItems(summary)[3];
@@ -55,16 +60,16 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
     () => (activity.data ? new Map(activity.data.schools.map((school) => [school.schoolId, school.submissions])) : undefined),
     [activity.data],
   );
-  const kpiLoading = loading || activity.isPending;
+  const kpiLoading = loading || activity.isLoading;
 
   return (
     <Box sx={{ display: "grid", gap: 2.5, maxWidth: 1280, mx: "auto", width: "100%" }}>
       <ErgPageHeader
         description={`${WEEKDAYS[today.getDay()]}, ${formatDateVi(today)}`}
-        primaryAction={<ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students?import=1")}>Nhập học sinh</ErgButton>}
+        primaryAction={canButton("admin.students", "manage") ? <ErgButton leadingIcon={<UploadRoundedIcon />} onClick={() => go("/schools/students?import=1")}>Nhập học sinh</ErgButton> : undefined}
         secondaryActions={[
-          { label: "Thêm trường", onClick: () => go("/schools/list") },
-          { label: "Tạo tài khoản nhân sự", onClick: () => go("/employees") },
+          ...(canButton("admin.schools", "create") ? [{ label: "Thêm trường", onClick: () => go("/schools/list") }] : []),
+          ...(canButton("admin.employees", "manage") ? [{ label: "Tạo tài khoản nhân sự", onClick: () => go("/employees") }] : []),
         ]}
         title="Trang chủ"
       />
@@ -82,8 +87,8 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           {[`${summary.schoolCount} trường liên kết`, `${summary.studentCount.toLocaleString("vi-VN")} người học trong ${summary.classCount} lớp`, summary.staffCount === null ? "" : `${summary.staffCount} nhân sự`].filter(Boolean).join(" · ")}
         </Typography>
       ) : null}
-      {activity.isPending || activity.data ? (
-        <AdminHomeActivity all={activity.data} live={live} loading={activity.isPending} schools={summary.schools} />
+      {activity.isLoading || activity.data ? (
+        <AdminHomeActivity all={activity.data} live={live} loading={activity.isLoading} schools={summary.schools} />
       ) : null}
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", lg: "minmax(0,2fr) minmax(300px,1fr)" } }}>
         <AdminHomeSchools
@@ -94,7 +99,7 @@ export function AdminHomeWorkspace({ tenantId }: { tenantId: string }) {
           sparks={sparks}
         />
         {/* Phones put the queue first (design N4); desktop keeps it in the side column. */}
-        <TaskQueue loading={loading || detailsLoading} onOpen={go} tasks={summary.tasks} />
+        <TaskQueue loading={loading || detailsLoading} onOpen={go} tasks={summary.tasks.filter((task) => canDoTask(task))} />
       </Box>
     </Box>
   );

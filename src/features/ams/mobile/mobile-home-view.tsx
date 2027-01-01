@@ -9,6 +9,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 
 import { ErgButton, ErgStatusChip } from "@/components/erg-mui";
 import { useAmsSchools, useAmsTasks } from "@/features/ams/api/ams-query";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, MobileRow, MobileTile, tileGridSx, useGo } from "@/features/ams/mobile/mobile-ui";
 import { taskStatusLabel, taskStatusTone } from "@/features/ams/mobile/task-labels";
@@ -18,6 +19,7 @@ import { useOnlineStatus } from "@/hooks/use-online-status";
 export function MobileHomeView() {
   const go = useGo();
   const user = useMobileUser();
+  const { canReportIncident, canRunAudit } = useAmsAccess();
   const online = useOnlineStatus();
   const tasks = useAmsTasks();
   const schools = useAmsSchools();
@@ -28,7 +30,7 @@ export function MobileHomeView() {
     <>
       <MobileTopBar
         leading={<Avatar sx={{ bgcolor: "primary.main", height: 40, width: 40 }}>{user.initials}</Avatar>}
-        subtitle={user.roleLabel}
+        subtitle={user.email}
         title={`Chào ${firstName}`}
       />
       {online ? null : (
@@ -48,8 +50,8 @@ export function MobileHomeView() {
       <MobileCard>
         <Box sx={tileGridSx}>
           <MobileTile icon={<QrCodeScannerRoundedIcon />} label="Quét QR" onClick={() => go("/ams/m/scan")} />
-          <MobileTile icon={<ReportProblemRoundedIcon />} label="Ghi sự cố" onClick={() => go("/ams/m/scan")} />
-          <MobileTile icon={<FactCheckRoundedIcon />} label="Kiểm kê" onClick={() => go("/ams/m/audit")} />
+          {canReportIncident ? <MobileTile icon={<ReportProblemRoundedIcon />} label="Ghi sự cố" onClick={() => go("/ams/m/scan")} /> : null}
+          {canRunAudit ? <MobileTile icon={<FactCheckRoundedIcon />} label="Kiểm kê" onClick={() => go("/ams/m/audit")} /> : null}
           <MobileTile icon={<SearchRoundedIcon />} label="Tìm máy" onClick={() => go("/ams/m/search")} />
         </Box>
       </MobileCard>

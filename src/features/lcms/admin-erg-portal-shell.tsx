@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import ErgPortalLayout from "@/components/portal/ErgPortalLayout";
 import { hasApiBase } from "@/lib/api-client";
 import { AUTH_BYPASS_ENABLED } from "@/platform/auth/config/auth-bypass";
+import { useMyAccessAnswer } from "@/platform/auth/access/my-access";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
 import { logoutAccount } from "@/platform/auth/api/auth-storage";
 import { logoutStudentSession } from "@/platform/auth/api/student-auth-storage";
@@ -90,10 +91,12 @@ export default function AdminErgPortalShell() {
   // Dev bypass grants every permission but routes that do not exist yet stay hidden.
   const granted = AUTH_BYPASS_ENABLED ? BYPASS_PERMISSIONS : session?.permissions;
   const deniedPermissions = session?.deniedPermissions;
-  const canAccess = useCallback((path: string) => canNavigateToAdminPath(path, granted, deniedPermissions), [granted, deniedPermissions]);
+  const access = useMyAccessAnswer();
+  const canAccess = useCallback((path: string) => canNavigateToAdminPath(path, granted, deniedPermissions, access), [access, granted, deniedPermissions]);
   const canApprove = canAccess(adminPath("/employees/teacher-absence"));
   const pendingApprovals = usePendingApprovalCount(canApprove && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
-  const canSeeTeachingHours = canAccess(adminPath("/employees/teaching-hours"));
+  // The page opens for readers; the month sheet behind the badge is for approvers.
+  const canSeeTeachingHours = canApprove && canAccess(adminPath("/employees/teaching-hours"));
   const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput(), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
   // Same cache key as the header bell (admin inbox = lcms), so this adds no request.
   const unreadNotifications = useUnreadNotificationCount("lcms", !AUTH_BYPASS_ENABLED && hasApiBase());

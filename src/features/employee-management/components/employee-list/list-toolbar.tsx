@@ -27,7 +27,8 @@ export function EmployeeListToolbar({
   onSearchChange: (value: string) => void;
   onStatusChange: (value: string) => void;
   role: string;
-  roles: RoleOption[];
+  /** Leave out for viewers who may not list the roles: no role filter then. */
+  roles?: RoleOption[];
   search: string;
   status: string;
   total?: number;
@@ -57,19 +58,21 @@ export function EmployeeListToolbar({
           }}
           value={search}
         />
-        <TextField
-          label="Vai trò"
-          onChange={(event) => onRoleChange(event.target.value)}
-          select
-          size="small"
-          sx={{ minWidth: { sm: 220 } }}
-          value={role}
-        >
-          <MenuItem value="">Tất cả vai trò</MenuItem>
-          {roles.map((item) => (
-            <MenuItem key={item.id} value={item.name}>{employeeRoleLabel(item.name)}</MenuItem>
-          ))}
-        </TextField>
+        {roles ? (
+          <TextField
+            label="Vai trò"
+            onChange={(event) => onRoleChange(event.target.value)}
+            select
+            size="small"
+            sx={{ minWidth: { sm: 220 } }}
+            value={role}
+          >
+            <MenuItem value="">Tất cả vai trò</MenuItem>
+            {roles.map((item) => (
+              <MenuItem key={item.id} value={item.name}>{employeeRoleLabel(item.name)}</MenuItem>
+            ))}
+          </TextField>
+        ) : null}
         <TextField
           label="Trạng thái"
           onChange={(event) => onStatusChange(event.target.value)}

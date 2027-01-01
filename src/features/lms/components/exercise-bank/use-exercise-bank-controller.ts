@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { ApiClientError } from "@/lib/api-client/errors";
+
 import { allQuestionBankQuestionsQueryOptions, questionBankQueryKeys, useQuestionBankWorkspaceQuery } from "@/features/question-bank/api/question-bank-query";
 import { viDateToInput } from "@/domain/formatters/format-date";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
@@ -126,7 +128,9 @@ export function useExerciseBankController() {
       setSelectedExerciseId(id);
       return id;
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : "Không lưu được bài. Vui lòng thử lại.");
+      // The publish check answers in English ("quiz failed publish validation"); say what the teacher can do about it.
+      const invalid = error instanceof ApiClientError && (error.code === "VALIDATION_FAILED" || error.status === 422);
+      toast.error(invalid ? "Bài chưa đủ điều kiện để giao: có câu hỏi thiếu đáp án hoặc thiếu nội dung. Kiểm tra lại các câu đã chọn rồi lưu lại." : error instanceof Error && error.message ? error.message : "Không lưu được bài. Vui lòng thử lại.");
       return null;
     } finally {
       setSaving(false);

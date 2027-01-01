@@ -23,7 +23,7 @@ const num = (v: string) => (v === "" ? 0 : Number(v));
 
 export function PurchaseLotView() {
   const navigate = useNavigate();
-  const { canSeeCost } = useAmsAccess();
+  const { canEditCost, canSeeCost } = useAmsAccess();
   const categories = useAmsCategories().data ?? [];
   const recent = useAmsLots().data?.slice(0, 3) ?? [];
   const create = useAmsCreateLotMutation();
@@ -67,7 +67,7 @@ export function PurchaseLotView() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Loại</TableCell><TableCell>Model</TableCell><TableCell>SL</TableCell>
-                    {canSeeCost ? <TableCell>Đơn giá (gồm VAT)</TableCell> : null}
+                    {canEditCost ? <TableCell>Đơn giá (gồm VAT)</TableCell> : null}
                     <TableCell>Bảo hành (tháng)</TableCell><TableCell><span hidden>Xoá</span></TableCell>
                   </TableRow>
                 </TableHead>
@@ -77,7 +77,7 @@ export function PurchaseLotView() {
                       <TableCell sx={{ minWidth: 180 }}><ErgSelect aria-label={`Loại dòng ${i + 1}`} onChange={(e) => setLine(i, { categoryId: e.target.value })} options={categories.map((c) => ({ value: c.id, label: c.name }))} size="small" value={l.categoryId} /></TableCell>
                       <TableCell sx={{ minWidth: 200 }}><ErgTextField aria-label={`Model dòng ${i + 1}`} onChange={(e) => setLine(i, { model: e.target.value })} size="small" value={l.model} /></TableCell>
                       <TableCell sx={{ minWidth: 90 }}><ErgTextField aria-label={`Số lượng dòng ${i + 1}`} onChange={(e) => setLine(i, { quantity: num(e.target.value) })} size="small" type="number" value={l.quantity} /></TableCell>
-                      {canSeeCost ? <TableCell sx={{ minWidth: 150 }}><ErgTextField aria-label={`Đơn giá dòng ${i + 1}`} onChange={(e) => setLine(i, { unitCost: e.target.value === "" ? null : num(e.target.value) })} size="small" type="number" value={l.unitCost ?? ""} /></TableCell> : null}
+                      {canEditCost ? <TableCell sx={{ minWidth: 150 }}><ErgTextField aria-label={`Đơn giá dòng ${i + 1}`} onChange={(e) => setLine(i, { unitCost: e.target.value === "" ? null : num(e.target.value) })} size="small" type="number" value={l.unitCost ?? ""} /></TableCell> : null}
                       <TableCell sx={{ minWidth: 100 }}><ErgTextField aria-label={`Bảo hành dòng ${i + 1}`} onChange={(e) => setLine(i, { warrantyMonths: num(e.target.value) })} size="small" type="number" value={l.warrantyMonths} /></TableCell>
                       <TableCell><ErgIconButton disabled={values.lines.length === 1} label={`Xoá dòng ${i + 1}`} onClick={() => form.setFieldValue("lines", values.lines.filter((_, j) => j !== i))}><DeleteOutlineIcon fontSize="small" /></ErgIconButton></TableCell>
                     </TableRow>
