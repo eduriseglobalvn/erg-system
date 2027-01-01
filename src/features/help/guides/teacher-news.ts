@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Bài đã giao, hộp «Đổi thời gian»: thầy cô đổi được cả giờ của hạn nộp (trước chỉ đổi được ngày) và thấy số phút làm bài đang áp dụng. Thêm giờ hoặc gia hạn thì đồng hồ của em đang làm đổi ngay, không cần tải lại trang. Bớt giờ không cắt lượt đang làm. Lùi hạn nộp của bài Kiểm tra đã có em nộp thì có cảnh báo.",
+      note: "Nói với học sinh: «Thầy cô thêm giờ thì đồng hồ của em tự đổi, em cứ làm tiếp, không cần tải lại trang.»",
+    },
+    {
       text: "«Tin nhắn»: học sinh không còn nhắn riêng cho nhau và không tự tạo nhóm. Các em vẫn nhắn trong phòng lớp, nhóm do thầy cô tạo, nhắn riêng cho thầy cô và IT. Tin cũ giữa học sinh với nhau đã được ẩn. Nút «Khoá chat» nay dùng để tắt cả phòng lớp và nhóm.",
       note: "Nói với học sinh: «Cần trao đổi với bạn thì em nhắn trong phòng lớp hoặc đăng ở Thảo luận.»",
     },
