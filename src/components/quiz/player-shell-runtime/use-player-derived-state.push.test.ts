@@ -50,6 +50,26 @@ describe("usePlayerDerivedState pushed deadline", () => {
     expect(result.current.attemptExpired).toBe(false);
   });
 
+  it("a pushed due date does not replace the quiz's own clock when the assignment sets no minutes (#697)", () => {
+    const loadState = practice() as Extract<PlayerLoadState, { status: "ready" }>;
+    loadState.quizPackage.quiz.settings = { ...loadState.quizPackage.quiz.settings, mode: "testing", timeLimitMinutes: 10 };
+    loadState.session = { ...loadState.session, durationMinutes: undefined, deadlineAt: new Date(START + 86_400_000).toISOString() };
+    const { result } = renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }));
+    const push = (data: object) => act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type: "deadline", data }));
+    expect(result.current.deadlineAt).toBe(START + 600_000);
+
+    push({ deadlineAt: new Date(START + 86_400_000).toISOString(), durationMinutes: null });
+    expect(result.current.deadlineAt).toBe(START + 600_000);
+
+    // The teacher gives it 30 minutes of its own: those win over the quiz's 10.
+    push({ deadlineAt: new Date(START + 1_800_000).toISOString(), durationMinutes: 30 });
+    expect(result.current.deadlineAt).toBe(START + 1_800_000);
+
+    // A due date earlier than the quiz's clock still ends the attempt.
+    push({ deadlineAt: new Date(START + 300_000).toISOString(), durationMinutes: 0 });
+    expect(result.current.deadlineAt).toBe(START + 300_000);
+  });
+
   it("reports presence (question index, tab hidden) on subscribe, question change and tab switch", () => {
     send.mockClear();
     const loadState = practice();

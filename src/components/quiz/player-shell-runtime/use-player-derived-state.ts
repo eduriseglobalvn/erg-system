@@ -57,7 +57,7 @@ export function usePlayerDerivedState({
   const timed = isTestingMode || (activeSession?.durationMinutes ?? 0) > 0;
   // The teacher may change the time while the attempt runs: the server pushes the deadline in force (null = no limit).
   const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
-  const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null } | null>(null);
+  const [pushed, setPushed] = useState<{ attemptId: string; deadlineMs: number | null; durationMinutes?: number } | null>(null);
   // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
   // One id per page load: a reconnect of the same page is not counted as a new open on the teacher's view.
   const [openId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -72,9 +72,12 @@ export function usePlayerDerivedState({
       return;
     }
     if (frame.type !== "deadline" || !liveAttemptId) return;
-    const raw = (frame.data as { deadlineAt?: string | null } | undefined)?.deadlineAt;
+    const data = frame.data as { deadlineAt?: string | null; durationMinutes?: number | null } | undefined;
+    const raw = data?.deadlineAt;
     const ms = raw ? Date.parse(raw) : Number.NaN;
-    setPushed({ attemptId: liveAttemptId, deadlineMs: Number.isFinite(ms) ? ms : null });
+    // Minutes absent: an older server, keep the session's. null or 0: none of its own.
+    const durationMinutes = data?.durationMinutes === undefined ? undefined : data.durationMinutes ?? 0;
+    setPushed({ attemptId: liveAttemptId, deadlineMs: Number.isFinite(ms) ? ms : null, durationMinutes });
   }, { subscribeData: presence });
   useEffect(() => {
     if (!liveAttemptId) return;
@@ -94,7 +97,11 @@ export function usePlayerDerivedState({
     ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)
     : null;
   // A pushed null lifts the assignment limit; a test still keeps its own quiz clock.
-  const deadlineAt = !push ? startedDeadline : push.deadlineMs ?? (isTestingMode ? startedDeadline : null);
+  // With no minutes of its own the pushed time is only the due date, and the quiz's clock still runs (#697).
+  const pushedDeadline = push && push.deadlineMs !== null && activeSession
+    ? attemptDeadlineMs({ ...activeSession, deadlineAt: new Date(push.deadlineMs).toISOString(), durationMinutes: push.durationMinutes ?? activeSession.durationMinutes }, testingDurationSeconds, portableOffline)
+    : null;
+  const deadlineAt = !push ? startedDeadline : pushedDeadline ?? (isTestingMode ? startedDeadline : null);
   const attemptServerNowMs = activeSession ? serverNowMs(activeSession, undefined, portableOffline) : null;
   const attemptExpired = timeUp || (deadlineAt !== null && attemptServerNowMs !== null && attemptServerNowMs >= deadlineAt);
 
