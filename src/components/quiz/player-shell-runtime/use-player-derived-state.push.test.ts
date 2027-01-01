@@ -164,7 +164,7 @@ describe("usePlayerDerivedState pushed time (#697)", () => {
     takenOver();
     expect(toastError).toHaveBeenCalledWith(
       "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.",
-      expect.objectContaining({ id: "attempt-taken-over", closeButton: true, duration: Infinity }),
+      expect.objectContaining({ id: "attempt-taken-over", closeButton: true, duration: Infinity, classNames: { closeButton: "attempt-close" } }),
     );
     // Closed, it must not come back by itself.
     takenOver();

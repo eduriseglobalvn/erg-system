@@ -8,6 +8,7 @@ import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain
 import type { AnswerPayload } from "@/domain/quiz/types";
 import { hasApiBase } from "@/lib/api-client";
 import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
+import "./attempt-taken-over.css";
 
 export function usePlayerDerivedState({
   currentIndex,
@@ -78,7 +79,7 @@ export function usePlayerDerivedState({
       if (toldTakenOver.current === liveAttemptId) return;
       toldTakenOver.current = liveAttemptId;
       const message = (frame.data as { message?: string } | undefined)?.message;
-      toast.error(message || "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.", { id: "attempt-taken-over", closeButton: true, duration: Infinity });
+      toast.error(message || "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.", { id: "attempt-taken-over", closeButton: true, duration: Infinity, classNames: { closeButton: "attempt-close" } });
       return;
     }
     if (frame.type !== "timing" || !liveAttemptId) return;
