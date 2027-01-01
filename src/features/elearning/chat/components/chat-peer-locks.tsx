@@ -36,7 +36,7 @@ function LockRow({ row, title, change }: { row: ChatPeerLock; title: string; cha
   const above = row.lockedAbove ? ABOVE[row.lockedAbove] : "";
   const note = above || (row.locked
     ? `Đang khoá${row.lockedByName ? ` · ${row.lockedByName}` : ""}${row.lockedAt ? ` · ${formatDateTimeVi(row.lockedAt)}` : ""}`
-    : "Học sinh nhắn tin với nhau được");
+    : "Học sinh nhắn được trong phòng lớp và nhóm");
   return (
     <Box sx={{ alignItems: "center", display: "flex", gap: 1.5, px: 2, py: 1.25 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -46,7 +46,7 @@ function LockRow({ row, title, change }: { row: ChatPeerLock; title: string; cha
       <Switch
         checked={!row.locked && !above} disabled={Boolean(above) || change.isPending}
         onChange={(event) => change.mutate({ rows: [row], locked: !event.target.checked })}
-        slotProps={{ input: { "aria-label": `Cho học sinh nhắn tin với nhau: ${title}` } }}
+        slotProps={{ input: { "aria-label": `Cho học sinh nhắn trong phòng lớp và nhóm: ${title}` } }}
       />
     </Box>
   );
@@ -54,7 +54,7 @@ function LockRow({ row, title, change }: { row: ChatPeerLock; title: string; cha
 
 const cardSx = { border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, "& > * + *": { borderTop: 1, borderColor: "divider" } };
 
-const HINT = "Khi khoá, học sinh không nhắn tin cho nhau được (tin riêng, nhóm, phòng lớp) nhưng vẫn nhắn được cho giáo viên và IT.";
+const HINT = "Khi khoá, học sinh không nhắn được trong phòng lớp và nhóm, nhưng vẫn nhắn riêng được cho giáo viên và IT. Tin riêng giữa học sinh luôn tắt.";
 
 /** Teacher: one switch per class they teach, and one button per school for all of them. */
 export function TeacherChatLockDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -62,7 +62,7 @@ export function TeacherChatLockDialog({ open, onClose }: { open: boolean; onClos
   const mine = locks.data ?? [];
   const schools = [...new Set(mine.map((row) => row.schoolId ?? ""))].map((id) => ({ id, rows: mine.filter((row) => (row.schoolId ?? "") === id) }));
   return (
-    <ErgDialog description={HINT} onClose={onClose} open={open} title="Khoá chat giữa học sinh">
+    <ErgDialog description={HINT} onClose={onClose} open={open} title="Khoá chat của lớp">
       {locks.isLoading ? <ContentPendingSkeleton /> : null}
       {locks.isError ? <ErgErrorState action={<Button onClick={() => void locks.refetch()} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách lớp" /> : null}
       {locks.isSuccess && !schools.length ? <ErgEmptyState title="Bạn chưa dạy lớp nào." /> : null}

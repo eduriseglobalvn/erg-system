@@ -66,7 +66,9 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   // The «IT hỗ trợ» group; someone who also teaches stays under «Giáo viên» as well. An older backend refuses the list.
   const staff = useQuery({ queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff(portal, signal), enabled: !supportOnly, retry: false }).data ?? [];
   const selected = conversations.data?.find((c) => c.id === selectedId);
-  const classContacts = classId ? contacts.filter((c) => c.academicClassId === classId) : contacts;
+  // Students never message each other in private (the server refuses it); `contacts` still names their classmates.
+  const reachable = role === "STUDENT" ? contacts.filter((c) => c.role !== "STUDENT") : contacts;
+  const classContacts = classId ? reachable.filter((c) => c.academicClassId === classId) : reachable;
   const listed = (conversations.data ?? []).filter((c) => !supportOnly || c.kind === "SUPPORT").filter((c) =>
     !classId || c.kind !== "DIRECT" || classContacts.some((person) => person.userId === counterpart(c, me).userId));
 
@@ -109,7 +111,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
         <Typography component="h1" sx={{ flex: 1 }} variant="h5">{CHAT_ENTRY_LABEL}</Typography>
         <Tooltip title="Báo lỗi cho IT"><IconButton aria-label="Báo lỗi cho IT" onClick={() => setReporting(true)} sx={roundSx}><BugReportOutlinedIcon fontSize="small" /></IconButton></Tooltip>
         {supportOnly ? null : <>
-        <Tooltip title="Tạo nhóm"><IconButton aria-label="Tạo nhóm" onClick={() => setGrouping("create")} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+        {role === "TEACHER" ? <Tooltip title="Tạo nhóm"><IconButton aria-label="Tạo nhóm" onClick={() => setGrouping("create")} sx={roundSx}><GroupAddOutlinedIcon fontSize="small" /></IconButton></Tooltip> : null}
         <Tooltip title="Tin nhắn mới"><IconButton aria-label="Tin nhắn mới" onClick={() => setComposing(true)} sx={roundSx}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
         </>}
       </Box>
@@ -136,7 +138,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   if (mobile && role === "STUDENT") {
     return (
       <>
-        <ChatMobileList contacts={contacts} supportOnly={supportOnly} onGroup={() => setGrouping("create")} onOpenPerson={openPerson} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
+        <ChatMobileList contacts={reachable} supportOnly={supportOnly} onOpenPerson={openPerson} onCompose={() => setComposing(true)} onReport={() => setReporting(true)} onShowNotices={showNotices}>
           {loadError}
           {conversations.isLoading ? <ContentPendingSkeleton /> : (
             <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` }}>{list(false)}</Box>
@@ -175,7 +177,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
           </Box>
           <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen && !supportOnly ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             <ChatOnlinePanel
-              contacts={rail} onOpen={openPerson} studentLabel={role === "TEACHER" ? "Học sinh" : "Bạn cùng lớp"}
+              contacts={rail} onOpen={openPerson}
               profile={groupInfo ?? (selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null)}
             />
           </Box>

@@ -1,5 +1,7 @@
 const DEFAULT_NOTIFICATION_ICON = "/android-chrome-192x192.png";
 const PUSH_MESSAGE_TYPE = "erg:notification-push";
+// Punch reminders, daily and school, reach the device even while ERG is on screen.
+const ALWAYS_SHOWN_EVENTS = ["TIMEKEEPING_PUNCH_REMINDER", "TIMEKEEPING_PUNCH_OUT_REMINDER"];
 
 self.addEventListener("push", (event) => {
   const payload = normalizePushPayload(readPushPayload(event));
@@ -18,7 +20,8 @@ self.addEventListener("push", (event) => {
     self.clients.matchAll({ includeUncontrolled: true, type: "window" }).then((clients) => {
       broadcastPush(clients, payload);
       // A focused, visible ERG tab shows the floating in-app card instead; skip the duplicate system notification.
-      if (clients.some((client) => client.focused && client.visibilityState === "visible")) return undefined;
+      const onScreen = clients.some((client) => client.focused && client.visibilityState === "visible");
+      if (onScreen && !ALWAYS_SHOWN_EVENTS.includes(payload.eventType)) return undefined;
       return self.registration.showNotification(title, options);
     }),
   );

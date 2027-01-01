@@ -7,12 +7,12 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { questionGridLayout, type GridSurface } from "@/components/quiz/question-grid-layout";
 import { applyFilter, filterOptions, parseGoTo, type QuestionListFilter, type QuestionListMode } from "@/components/quiz/question-list-filters";
 import { QuestionNavigator, type QuestionCell } from "@/components/quiz/question-navigator";
-import { ergEnterpriseTokens as tk } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens as tk, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 
 // Segmented filter (".seg"): grey track, the chosen tab is a white raised pill.
 // One row that scrolls inside its own track on a narrow phone instead of wrapping or widening the page.
 const segSx = {
-  bgcolor: tk.color.divider,
+  bgcolor: ergTrackBg,
   borderRadius: `${tk.radius.control}px`,
   flexWrap: "nowrap",
   gap: "2px",
@@ -68,6 +68,7 @@ export function QuestionListPanel({ mode, cells, surface, onSelect, goToInputRef
     <Box component="nav" aria-label="Danh sách câu hỏi" sx={{ display: "flex", flexDirection: "column", gap: 1.5, minHeight: 0 }}>
       <ToggleButtonGroup
         aria-label="Lọc câu hỏi"
+        data-erg-track
         exclusive
         fullWidth
         onChange={(_, next: QuestionListFilter | null) => next && setFilter(next)}

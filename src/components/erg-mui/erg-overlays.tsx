@@ -51,7 +51,7 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
       }}
       {...props}
     >
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", px: 3, pt: 2.5, pb: 1.5 }}>
+      <Box data-erg-sheet="head" sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between", px: 3, pt: 2.5, pb: 1.5 }}>
         <DialogTitle
           id={titleId}
           sx={{

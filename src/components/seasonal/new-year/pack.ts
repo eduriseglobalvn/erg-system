@@ -2,7 +2,7 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { softImport } from "@/domain/seasonal/new-year-season";
-import { activeNewYearTheme, type NewYearTheme } from "@/domain/seasonal/new-year-theme";
+import { activeNewYearTheme, activeStaffTheme, type NewYearTheme } from "@/domain/seasonal/new-year-theme";
 import { subscribeSeasonClock } from "@/themes/use-noel-phase";
 
 import type { NewYearPartName, NewYearParts } from "./types";
@@ -35,10 +35,13 @@ export function peekPart<P extends NewYearPartName>(part: P, theme: NewYearTheme
   return (theme ? loaded.get(file(part, theme)) : null) as NewYearParts[P] | null | undefined;
 }
 
+/** For the sign-in screen, which also dresses for Tết Nguyên Đán. */
+export const loadStaffPart = (part: NewYearPartName) => loadPart(part, activeStaffTheme());
+
 /** Today's theme's part, fetched when first asked for. At midnight the old one stays until the new one is here. */
-export function usePart<P extends NewYearPartName>(part: P) {
+export function usePart<P extends NewYearPartName>(part: P, source = activeNewYearTheme) {
   // Changes at midnight with the calendar.
-  const theme = useSyncExternalStore(subscribeSeasonClock, activeNewYearTheme);
+  const theme = useSyncExternalStore(subscribeSeasonClock, source);
   const subscribe = useCallback(
     (notify: () => void) => {
       listeners.add(notify);

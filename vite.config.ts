@@ -229,7 +229,8 @@ export default defineConfig(({ command, mode }) => {
     },
     proxy: {
       // Shared realtime WebSocket (/ws): games, attempt deadlines.
-      "/ws": { target: backendUrl, ws: true, changeOrigin: true },
+      // The backend refuses (403) page origins it does not list, such as lms.erg.edu.local; /api drops the header for the same reason.
+      "/ws": { target: backendUrl, ws: true, changeOrigin: true, rewriteWsOrigin: true },
       "/api": {
         target: backendUrl,
         changeOrigin: true,

@@ -5,7 +5,7 @@ import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
 import { useId } from "react";
 
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 
 type ChipChoiceProps<T extends string> = {
   label: string;
@@ -21,7 +21,7 @@ type ChipChoiceProps<T extends string> = {
   segmented?: boolean;
 };
 
-const { color, radius, shadow, statusTint } = ergEnterpriseTokens;
+const { radius, shadow, statusTint } = ergEnterpriseTokens;
 
 /** One-of-N chips exposed as a radio group: the group has a name, each chip says whether it is checked. */
 export function ChipChoice<T extends string>({ label, options, value, onChange, disabled, hideLabel, checkmark, segmented }: ChipChoiceProps<T>) {
@@ -37,7 +37,7 @@ export function ChipChoice<T extends string>({ label, options, value, onChange, 
         {label}
       </Typography>
       {segmented ? (
-        <Box aria-labelledby={labelId} role="radiogroup" sx={{ bgcolor: color.divider, borderRadius: `${radius.control}px`, display: "flex", gap: 0.25, p: "3px" }}>
+        <Box aria-labelledby={labelId} role="radiogroup" sx={{ bgcolor: ergTrackBg, borderRadius: `${radius.control}px`, display: "flex", gap: 0.25, p: "3px" }}>
           {options.map((option) => {
             const selected = option.value === value;
             return (

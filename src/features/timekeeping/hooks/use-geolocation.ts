@@ -10,6 +10,7 @@ export function useGeolocation(opts: { timeoutMs?: number } = {}): {
   reading: GeoReading | null;
   error: GeoError | null;
   request(): void;
+  stop(): void;
 } {
   const timeoutMs = opts.timeoutMs ?? 15_000;
   const [reading, setReading] = useState<GeoReading | null>(null);
@@ -27,6 +28,9 @@ export function useGeolocation(opts: { timeoutMs?: number } = {}): {
     if (typeof window !== "undefined" && window.isSecureContext === false) return setError("insecure");
     if (typeof navigator === "undefined" || !navigator.geolocation) return setError("unavailable");
     setError(null);
+    // The old fix is from wherever the phone was then: never send it for a punch asked about now.
+    hasFix.current = false;
+    setReading(null);
     watchId.current = navigator.geolocation.watchPosition(
       (position) => {
         setError(null);
@@ -51,5 +55,5 @@ export function useGeolocation(opts: { timeoutMs?: number } = {}): {
   }, [stop, timeoutMs]);
 
   useEffect(() => stop, [stop]);
-  return { reading, error, request };
+  return { reading, error, request, stop };
 }

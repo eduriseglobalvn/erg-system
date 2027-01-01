@@ -11,7 +11,7 @@ import { useCompanySettings, useSaveCompanySettings } from "../../api/timekeepin
 import { timekeepingErrorCode, type CompanyPolicy, type CompanySettings } from "../../api/timekeeping-types";
 import { requestErrorText } from "../../components/requests/request-model";
 import { policySummaryLines } from "./policy-summary";
-import { formToCompanyCommand, OPENS_BEFORE, policyToForm, POLICY_NUMBERS, REMINDERS, shiftTimes, validatePolicy, type PolicyForm } from "./policy-model";
+import { formToCompanyCommand, OPENS_BEFORE, policyToForm, POLICY_NUMBERS, REMINDERS, schoolExample, SCHOOL_NUMBERS, shiftTimes, validatePolicy, type PolicyForm } from "./policy-model";
 import { SaveBar, UnsavedGuard } from "./unsaved-changes";
 
 /** A wheel over a focused number input would change its value while the page is being scrolled. */
@@ -83,6 +83,13 @@ export function PolicyPanel({ settings }: { settings: CompanySettings }) {
             value={draft.outClosesAt}
           />
           {numbers(REMINDERS)}
+          {"schoolInOpensBeforeMin" in draft ? (
+            <>
+              <Heading>Chấm tại trường</Heading>
+              {numbers(SCHOOL_NUMBERS)}
+              {SCHOOL_NUMBERS.some(({ key }) => errors[key]) ? null : <Typography color="text.secondary" sx={{ gridColumn: "1 / -1" }} variant="body2">{schoolExample(draft)}</Typography>}
+            </>
+          ) : null}
           <Heading>Đi muộn, giải trình, phép, chốt công</Heading>
           {numbers(POLICY_NUMBERS)}
         </Box>

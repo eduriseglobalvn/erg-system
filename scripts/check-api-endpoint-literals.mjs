@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ALLOWED = new Set([
   "src/lib/api/api-endpoints.ts",
+  "src/lib/api/school-punch-endpoints.ts",
   "src/lib/api/contract-typecheck.ts",
 ]);
 

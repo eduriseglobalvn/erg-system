@@ -97,6 +97,19 @@ describe("chat", () => {
     }
   });
 
+  it("offers a student teachers only: no classmates and no group of their own", async () => {
+    vi.mocked(loadContacts).mockResolvedValue([
+      { userId: "u5", displayName: "Lê Đức Huy", role: "STUDENT", academicClassId: "k1", classLabel: "9A2" },
+      { userId: "t1", displayName: "Cô Hạnh", role: "TEACHER", academicClassId: "k1", classLabel: "9A2" },
+    ]);
+    renderWithClient(<ChatWorkspace role="STUDENT" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Tin nhắn mới" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Cô Hạnh")).toBeInTheDocument();
+    expect(screen.queryByText("Lê Đức Huy")).toBeNull();
+    expect(screen.queryByText("Bạn cùng lớp")).toBeNull();
+    expect(screen.queryByLabelText("Tạo nhóm")).toBeNull();
+  });
+
   it("readOnlyConversationDisablesComposer", () => {
     composer(true);
     expect(box()).toBeDisabled();

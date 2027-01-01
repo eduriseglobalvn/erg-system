@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { activePreview } from "@/domain/seasonal/season-preview";
+import { activePreview, setSeasonPreview } from "@/domain/seasonal/season-preview";
 import { startAccountSeasonPreview } from "@/platform/auth/api/season-preview-access";
 import {
   beginPreviewStudent,
@@ -26,6 +26,8 @@ const staff = (permissions: string[], rememberMe = false): StoredAuthIdentity =>
   permissions,
 });
 const admin = () => writeStoredAuthIdentity(staff(["admin.workspace.access"]));
+// A super admin holds only the wildcard.
+const superAdmin = () => writeStoredAuthIdentity(staff(["*"]));
 const teacher = () => writeStoredAuthIdentity(staff(["lms.read"]));
 const student = () => persistStudentSession({ id: "hs-1", accessToken: "token", expiresAt: "2099-01-01T00:00:00Z", portal: "elearning", permissions: [] });
 const viewAsStudent = () => {
@@ -52,6 +54,9 @@ describe("who may preview, decided at load", () => {
     ["admin", admin, "tet"],
     ["teacher", teacher, null],
     ["student", student, null],
+    ["super admin", superAdmin, "tet"],
+    ["super admin viewing as a student", () => { superAdmin(); viewAsStudent(); }, "tet"],
+    ["remembered super admin, token not exchanged yet", () => setPersistedJsonValue(TEACHER_LOCAL_SESSION_KEY, { ...staff(["*"], true), accessToken: undefined }), "tet"],
     ["admin with a student signed in to the same tab", () => { student(); admin(); }, "tet"],
     ["admin with a student remembered in this browser", () => { setPersistedJsonValue(STUDENT_LOCAL_SESSION_KEY, { id: "hs-1", refreshToken: "refresh", rememberMe: true }); admin(); }, "tet"],
     ["admin viewing as a student", () => { admin(); viewAsStudent(); }, "tet"],
@@ -87,4 +92,17 @@ it("keeps the same preview, with its picked scheme, when an admin signs in", () 
   activePreview!.scheme = "warm";
   admin();
   expect(activePreview).toMatchObject({ event: "tet", time: "evening", scheme: "warm" });
+});
+
+it.each([
+  ["signed out", () => {}, "tet-am"],
+  ["admin", admin, "tet-am"],
+  ["teacher", teacher, null],
+  ["student", student, null],
+])("keeps the same rule for the lunar preview: %s", (_role, signIn, event) => {
+  setSeasonPreview(null, (url) => url); // a new page load
+  window.history.replaceState(null, "", "/?event=tet-am");
+  signIn();
+  start();
+  expect(shown()).toBe(event);
 });

@@ -76,3 +76,23 @@ test("drops the fix when permission is revoked after it", () => {
   expect(result.current.reading).toBeNull();
   expect(result.current.error).toBe("denied");
 });
+
+test("a new request forgets the old fix: the phone may have moved since", () => {
+  setSecure(true);
+  watchWithFix();
+  const { result } = renderHook(() => useGeolocation());
+  act(() => result.current.request());
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition: () => 2, clearWatch: vi.fn() } });
+  act(() => result.current.request());
+  expect(result.current.reading).toBeNull();
+});
+
+test("stop() ends the watch", () => {
+  setSecure(true);
+  const clearWatch = vi.fn();
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition: () => 7, clearWatch } });
+  const { result } = renderHook(() => useGeolocation());
+  act(() => result.current.request());
+  act(() => result.current.stop());
+  expect(clearWatch).toHaveBeenCalledWith(7);
+});

@@ -104,7 +104,7 @@ CI: `.github/workflows/ci.yml`. Mọi GitHub Action phải ghim theo SHA.
 
 ## 🌐 API
 
-- Không viết literal đường dẫn API trong code; thêm vào `src/lib/api/api-endpoints.ts` (`scripts/check-api-endpoint-literals.mjs` chặn).
+- Không viết literal đường dẫn API trong code; thêm vào `src/lib/api/api-endpoints.ts` (đường dẫn admin chấm tại trường ở `school-punch-endpoints.ts`, để không vào chunk shell) (`scripts/check-api-endpoint-literals.mjs` chặn).
 - Backend: `F:\ERG\erg-spring` (Java 25, Maven). Dev frontend `https://localhost:3001`, API `localhost:1606`.
 - Không import `mock-*`/fixture từ code production (chỉ test và `src/test/`).
 

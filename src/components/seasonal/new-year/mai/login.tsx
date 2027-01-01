@@ -51,7 +51,7 @@ const blooms = (flowers: Spot[], d: number, delay: number) =>
 const nearBud = ([x, y, pose, rot]: Spot, d: number, shown: boolean) =>
   shown ? <Sprite cell={pose} d={d * 0.85} data-flower="open" rot={rot} sx={once(`${open} .6s cubic-bezier(.2,.9,.3,1.25)`)} x={x} y={y} /> : <Sprite cell={MAI_CELL.bigBud} d={d * 0.66} data-flower="bud" rot={rot} x={x} y={y} />;
 
-export default function Login({ greeting, phone, phase, time, signIn }: LoginProps) {
+export default function Login({ greeting, line, phone, phase, time, signIn }: LoginProps) {
   const eve = time === "evening";
   const look = maiLogin(eve, phone);
   const opened = useOpened(signIn);
@@ -86,7 +86,7 @@ export default function Login({ greeting, phone, phase, time, signIn }: LoginPro
       ) : null}
       <Box sx={look.hello}>
         <GreetingLine font="ny-title-mai" sx={look.greeting} text={greeting} />
-        {phone ? null : <Typography component="p" sx={look.sub}>{phase === "day" ? "Chúc một năm mạnh khỏe, dạy tốt, học tốt." : "Mai đã ra nụ, Tết sắp tới."}</Typography>}
+        {phone ? null : <Typography component="p" sx={look.sub}>{line ?? (phase === "day" ? "Chúc một năm mạnh khỏe, dạy tốt, học tốt." : "Mai đã ra nụ, Tết sắp tới.")}</Typography>}
       </Box>
     </Box>
   );

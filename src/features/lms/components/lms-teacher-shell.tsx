@@ -31,7 +31,7 @@ export function LmsTeacherShell() {
       <PunchReminderDialog
         enabled={canNavigateToLmsPath(teacherPath("/timekeeping"), model.grantedPermissions, model.deniedPermissions)}
         pathname={model.pathname}
-        onOpen={() => void model.navigate({ href: teacherPath("/timekeeping") })}
+        onOpen={(hash) => void model.navigate({ href: `${teacherPath("/timekeeping")}${hash}` })}
       />
       <Suspense fallback={null}><TeacherOfflineSync /></Suspense>
     </LmsTeacherShellContext.Provider>
@@ -96,7 +96,7 @@ function LmsTeacherShellFrame({ model }: { model: ReturnType<typeof useLmsTeache
       // The menu groups are already cut to what the teacher may open.
       searchSheet={(sheet) => (sheet.open ? <Suspense fallback={null}><AllFunctionsSheet menuGroups={model.filteredMenuGroups} {...sheet} /></Suspense> : null)}
     >
-      <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, bgcolor: "background.paper" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
         <Box
           component="main"
           sx={{ flex: 1, minHeight: 0, overflow: "auto", overflowX: "hidden" }}

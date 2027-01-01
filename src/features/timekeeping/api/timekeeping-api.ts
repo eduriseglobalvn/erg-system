@@ -21,6 +21,8 @@ import type {
   RequestCommand,
   RequestPage,
   RequestView,
+  SchoolPunchCommand,
+  SchoolPunchResult,
   TodayView,
 } from "./timekeeping-types";
 
@@ -68,6 +70,9 @@ export const timekeepingApi = {
       body: buildPunchFormData(input),
       headers: { "Idempotency-Key": idempotencyKey },
     }),
+  /** The extra punch at school (#584); the server's clock is the time. */
+  schoolPunch: (body: SchoolPunchCommand, idempotencyKey: string) =>
+    client().request<SchoolPunchResult>(endpoints.me.schoolPunches, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }),
   /** A tap that never got an answer; the key is the one of the lost punch, so a punch that did arrive is not listed twice. */
   punchAttempt: (body: PunchAttemptCommand, idempotencyKey: string) =>
     client().request<void>(endpoints.me.punchAttempts, { method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": idempotencyKey } }),

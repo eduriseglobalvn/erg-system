@@ -7,6 +7,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { ErgDialog, ErgTextField } from "@/components/erg-mui";
+import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import type { MenuGroup, MenuItem } from "@/components/portal/ErgPortalLayout";
 import {
   ErgSheetIdentity,
@@ -85,6 +86,9 @@ export function AllFunctionsSheet({
   const [search, setSearch] = useState("");
   // Phone: full-screen sheet from the dock. Wider screens: a dialog opened by Ctrl/⌘+K, typing starts at once.
   const isPhone = useMediaQuery("(max-width:899px)");
+  const season = useStaffSeasonIcons();
+  // The dock's width, tablets included (ErgPortalLayout): the season dresses the dialog wherever the dock shows.
+  const docked = useMediaQuery("(max-width:1279px)");
   const sections = useMemo(() => toSections(menuGroups), [menuGroups]);
   const visible = useMemo(() => {
     const query = foldSearchText(search);
@@ -107,7 +111,7 @@ export function AllFunctionsSheet({
       fullScreen={isPhone}
       onClose={close}
       open={open}
-      sx={isPhone ? { "& .MuiDialog-paper": { borderRadius: `${radius.shell}px ${radius.shell}px 0 0` } } : undefined}
+      sx={{ "& .MuiDialog-paper": { ...(isPhone ? { borderRadius: `${radius.shell}px ${radius.shell}px 0 0` } : null), ...(docked ? (season?.menuSx as object | undefined) : undefined) } }}
       title="Tất cả chức năng"
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75 }}>
@@ -127,7 +131,7 @@ export function AllFunctionsSheet({
           value={search}
         />
         {visible.length === 0 ? (
-          <Typography color="text.secondary" variant="body2">Không tìm thấy chức năng phù hợp.</Typography>
+          <Typography color="text.secondary" data-erg-sheet="empty" variant="body2">Không tìm thấy chức năng phù hợp.</Typography>
         ) : null}
         {visible.map((section) => <ErgSheetTileGroup items={section.items} key={section.label} label={section.label} onNavigate={go} />)}
         <ErgWorkspaceSwitch onNavigate={go} options={workspaces} />

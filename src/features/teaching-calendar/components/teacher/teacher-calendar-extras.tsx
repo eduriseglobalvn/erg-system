@@ -5,6 +5,7 @@ import Link from "@mui/material/Link";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { noticeBannerText, noticeLinkText, type ScheduleNotice } from "../../domain/schedule-notice";
 import type { roleCounts, TeacherRoleFilter } from "../../domain/teacher-events";
+import { ergTrackBg } from "@/themes/erg-enterprise-tokens";
 import { SEMIBOLD, SIZE, t } from "./teacher-board-styles";
 
 const leadOf = (text: string) => /^\d+ tiết (?:trợ giảng )?mới/.exec(text)?.[0] ?? "";
@@ -45,7 +46,7 @@ export function TeacherRoleToggle({ counts, fullWidth = false, onChange, value }
   if (counts.assistant === 0) return null;
   const items: [TeacherRoleFilter, string][] = [["all", `Tất cả · ${counts.all}`], ["main", `Dạy chính · ${counts.main}`], ["assistant", `Trợ giảng · ${counts.assistant}`]];
   return (
-    <Box aria-label="Vai trò" role="tablist" sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.control}px`, display: fullWidth ? "grid" : "flex", gridTemplateColumns: "repeat(3, 1fr)", ml: fullWidth ? 0 : 1, p: "2px" }}>
+    <Box aria-label="Vai trò" role="tablist" sx={{ bgcolor: ergTrackBg, borderRadius: `${t.radius.control}px`, display: fullWidth ? "grid" : "flex", gridTemplateColumns: "repeat(3, 1fr)", ml: fullWidth ? 0 : 1, p: "2px" }}>
       {items.map(([key, label]) => (
         <ButtonBase
           aria-selected={value === key} key={key} onClick={() => onChange(key)} role="tab"

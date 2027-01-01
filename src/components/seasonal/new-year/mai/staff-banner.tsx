@@ -17,7 +17,7 @@ const reach = keyframes`0%{opacity:0;transform:translateX(34%) scale(.72)}30%{op
 const sway = keyframes`0%,40%,100%{transform:translate(-50%,-50%) rotate(0)}10%{transform:translate(-50%,-50%) rotate(7deg)}22%{transform:translate(-50%,-50%) rotate(-5deg)}32%{transform:translate(-50%,-50%) rotate(2deg)}`;
 const drift = keyframes`0%{opacity:0;transform:none}4%{opacity:1}30%{opacity:1;transform:translate(-64px,112px) rotate(300deg)}36%,100%{opacity:0;transform:translate(-74px,128px) rotate(340deg)}`;
 
-export default function StaffBanner({ time, phone, phase, greeting, onWish }: StaffBannerProps) {
+export default function StaffBanner({ time, phone, phase, greeting, line, onWish }: StaffBannerProps) {
   const eve = time === "evening";
   const look = maiStaff(eve, phone);
   const layout = phone ? STAFF.phone : STAFF.desktop;
@@ -26,6 +26,7 @@ export default function StaffBanner({ time, phone, phase, greeting, onWish }: St
   const picture = maiUrl(`staff-${eve ? "eve" : "day"}${phone ? "-ph" : ""}`);
   const decoded = useDecoded(picture, maiUrl("sprites"));
   const playState = useOnScreen(box) ? "running" : "paused";
+  const sub = line ?? (phone || phase !== "day" ? null : "Chúc thầy cô một năm mới mạnh khỏe, nhiều niềm vui.");
 
   const wish = (button: HTMLElement) => send(1050, () => {
     if (!decoded) return null;
@@ -80,8 +81,8 @@ export default function StaffBanner({ time, phone, phase, greeting, onWish }: St
       ))}
       <Box sx={look.copy}>
         <GreetingLine component="h2" font="ny-title-mai" sx={look.greeting} text={greeting} />
-        {phone || phase !== "day" ? null : <Typography component="p" sx={look.sub}>Chúc thầy cô một năm mới mạnh khỏe, nhiều niềm vui.</Typography>}
-        {onWish ? <Button onClick={(event) => wish(event.currentTarget)} sx={look.wish} variant="outlined">Gửi lời chúc</Button> : null}
+        {sub ? <Typography component="p" sx={look.sub}>{sub}</Typography> : null}
+        {onWish ? <Button className="erg-on-art" onClick={(event) => wish(event.currentTarget)} sx={look.wish} variant="outlined">Gửi lời chúc</Button> : null}
       </Box>
     </Box>
   );

@@ -1,5 +1,7 @@
 import {
   forwardRef,
+  useEffect,
+  useReducer,
   useRef,
   useState,
   type FormEvent,
@@ -54,7 +56,7 @@ export function AuthFormPanel({
   onRememberMeChange: (rememberMe: boolean) => void;
   onShowPasswordToggle: () => void;
   onLoginFormChange: (value: LoginFormState) => void;
-  /** Resolves when the server has answered; the form stays locked until then. */
+  /** Resolves when the server has answered; the form stays locked until then. A number: seconds this account must wait. */
   onLoginSubmit: (event: FormEvent<HTMLFormElement>) => unknown;
   onForgotPassword: () => void;
   loginTitle?: string;
@@ -67,12 +69,19 @@ export function AuthFormPanel({
   const [capsLockOn, setCapsLockOn] = useState(false);
   const loginTanstackForm = useForm({
     defaultValues: loginForm,
-    onSubmit: async () => { await onLoginSubmit(createHandledSubmitEvent()); },
+    onSubmit: async ({ value }) => {
+      const wait = await onLoginSubmit(createHandledSubmitEvent());
+      if (typeof wait === "number") setBlocked(blockedFor(value.email, wait));
+    },
   });
+  // Too many attempts: this account waits, another pupil on the same computer may sign in at once (erg-system#643).
+  const [blocked, setBlocked] = useState<{ email: string; until: number } | null>(null);
+  const secondsLeft = useSecondsLeft(blocked?.until);
   // A held Enter or a double click submits again before the button is drawn disabled; one login at a time (erg-system#643).
   const sending = useRef(false);
   async function submitOnce() {
     if (sending.current) return;
+    if (blocked && isAhead(blocked.until) && loginTanstackForm.state.values.email === blocked.email) return;
     sending.current = true;
     try {
       await loginTanstackForm.handleSubmit();
@@ -181,16 +190,16 @@ export function AuthFormPanel({
           </ButtonBase>
         </Box>
 
-        <loginTanstackForm.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]}>
-          {([canSubmit, isSubmitting]) => (
+        <loginTanstackForm.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting, secondsLeft > 0 && state.values.email === blocked?.email]}>
+          {([canSubmit, isSubmitting, waiting]) => (
             <Button
               variant="contained"
               fullWidth
               sx={{ minHeight: 44 }}
-              disabled={!canSubmit || isSubmitting}
+              disabled={!canSubmit || isSubmitting || waiting}
               type="submit"
             >
-              {isSubmitting ? "Đang đăng nhập..." : t("auth.login")}
+              {isSubmitting ? "Đang đăng nhập..." : waiting ? `Thử lại sau ${secondsLeft} giây` : t("auth.login")}
             </Button>
           )}
         </loginTanstackForm.Subscribe>
@@ -198,6 +207,25 @@ export function AuthFormPanel({
     </Box>
   );
 }
+
+const blockedFor = (email: string, seconds: number) => ({ email, until: Date.now() + seconds * 1_000 });
+const isAhead = (until: number) => until > Date.now();
+
+/** Whole seconds until {@link until}, counting down; 0 once it passed. */
+function useSecondsLeft(until: number | undefined) {
+  const [, tick] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    if (!until) return;
+    const timer = window.setInterval(() => {
+      tick();
+      if (!isAhead(until)) window.clearInterval(timer);
+    }, 1_000);
+    return () => window.clearInterval(timer);
+  }, [until]);
+  return secondsUntil(until);
+}
+
+const secondsUntil = (until: number | undefined) => (until ? Math.max(0, Math.ceil((until - Date.now()) / 1_000)) : 0);
 
 const AuthField = forwardRef<HTMLInputElement, {
   action?: ReactNode;

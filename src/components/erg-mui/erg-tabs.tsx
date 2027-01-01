@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens as t, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 
 // Canvas `.chips` / `.seg` look for MUI <Tabs>: same tab/tablist semantics, no underline indicator.
 
@@ -34,7 +34,7 @@ export const ergSegmentedTabsSx = {
   minHeight: 42,
   p: "3px",
   borderRadius: `${t.radius.control}px`,
-  bgcolor: t.color.divider,
+  bgcolor: ergTrackBg,
   "& .MuiTabs-indicator": { display: "none" },
   "& .MuiTabs-flexContainer, & .MuiTabs-list": { gap: "2px" },
   "& .MuiTab-root": {

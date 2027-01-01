@@ -66,7 +66,7 @@ export default function ErgPortalHeader({
 
   return (
     <>
-      <AppBar position="sticky" sx={[...toSxArray(portalHeaderAppBarSx(scrolled)), desktopEmpty && { display: { lg: "none" } }]}>
+      <AppBar data-erg-page="header" position="sticky" sx={[...toSxArray(portalHeaderAppBarSx(scrolled)), desktopEmpty && { display: { lg: "none" } }]}>
         <Toolbar sx={{ gap: { xs: 0.5, sm: 1 }, minHeight: { xs: "46px !important", md: "50px !important" }, px: { xs: "12px !important", sm: "16px !important", md: "24px !important" }, position: "relative", zIndex: 1 }}>
           {onMenuOpen ? (
             <IconButton
