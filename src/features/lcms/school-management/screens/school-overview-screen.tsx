@@ -1,6 +1,5 @@
 import FileUploadRoundedIcon from "@mui/icons-material/FileUploadRounded";
 import Button from "@mui/material/Button";
-import { SchoolAssetsCard } from "@/features/ams/schools/school-assets-card";
 import { SchoolOverviewPanel } from "@/features/lcms/school-management/components/school-overview-panel";
 import { SchoolPageShell } from "@/features/lcms/school-management/components/school-page-shell";
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
@@ -51,7 +50,6 @@ export default function SchoolOverviewScreen() {
       }
     >
       <SchoolOverviewPanel school={selectedSchool} />
-      <SchoolAssetsCard schoolId={selectedSchool.id} />
     </SchoolPageShell>
   );
 }
