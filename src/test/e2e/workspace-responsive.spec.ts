@@ -31,7 +31,7 @@ test("Admin and Teacher workspaces keep canonical URLs and fit desktop/mobile vi
     "/admin/schools/list",
     "/admin/content/resources",
     "/admin/content/quiz-bank",
-    "/admin/settings/roles",
+    "/admin/access",
   ];
 
   for (const viewport of [

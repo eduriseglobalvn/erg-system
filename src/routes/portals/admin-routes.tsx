@@ -52,13 +52,12 @@ const timekeepingPage = (name: keyof Awaited<ReturnType<typeof timekeepingPages>
 
 const CONTENT_REDIRECTED_SEGMENTS = ["quiz-bank", "quiz-editor"];
 // Redirect aliases of a renamed screen: they get no page of their own.
-const REDIRECT_ONLY_SEGMENTS = ["setting/setting-center-role", "employees/face-detection"];
+const RETIRED_ROLE_SEGMENTS = ["settings/roles", "settings/permissions", "setting/setting-center-role"];
+const REDIRECT_ONLY_SEGMENTS = [...RETIRED_ROLE_SEGMENTS, "employees/face-detection"];
 
 /** Component of each Admin menu entry; legacy entries without a real screen were removed (owner decision 18/11/2026). */
 function adminPageFor(wPath: string) {
   if (wPath === "access") return page("AdminAccessRoute");
-  if (wPath === "settings/permissions") return page("AdminPermissionsRoute");
-  if (wPath === "settings/roles") return page("AdminRolesRoute");
   if (wPath === "settings/audit-log") return page("AdminAuditLogRoute");
   if (wPath === "employees") return page("AdminEmployeesRoute");
   if (wPath === "employees/access-logs") return page("AdminEmployeeAccessLogsRoute");
@@ -139,14 +138,17 @@ const adminCampaignDetailRoute = createRoute({
   component: inboxPage("AdminCampaignDetailPage"),
 });
 
-// Legacy alias of settings/roles.
-const settingCenterRoleRedirectRoute = createRoute({
-  getParentRoute: () => authedRoute,
-  path: canonicalAdminWorkspacePath("/setting/setting-center-role"),
-  staticData: permissionStaticData(canonicalAdminWorkspacePath("/setting/setting-center-role"), "ADMIN"),
-  beforeLoad: () => {
-    throw redirect({ href: adminPath("/settings/roles"), replace: true });
-  },
+// The read-only role screen and its older aliases became the "Vai trò" tab of the access console.
+const retiredRoleRedirectRoutes = RETIRED_ROLE_SEGMENTS.map((segment) => {
+  const path = canonicalAdminWorkspacePath(`/${segment}`);
+  return createRoute({
+    getParentRoute: () => authedRoute,
+    path,
+    staticData: permissionStaticData(path, "ADMIN"),
+    beforeLoad: () => {
+      throw redirect({ href: `${adminPath("/access")}?tab=roles`, replace: true });
+    },
+  });
 });
 
 // The face-detection screen became timekeeping settings.
@@ -242,7 +244,7 @@ export const adminRoutes = [...legacyAdminContentRoutes, ...legacyIntegrationRou
 /** Children of `_authed`: guarded once by authedBeforeLoad. */
 export const adminAuthedRoutes = [
   questionTypesRoute,
-  settingCenterRoleRedirectRoute,
+  ...retiredRoleRedirectRoutes,
   faceDetectionRedirectRoute,
   adminShellRoute.addChildren([
     adminIndexRoute,

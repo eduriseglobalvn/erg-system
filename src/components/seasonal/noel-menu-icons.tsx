@@ -60,7 +60,6 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Hệ thống": "lock",
   "Tài khoản nhân sự": "ginger",
   "Quản lý truy cập": "lock",
-  "Vai trò & quyền": "lock",
   "Nhật ký đăng nhập": "clock",
   "Nhật ký hệ thống": "note",
   "Hỗ trợ": "mug",
