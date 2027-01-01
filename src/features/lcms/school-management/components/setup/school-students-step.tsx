@@ -18,6 +18,7 @@ import type { SchoolStudentFilters } from "@/features/lcms/school-management/api
 import { useSchoolManagementContext } from "@/features/lcms/school-management/components/school-management-context";
 import { panelTableSx, SchoolPager, SchoolPanel, Segments } from "@/features/lcms/school-management/components/school-ui";
 import { awaitsWithdrawalDecision, isAway, SchoolStudentRollActions } from "@/features/lcms/school-management/components/setup/school-student-roll-actions";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import type { SchoolStudent } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
@@ -43,6 +44,7 @@ export const studentsStepStatus = (value: string | null): Status => STATUSES.fin
 
 /** The students of the school and the office's decisions about them: leave, come back, new password. */
 export function SchoolStudentsStep({ initialStatus = "all" }: { initialStatus?: Status }) {
+  const { canManageStudents } = useSchoolActions();
   const { refetch, selectedSchool: school } = useSchoolManagementContext();
   const [classId, setClassId] = useState(ALL);
   const [page, setPage] = useState(0);
@@ -105,8 +107,8 @@ export function SchoolStudentsStep({ initialStatus = "all" }: { initialStatus?: 
                 </TableCell>
                 <TableCell align="right" sx={{ py: "4px !important", whiteSpace: "nowrap" }}>
                   <Box sx={{ display: "inline-flex", gap: 0.5 }}>
-                    {canManage ? <SchoolStudentRollActions classId={classIdOf(student)} onChanged={refetch} schoolId={school.id} student={student} /> : null}
-                    {isAway(student) ? null : (
+                    {canManage && canManageStudents ? <SchoolStudentRollActions classId={classIdOf(student)} onChanged={refetch} schoolId={school.id} student={student} /> : null}
+                    {isAway(student) || !canManageStudents ? null : (
                       <ErgButton disabled={!classIdOf(student)} onClick={() => setResetTarget({ classId: classIdOf(student), studentId: student.id, studentName: student.fullName })} size="small" variant="text">Cấp lại mật khẩu</ErgButton>
                     )}
                   </Box>

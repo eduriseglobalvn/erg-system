@@ -133,7 +133,7 @@ export function AssignmentsView({ assignments, copy, failed = false, hasMore = f
       {filter === "submitted" && (list.length || !office.length) ? <SubmittedBoard items={list} mobile={mobile} onOpen={onOpenAssignment} /> : null}
       {filter === "overdue" ? <OverdueBoard items={list} mobile={mobile} now={now} onAsk={() => onAskTeacher?.()} onOpen={onOpenAssignment} /> : null}
       {list.length === 0 && lists[filter].length > 0 ? <ErgEmptyState description="Thử từ khoá khác hoặc bỏ lọc môn." icon={<AssignmentOutlined />} title="Không tìm thấy bài phù hợp" /> : null}
-      {loading && !assignments.length ? <ErgLoadingSkeleton rows={4} /> : lists[filter].length === 0 && !office.length ? <ErgEmptyState description={TABS.find((tab) => tab.key === filter)?.empty} icon={<AssignmentOutlined />} title="Chưa có bài trong mục này" /> : null}
+      {loading && !assignments.length ? <ErgLoadingSkeleton rows={4} /> : lists[filter].length === 0 && !office.length ? <ErgEmptyState description={filter === "todo" && lists.overdue.length ? `Không còn bài nào đang mở. Bạn còn ${lists.overdue.length} bài quá hạn, xem ở tab «Quá hạn».` : TABS.find((tab) => tab.key === filter)?.empty} icon={<AssignmentOutlined />} title="Chưa có bài trong mục này" /> : null}
       {hasMore && onLoadMore ? <ErgButton loading={loadingMore} onClick={onLoadMore} sx={{ alignSelf: "center" }} variant="outlined">Xem thêm bài</ErgButton> : null}
     </Stack>
   );

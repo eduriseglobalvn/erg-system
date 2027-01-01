@@ -14,6 +14,7 @@ const crmRoot = "/api/v1/crm";
 const learningOutcomesRoot = "/api/v1/learning-outcomes";
 const enterpriseConnectorsRoot = "/api/v1/enterprise-connectors";
 const notificationsRoot = "/api/v1/notifications";
+const iamRoot = "/api/v1/iam";
 
 export const API_ENDPOINTS = {
   access: {
@@ -55,6 +56,30 @@ export const API_ENDPOINTS = {
   rbac: {
     assignableRoles: "/api/v1/rbac/assignable-roles" as ContractPath,
     catalog: "/api/v1/rbac/catalog" as ContractPath,
+  },
+  // Access console "Quản lý truy cập".
+  iam: {
+    catalog: `${iamRoot}/catalog` as ContractPath,
+    explain: `${iamRoot}/explain` as ContractPath,
+    grants: `${iamRoot}/grants` as ContractPath,
+    grant: (grantId: string) => `${iamRoot}/grants/${encodeApiPathSegment(grantId)}` as ContractPath,
+    groups: `${iamRoot}/groups` as ContractPath,
+    group: (groupId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}` as ContractPath,
+    groupMembers: (groupId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}/members` as ContractPath,
+    groupMember: (groupId: string, userId: string) => `${iamRoot}/groups/${encodeApiPathSegment(groupId)}/members/${encodeApiPathSegment(userId)}` as ContractPath,
+    impersonation: `${iamRoot}/impersonation` as ContractPath,
+    impersonationOf: (userId: string) => `${iamRoot}/impersonation/${encodeApiPathSegment(userId)}` as ContractPath,
+    impersonationStop: `${iamRoot}/impersonation/stop` as ContractPath,
+    meAccess: `${iamRoot}/me/access` as ContractPath,
+    members: `${iamRoot}/members` as ContractPath,
+    member: (userId: string) => `${iamRoot}/members/${encodeApiPathSegment(userId)}` as ContractPath,
+    overview: `${iamRoot}/overview` as ContractPath,
+    roles: `${iamRoot}/roles` as ContractPath,
+    role: (roleId: string) => `${iamRoot}/roles/${encodeApiPathSegment(roleId)}` as ContractPath,
+    rolePreview: (roleId: string) => `${iamRoot}/roles/${encodeApiPathSegment(roleId)}/preview` as ContractPath,
+    roleRestoreDefault: (roleId: string) => `${iamRoot}/roles/${encodeApiPathSegment(roleId)}/restore-default` as ContractPath,
+    scopes: `${iamRoot}/scopes` as ContractPath,
+    screens: `${iamRoot}/screens` as ContractPath,
   },
   help: {
     faqs: "/api/v1/help/faqs" as ContractPath,

@@ -6,6 +6,7 @@ import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/tea
 import type { FoldedSlot } from "@/features/teaching-calendar/domain/overview-model";
 import { dayLabel } from "@/features/teaching-calendar/domain/schedule-copy";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { useCanChangeSlot } from "../slot-change/use-can-change-slot";
 import { ink, tone, type, weight } from "./overview-styles";
 
 type Props = {
@@ -44,11 +45,19 @@ export function OverviewHoverCard({ anchorEl, date, events, onChangeTeacher, onO
         </Box>
         {slot.conflict && slot.schoolShortNames.length > 1 ? <Box sx={{ color: tone.clash.text }}>Trùng giờ ở {slot.schoolShortNames.length} trường.</Box> : null}
         {mainTeacher ? <Box sx={{ color: ink.textMuted }}>Trợ giảng cho {mainTeacher}</Box> : null}
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <ButtonBase onClick={onChangeTeacher} sx={{ ...action, border: `1px solid ${ink.border}`, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: ink.text, px: "10px" }}>Đổi GV</ButtonBase>
-          <ButtonBase onClick={onOpen} sx={{ ...action, color: ink.primary, px: "6px" }}>Mở ô</ButtonBase>
-        </Box>
+        <SlotActions event={events[0]} onChangeTeacher={onChangeTeacher} onOpen={onOpen} />
       </Box>
     </Popper>
+  );
+}
+
+/** Mounted only while the card is open. */
+function SlotActions({ event, onChangeTeacher, onOpen }: Pick<Props, "onChangeTeacher" | "onOpen"> & { event?: TeachingCalendarEvent }) {
+  if (!useCanChangeSlot()(event)) return null;
+  return (
+    <Box sx={{ display: "flex", gap: 1 }}>
+      <ButtonBase onClick={onChangeTeacher} sx={{ ...action, border: `1px solid ${ink.border}`, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: ink.text, px: "10px" }}>Đổi GV</ButtonBase>
+      <ButtonBase onClick={onOpen} sx={{ ...action, color: ink.primary, px: "6px" }}>Mở ô</ButtonBase>
+    </Box>
   );
 }

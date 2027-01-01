@@ -2366,6 +2366,342 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/iam/catalog": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["catalog_1"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/explain": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["explain"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/grants": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["grants"];
+        readonly put?: never;
+        readonly post: operations["grant"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/grants/{grantId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["revoke_1"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch: operations["changeExpiry"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/groups": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["groups"];
+        readonly put?: never;
+        readonly post: operations["createGroup_1"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/groups/{groupId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["group"];
+        readonly put: operations["updateGroup_1"];
+        readonly post?: never;
+        readonly delete: operations["deleteGroup_1"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/groups/{groupId}/members": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["addMembers"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/groups/{groupId}/members/{userId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete: operations["removeMember"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/impersonation": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["state"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/impersonation/{userId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["enter"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/impersonation/stop": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["stop"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/me/access": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["myAccess"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/members": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["members"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/members/{userId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["member"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/overview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["overview"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/roles": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["roles"];
+        readonly put?: never;
+        readonly post: operations["createRole"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/roles/{roleId}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["role"];
+        readonly put: operations["updateRole"];
+        readonly post?: never;
+        readonly delete: operations["deleteRole"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/roles/{roleId}/preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["previewRole"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/roles/{roleId}/restore-default": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post: operations["restoreRole"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/scopes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["scopes"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/iam/screens": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get: operations["screens"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/lcms/enrollments": {
         readonly parameters: {
             readonly query?: never;
@@ -4520,7 +4856,7 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         readonly post?: never;
-        readonly delete: operations["revoke_1"];
+        readonly delete: operations["revoke_2"];
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
@@ -6610,6 +6946,10 @@ export interface components {
             /** Format: int64 */
             readonly version?: number;
         };
+        readonly AccessMatrix: {
+            readonly products?: readonly components["schemas"]["MatrixProduct"][];
+            readonly roles?: readonly components["schemas"]["MatrixRole"][];
+        };
         readonly Accessory: {
             readonly kind?: string;
             readonly serial?: string;
@@ -6653,6 +6993,21 @@ export interface components {
             readonly userId?: string;
             readonly userName?: string;
         };
+        readonly ActionView: {
+            readonly code?: string;
+            /** @enum {string} */
+            readonly dataClass?: "NORMAL" | "MONEY" | "PERSONAL";
+            readonly label?: string;
+            readonly permissions?: readonly string[];
+        };
+        readonly ActivityDay: {
+            /** Format: int64 */
+            readonly actions?: number;
+            /** Format: date */
+            readonly date?: string;
+            /** Format: int64 */
+            readonly denied?: number;
+        };
         readonly ActivityEntry: {
             readonly action?: string;
             readonly actorId?: string;
@@ -6685,6 +7040,9 @@ export interface components {
             readonly target_user_id?: string;
             readonly user_id?: string;
         };
+        readonly AddGroupMembersRequest: {
+            readonly userIds: readonly string[];
+        };
         readonly AddPathNodeRequest: {
             readonly contentKind: string;
             readonly contentRefId: string;
@@ -6698,6 +7056,7 @@ export interface components {
             readonly roles: readonly string[];
         };
         readonly AdminCreateUserRequest: {
+            readonly accountType?: string;
             readonly credentialDelivery: string;
             readonly fullName: string;
             readonly phone?: string;
@@ -7238,6 +7597,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseCatalogView: {
+            readonly data?: components["schemas"]["CatalogView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseCertificateResponse: {
             readonly data?: components["schemas"]["CertificateResponse"];
             readonly errors?: unknown;
@@ -7722,6 +8092,28 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseEntryState: {
+            readonly data?: components["schemas"]["EntryState"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseExplainView: {
+            readonly data?: components["schemas"]["ExplainView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseExplanationContext: {
             readonly data?: components["schemas"]["ExplanationContext"];
             readonly errors?: unknown;
@@ -7790,6 +8182,28 @@ export interface components {
         };
         readonly ApiResponseGradeSyncResponse: {
             readonly data?: components["schemas"]["GradeSyncResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseGrantView: {
+            readonly data?: components["schemas"]["GrantView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseGroupDetail: {
+            readonly data?: components["schemas"]["GroupDetail"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -8129,6 +8543,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListGroupSummary: {
+            readonly data?: readonly components["schemas"]["GroupSummary"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListHolidayConfig: {
             readonly data?: readonly components["schemas"]["HolidayConfig"][];
             readonly errors?: unknown;
@@ -8360,6 +8785,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseListRoleSummary: {
+            readonly data?: readonly components["schemas"]["RoleSummary"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseListRoleUser: {
             readonly data?: readonly components["schemas"]["RoleUser"][];
             readonly errors?: unknown;
@@ -8428,6 +8864,28 @@ export interface components {
         };
         readonly ApiResponseListSchoolCandidate: {
             readonly data?: readonly components["schemas"]["SchoolCandidate"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListScopeOption: {
+            readonly data?: readonly components["schemas"]["ScopeOption"][];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseListScreenView: {
+            readonly data?: readonly components["schemas"]["ScreenView"][];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -8641,6 +9099,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseMemberDetail: {
+            readonly data?: components["schemas"]["MemberDetail"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponseMonthView: {
             readonly data?: components["schemas"]["MonthView"];
             readonly errors?: unknown;
@@ -8654,6 +9123,17 @@ export interface components {
         };
         readonly ApiResponseMovement: {
             readonly data?: components["schemas"]["Movement"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseMyAccess: {
+            readonly data?: components["schemas"]["MyAccess"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -8729,6 +9209,17 @@ export interface components {
             /** Format: date-time */
             readonly timestamp?: string;
         };
+        readonly ApiResponseOverviewView: {
+            readonly data?: components["schemas"]["OverviewView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
         readonly ApiResponsePackageResponse: {
             readonly data?: components["schemas"]["PackageResponse"];
             readonly errors?: unknown;
@@ -8786,6 +9277,28 @@ export interface components {
         };
         readonly ApiResponsePageResponseNotificationItemResponse: {
             readonly data?: components["schemas"]["PageResponseNotificationItemResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponsePageViewGrantView: {
+            readonly data?: components["schemas"]["PageViewGrantView"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponsePageViewMemberView: {
+            readonly data?: components["schemas"]["PageViewMemberView"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -9204,6 +9717,28 @@ export interface components {
         };
         readonly ApiResponseRevokeSessionResponse: {
             readonly data?: components["schemas"]["RevokeSessionResponse"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseRoleDetail: {
+            readonly data?: components["schemas"]["RoleDetail"];
+            readonly errors?: unknown;
+            readonly message?: string;
+            readonly path?: string;
+            readonly request_id?: string;
+            /** Format: int32 */
+            readonly statusCode?: number;
+            /** Format: date-time */
+            readonly timestamp?: string;
+        };
+        readonly ApiResponseRolePreview: {
+            readonly data?: components["schemas"]["RolePreview"];
             readonly errors?: unknown;
             readonly message?: string;
             readonly path?: string;
@@ -10429,6 +10964,13 @@ export interface components {
             readonly assetIds?: readonly string[];
             readonly changes?: components["schemas"]["BulkChanges"];
         };
+        readonly ButtonView: {
+            readonly also?: readonly string[];
+            readonly code?: string;
+            readonly label?: string;
+            readonly permission?: string;
+            readonly roles?: readonly string[];
+        };
         readonly CalendarBatchDetailResponse: {
             readonly academicYear?: string;
             readonly applyFrom?: string;
@@ -10853,6 +11395,10 @@ export interface components {
             readonly rows?: readonly components["schemas"]["CaptureRow"][];
             readonly schoolName?: string;
         };
+        readonly CatalogView: {
+            readonly products?: readonly components["schemas"]["ProductView"][];
+            readonly scopeTypes?: readonly components["schemas"]["ScopeTypeView"][];
+        };
         readonly Category: {
             readonly code?: string;
             /** Format: int32 */
@@ -11276,6 +11822,18 @@ export interface components {
             readonly sortOrder: number;
             readonly status?: string;
         };
+        readonly CreateGrantRequest: {
+            readonly confirmExternalWrite?: boolean;
+            /** Format: date-time */
+            readonly expiresAt?: string;
+            readonly principalId: string;
+            /** @enum {string} */
+            readonly principalType: "USER" | "GROUP";
+            readonly reason?: string;
+            readonly roleId: string;
+            readonly scopeId?: string;
+            readonly scopeType: string;
+        };
         readonly CreateHandoverRequest: {
             readonly checklist: readonly components["schemas"]["HandoverChecklistItem"][];
             readonly leadId: string;
@@ -11387,6 +11945,13 @@ export interface components {
             readonly docVersion?: number;
             readonly draftId?: string;
             readonly quizId?: string;
+        };
+        readonly CreateRoleRequest: {
+            readonly actions: readonly string[];
+            readonly basedOn?: string;
+            readonly description?: string;
+            readonly label: string;
+            readonly scopeTypes: readonly string[];
         };
         readonly CreateRoomRequest: {
             readonly roomName?: string;
@@ -11982,6 +12547,14 @@ export interface components {
             readonly classId: string;
             readonly studentId: string;
         };
+        readonly EnterRequest: {
+            readonly reason?: string;
+        };
+        readonly EntryState: {
+            readonly byName?: string;
+            readonly byUserId?: string;
+            readonly entered?: boolean;
+        };
         readonly EvaluateCompletionRequest: {
             readonly completedContentRefIds: readonly string[];
             readonly evidenceRef: string;
@@ -11993,6 +12566,19 @@ export interface components {
             readonly kind?: string;
             readonly label?: string;
             readonly ref?: string;
+        };
+        readonly ExplainReason: {
+            readonly grantId?: string;
+            readonly roleLabel?: string;
+            readonly scopeLabel?: string;
+            /** @enum {string} */
+            readonly source?: "DIRECT" | "GROUP";
+            readonly viaGroupName?: string;
+        };
+        readonly ExplainView: {
+            readonly allowed?: boolean;
+            readonly missing?: readonly string[];
+            readonly reasons?: readonly components["schemas"]["ExplainReason"][];
         };
         readonly ExplanationContext: {
             readonly attemptedIn?: string;
@@ -12057,6 +12643,65 @@ export interface components {
             readonly existing?: number;
             readonly grades?: readonly components["schemas"]["GradeResponse"][];
         };
+        readonly GrantCounts: {
+            /** Format: int32 */
+            readonly expiringIn30Days?: number;
+            /** Format: int32 */
+            readonly total?: number;
+            /** Format: int32 */
+            readonly withExpiry?: number;
+        };
+        readonly GrantView: {
+            /** Format: date-time */
+            readonly expiresAt?: string;
+            /** Format: date-time */
+            readonly grantedAt?: string;
+            readonly grantedBy?: string;
+            readonly grantedByName?: string;
+            readonly id?: string;
+            readonly principalId?: string;
+            readonly principalName?: string;
+            /** @enum {string} */
+            readonly principalType?: "USER" | "GROUP";
+            readonly reason?: string;
+            readonly roleId?: string;
+            readonly roleKind?: string;
+            readonly roleLabel?: string;
+            readonly scopeId?: string;
+            readonly scopeLabel?: string;
+            readonly scopeType?: string;
+            /** @enum {string} */
+            readonly source?: "DIRECT" | "GROUP";
+            /** @enum {string} */
+            readonly status?: "ACTIVE" | "EXPIRED" | "REVOKED";
+            readonly viaGroupId?: string;
+            readonly viaGroupName?: string;
+        };
+        readonly GroupDetail: {
+            readonly description?: string;
+            readonly grants?: readonly components["schemas"]["GrantView"][];
+            readonly id?: string;
+            readonly members?: readonly components["schemas"]["GroupMember"][];
+            readonly name?: string;
+        };
+        readonly GroupMember: {
+            readonly email?: string;
+            readonly external?: boolean;
+            readonly fullName?: string;
+            readonly userId?: string;
+        };
+        readonly GroupRequest: {
+            readonly description?: string;
+            readonly name: string;
+        };
+        readonly GroupSummary: {
+            readonly description?: string;
+            readonly grants?: readonly components["schemas"]["GrantView"][];
+            readonly id?: string;
+            /** Format: int32 */
+            readonly memberCount?: number;
+            readonly name?: string;
+        };
         readonly HandoverChecklistItem: {
             readonly done?: boolean;
             readonly id: string;
@@ -12086,6 +12731,12 @@ export interface components {
             readonly category?: string;
             readonly id?: string;
             readonly question?: string;
+        };
+        readonly HolderCount: {
+            /** Format: int32 */
+            readonly count?: number;
+            readonly label?: string;
+            readonly roleId?: string;
         };
         readonly HolidayCommand: {
             readonly confirmPast?: boolean;
@@ -12590,6 +13241,21 @@ export interface components {
             /** Format: int32 */
             readonly updated?: number;
         };
+        readonly MatrixCell: {
+            /** Format: int32 */
+            readonly enabled?: number;
+            /** Format: int32 */
+            readonly total?: number;
+        };
+        readonly MatrixProduct: {
+            readonly code?: string;
+            readonly label?: string;
+        };
+        readonly MatrixRole: {
+            readonly cells?: readonly components["schemas"]["MatrixCell"][];
+            readonly label?: string;
+            readonly roleId?: string;
+        };
         readonly MediaCommitRequest: {
             /** Format: int32 */
             readonly height?: number;
@@ -12618,6 +13284,30 @@ export interface components {
             readonly storageKey?: string;
             readonly uploadUrl?: string;
             readonly url?: string;
+        };
+        readonly MemberDetail: {
+            readonly accountType?: string;
+            readonly email?: string;
+            readonly external?: boolean;
+            readonly fullName?: string;
+            readonly grants?: readonly components["schemas"]["GrantView"][];
+            /** Format: date-time */
+            readonly lastLoginAt?: string;
+            readonly products?: readonly components["schemas"]["ProductAccess"][];
+            readonly screens?: readonly components["schemas"]["ScreenRef"][];
+            readonly status?: string;
+            readonly userId?: string;
+        };
+        readonly MemberView: {
+            readonly accountType?: string;
+            readonly email?: string;
+            readonly external?: boolean;
+            readonly fullName?: string;
+            readonly grants?: readonly components["schemas"]["GrantView"][];
+            /** Format: date-time */
+            readonly lastLoginAt?: string;
+            readonly status?: string;
+            readonly userId?: string;
         };
         readonly Meta: {
             /** Format: int32 */
@@ -12713,6 +13403,15 @@ export interface components {
         readonly MovementStatusChange: {
             readonly status?: string;
         };
+        readonly MyAccess: {
+            readonly buttons?: {
+                readonly [key: string]: readonly string[];
+            };
+            readonly permissions?: readonly string[];
+            readonly routes?: components["schemas"]["MyRoutes"];
+            readonly screens?: readonly string[];
+            readonly widgets?: readonly string[];
+        };
         readonly MyPracticeAssignment: {
             readonly app?: string;
             /** Format: int32 */
@@ -12738,6 +13437,10 @@ export interface components {
             readonly taskCount?: number;
             readonly teacherName?: string;
             readonly title?: string;
+        };
+        readonly MyRoutes: {
+            readonly allowed?: readonly components["schemas"]["OpenRoute"][];
+            readonly known?: readonly string[];
         };
         readonly MyTeachingMonth: {
             readonly assistantRows?: readonly components["schemas"]["TeachingRow"][];
@@ -12848,6 +13551,11 @@ export interface components {
             readonly seatNo?: number;
             readonly serial?: string;
         };
+        readonly OpenRoute: {
+            readonly code?: string;
+            readonly path?: string;
+            readonly portal?: string;
+        };
         readonly OpportunityResponse: {
             readonly academicYear?: string;
             readonly code?: string;
@@ -12873,6 +13581,20 @@ export interface components {
             readonly retried?: number;
             /** Format: int32 */
             readonly sent?: number;
+        };
+        readonly OverviewView: {
+            readonly activity?: readonly components["schemas"]["ActivityDay"][];
+            /** Format: int64 */
+            readonly denied14Days?: number;
+            readonly grants?: components["schemas"]["GrantCounts"];
+            /** Format: int32 */
+            readonly groups?: number;
+            readonly holders?: readonly components["schemas"]["HolderCount"][];
+            readonly matrix?: components["schemas"]["AccessMatrix"];
+            /** Format: int32 */
+            readonly members?: number;
+            readonly review?: readonly components["schemas"]["ReviewItem"][];
+            readonly roles?: components["schemas"]["RoleCounts"];
         };
         readonly PackageResponse: {
             readonly artifactKey?: string;
@@ -12956,6 +13678,24 @@ export interface components {
             readonly totalItems?: number;
             /** Format: int32 */
             readonly totalPages?: number;
+        };
+        readonly PageViewGrantView: {
+            readonly items?: readonly components["schemas"]["GrantView"][];
+            /** Format: int32 */
+            readonly page?: number;
+            /** Format: int32 */
+            readonly size?: number;
+            /** Format: int64 */
+            readonly total?: number;
+        };
+        readonly PageViewMemberView: {
+            readonly items?: readonly components["schemas"]["MemberView"][];
+            /** Format: int32 */
+            readonly page?: number;
+            /** Format: int32 */
+            readonly size?: number;
+            /** Format: int64 */
+            readonly total?: number;
         };
         readonly PairLabel: {
             readonly assetCode?: string;
@@ -13357,6 +14097,9 @@ export interface components {
             };
             readonly simulated_permissions?: readonly string[];
         };
+        readonly PreviewRoleRequest: {
+            readonly actions: readonly string[];
+        };
         readonly PrintJob: {
             readonly code?: string;
             /** Format: int32 */
@@ -13370,6 +14113,19 @@ export interface components {
             /** Format: date-time */
             readonly printedAt?: string;
             readonly title?: string;
+        };
+        readonly ProductAccess: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly enabledActions?: number;
+            readonly label?: string;
+            /** Format: int32 */
+            readonly totalActions?: number;
+        };
+        readonly ProductView: {
+            readonly code?: string;
+            readonly label?: string;
+            readonly resources?: readonly components["schemas"]["ResourceView"][];
         };
         readonly ProfileResponse: {
             readonly address?: string;
@@ -13843,6 +14599,11 @@ export interface components {
             readonly matched?: readonly components["schemas"]["RecipientCard"][];
             readonly notFound?: readonly string[];
         };
+        readonly ResourceView: {
+            readonly actions?: readonly components["schemas"]["ActionView"][];
+            readonly code?: string;
+            readonly label?: string;
+        };
         readonly RetakeGrant: {
             readonly assignmentId?: string;
             readonly grantedAt?: string;
@@ -13865,6 +14626,15 @@ export interface components {
             readonly program: string;
             /** Format: int32 */
             readonly studentsPerClass?: number;
+        };
+        readonly ReviewItem: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly count?: number;
+            readonly detail?: string;
+            /** @enum {string} */
+            readonly severity?: "INFO" | "WARN" | "RISK";
+            readonly title?: string;
         };
         readonly RevokeCertificateRequest: {
             /** Format: int64 */
@@ -13890,6 +14660,54 @@ export interface components {
             readonly revokedAt?: string;
             readonly success?: boolean;
         };
+        readonly RoleActionView: {
+            readonly code?: string;
+            /** @enum {string} */
+            readonly dataClass?: "NORMAL" | "MONEY" | "PERSONAL";
+            readonly defaultEnabled?: boolean;
+            readonly enabled?: boolean;
+            readonly label?: string;
+            readonly locked?: boolean;
+        };
+        readonly RoleCounts: {
+            /** Format: int32 */
+            readonly builtIn?: number;
+            /** Format: int32 */
+            readonly custom?: number;
+            /** Format: int32 */
+            readonly locked?: number;
+            /** Format: int32 */
+            readonly total?: number;
+        };
+        readonly RoleDetail: {
+            readonly canDo?: readonly string[];
+            readonly cannotDo?: readonly string[];
+            readonly otherPermissions?: readonly string[];
+            readonly products?: readonly components["schemas"]["RoleProductView"][];
+            readonly role?: components["schemas"]["RoleSummary"];
+        };
+        readonly RolePreview: {
+            readonly added?: readonly components["schemas"]["SwitchChange"][];
+            /** Format: int32 */
+            readonly affectedUsers?: number;
+            readonly removed?: readonly components["schemas"]["SwitchChange"][];
+            readonly screensGained?: readonly string[];
+            readonly screensLost?: readonly string[];
+        };
+        readonly RoleProductView: {
+            readonly code?: string;
+            /** Format: int32 */
+            readonly enabledActions?: number;
+            readonly label?: string;
+            readonly resources?: readonly components["schemas"]["RoleResourceView"][];
+            /** Format: int32 */
+            readonly totalActions?: number;
+        };
+        readonly RoleResourceView: {
+            readonly actions?: readonly components["schemas"]["RoleActionView"][];
+            readonly code?: string;
+            readonly label?: string;
+        };
         readonly RoleResponse: {
             /** Format: date-time */
             readonly createdAt?: string;
@@ -13906,6 +14724,32 @@ export interface components {
             readonly updatedBy?: string;
             /** Format: int32 */
             readonly userCount?: number;
+        };
+        readonly RoleSummary: {
+            /** Format: int32 */
+            readonly adjusted?: number;
+            readonly basedOn?: string;
+            readonly code?: string;
+            readonly description?: string;
+            /** Format: int32 */
+            readonly enabledActions?: number;
+            readonly exclusive?: boolean;
+            readonly externalAllowed?: boolean;
+            /** Format: int32 */
+            readonly holders?: number;
+            readonly id?: string;
+            readonly kind?: string;
+            readonly label?: string;
+            readonly position?: string;
+            readonly scopeTypes?: readonly string[];
+            readonly shortLabel?: string;
+            readonly status?: string;
+            /** Format: int32 */
+            readonly totalActions?: number;
+            /** Format: date-time */
+            readonly updatedAt?: string;
+            /** Format: int64 */
+            readonly version?: number;
         };
         readonly RoleUser: {
             readonly email?: string;
@@ -14268,6 +15112,34 @@ export interface components {
             readonly scopeType?: string;
             readonly tenantId?: string;
             readonly userId?: string;
+        };
+        readonly ScopeOption: {
+            readonly id?: string;
+            readonly label?: string;
+            readonly parentLabel?: string;
+            readonly type?: string;
+        };
+        readonly ScopeTypeView: {
+            readonly code?: string;
+            readonly label?: string;
+        };
+        readonly ScreenRef: {
+            readonly code?: string;
+            readonly label?: string;
+            readonly portalLabel?: string;
+        };
+        readonly ScreenView: {
+            readonly buttons?: readonly components["schemas"]["ButtonView"][];
+            readonly code?: string;
+            readonly group?: string;
+            readonly label?: string;
+            readonly open?: readonly string[];
+            readonly path?: string;
+            readonly portal?: string;
+            readonly portalLabel?: string;
+            readonly requires?: readonly (readonly string[])[];
+            readonly roles?: readonly string[];
+            readonly widgets?: readonly components["schemas"]["WidgetView"][];
         };
         readonly Seat: {
             readonly assetIds?: readonly string[];
@@ -14790,6 +15662,10 @@ export interface components {
             /** Format: int32 */
             readonly latestScore?: number;
         };
+        readonly SwitchChange: {
+            readonly label?: string;
+            readonly ref?: string;
+        };
         readonly SyncPreviewResponse: {
             /** Format: int32 */
             readonly additions?: number;
@@ -15232,6 +16108,10 @@ export interface components {
             readonly sortOrder?: number;
             readonly status?: string;
         };
+        readonly UpdateGrantRequest: {
+            /** Format: date-time */
+            readonly expiresAt?: string;
+        };
         readonly UpdateLeadStatusRequest: {
             /** Format: int64 */
             readonly expectedVersion: number;
@@ -15291,6 +16171,14 @@ export interface components {
             readonly groupId?: string;
             readonly recipientMode?: string;
             readonly studentIds?: readonly string[];
+        };
+        readonly UpdateRoleRequest: {
+            readonly actions: readonly string[];
+            readonly description?: string;
+            readonly label?: string;
+            readonly scopeTypes?: readonly string[];
+            /** Format: int64 */
+            readonly version: number;
         };
         readonly UpdateSchoolRequest: {
             readonly address?: string;
@@ -15425,6 +16313,14 @@ export interface components {
         readonly WebPushKeysRequest: {
             readonly auth?: string;
             readonly p256dh?: string;
+        };
+        readonly WidgetView: {
+            readonly code?: string;
+            /** @enum {string} */
+            readonly dataClass?: "NORMAL" | "MONEY" | "PERSONAL";
+            readonly label?: string;
+            readonly permission?: string;
+            readonly roles?: readonly string[];
         };
         readonly WorkspacePage: {
             readonly hasMore?: boolean;
@@ -19757,6 +20653,675 @@ export interface operations {
             };
         };
     };
+    readonly catalog_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseCatalogView"];
+                };
+            };
+        };
+    };
+    readonly explain: {
+        readonly parameters: {
+            readonly query: {
+                readonly action?: string;
+                readonly permission?: string;
+                readonly scopeId?: string;
+                readonly scopeType?: string;
+                readonly userId: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseExplainView"];
+                };
+            };
+        };
+    };
+    readonly grants: {
+        readonly parameters: {
+            readonly query?: {
+                readonly expiringWithinDays?: number;
+                readonly page?: number;
+                readonly principalId?: string;
+                readonly principalType?: string;
+                readonly roleId?: string;
+                readonly size?: number;
+                readonly status?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePageViewGrantView"];
+                };
+            };
+        };
+    };
+    readonly grant: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateGrantRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGrantView"];
+                };
+            };
+        };
+    };
+    readonly revoke_1: {
+        readonly parameters: {
+            readonly query?: {
+                readonly reason?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly grantId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly changeExpiry: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly grantId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UpdateGrantRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGrantView"];
+                };
+            };
+        };
+    };
+    readonly groups: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListGroupSummary"];
+                };
+            };
+        };
+    };
+    readonly createGroup_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGroupDetail"];
+                };
+            };
+        };
+    };
+    readonly group: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly groupId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGroupDetail"];
+                };
+            };
+        };
+    };
+    readonly updateGroup_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly groupId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGroupDetail"];
+                };
+            };
+        };
+    };
+    readonly deleteGroup_1: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly groupId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly addMembers: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly groupId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AddGroupMembersRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseGroupDetail"];
+                };
+            };
+        };
+    };
+    readonly removeMember: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly groupId: string;
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly state: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseEntryState"];
+                };
+            };
+        };
+    };
+    readonly enter: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["EnterRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseAuthResponse"];
+                };
+            };
+        };
+    };
+    readonly stop: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseEntryState"];
+                };
+            };
+        };
+    };
+    readonly myAccess: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMyAccess"];
+                };
+            };
+        };
+    };
+    readonly members: {
+        readonly parameters: {
+            readonly query?: {
+                readonly dormantDays?: number;
+                readonly external?: boolean;
+                readonly page?: number;
+                readonly query?: string;
+                readonly roleId?: string;
+                readonly scopeId?: string;
+                readonly scopeType?: string;
+                readonly size?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponsePageViewMemberView"];
+                };
+            };
+        };
+    };
+    readonly member: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly userId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseMemberDetail"];
+                };
+            };
+        };
+    };
+    readonly overview: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseOverviewView"];
+                };
+            };
+        };
+    };
+    readonly roles: {
+        readonly parameters: {
+            readonly query?: {
+                readonly kind?: string;
+                readonly query?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListRoleSummary"];
+                };
+            };
+        };
+    };
+    readonly createRole: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateRoleRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    readonly role: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly roleId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    readonly updateRole: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly roleId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UpdateRoleRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    readonly deleteRole: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly roleId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly previewRole: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly roleId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PreviewRoleRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRolePreview"];
+                };
+            };
+        };
+    };
+    readonly restoreRole: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly roleId: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseRoleDetail"];
+                };
+            };
+        };
+    };
+    readonly scopes: {
+        readonly parameters: {
+            readonly query: {
+                readonly parentId?: string;
+                readonly query?: string;
+                readonly type: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListScopeOption"];
+                };
+            };
+        };
+    };
+    readonly screens: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "*/*": components["schemas"]["ApiResponseListScreenView"];
+                };
+            };
+        };
+    };
     readonly enroll: {
         readonly parameters: {
             readonly query?: never;
@@ -23623,7 +25188,7 @@ export interface operations {
             };
         };
     };
-    readonly revoke_1: {
+    readonly revoke_2: {
         readonly parameters: {
             readonly query?: {
                 readonly portal?: string;

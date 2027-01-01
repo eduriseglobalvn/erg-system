@@ -17,6 +17,7 @@ import Typography from "@mui/material/Typography";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatListTimeVi } from "@/domain/formatters/format-date";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
@@ -38,8 +39,9 @@ export function SupportPopup({ fullPagePath }: { fullPagePath: string }) {
   const onFullPage = useLocation({ select: (location) => location.pathname === fullPagePath });
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState<ChatConversation | null>(null);
+  const allowed = useMyAccess().canButton("admin.support", "answer");
   // Same cache as the unfiltered «Hỗ trợ» page. shortcut: first page only, like there.
-  const queue = useQuery({ queryKey: chatKeys.supportQueue({}), queryFn: ({ signal }) => loadSupportQueue("lcms", {}, signal), refetchInterval: POLL_MS, retry: false });
+  const queue = useQuery({ enabled: allowed, queryKey: chatKeys.supportQueue({}), queryFn: ({ signal }) => loadSupportQueue("lcms", {}, signal), refetchInterval: POLL_MS, retry: false });
   const staff = useQuery({ enabled: queue.isSuccess, queryKey: chatKeys.supportStaff, queryFn: ({ signal }) => loadSupportStaff("lcms", signal) }).data ?? [];
   useInboxRealtime(queue.isSuccess); // staff count as online on every admin page
   if (mobile || onFullPage || !queue.isSuccess) return null;

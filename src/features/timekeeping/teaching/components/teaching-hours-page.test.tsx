@@ -6,6 +6,12 @@ import { listEmployees } from "@/features/employee-management/api/employee-manag
 import type { EmployeeList, EmployeeListFilters } from "@/features/employee-management/types/employee-management";
 import { TeachingHoursPage } from "./teaching-hours-page";
 
+const viewer = vi.hoisted(() => ({ readOnly: false }));
+vi.mock("@/platform/auth/access/my-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/platform/auth/access/my-access")>();
+  const { moneyReaderAccess: answer } = await import("@/test/fixtures/my-access-fixtures");
+  return { ...real, useMyAccess: () => real.createMyAccessView(viewer.readOnly ? answer : null, {}) };
+});
 vi.mock("@/features/employee-management/api/employee-management-api", async (actual) => ({ ...(await actual<object>()), listEmployees: vi.fn() }));
 const page = vi.hoisted(() => ({ search: {} as Record<string, unknown>, update: vi.fn(), periods: vi.fn(), month: { rows: [] } as object }));
 // No month sheet has a lesson: the teacher options must not come from one.
@@ -42,6 +48,15 @@ describe("TeachingHoursPage teacher filter", () => {
     page.month = { rows: [] };
     page.update.mockReset();
     page.periods.mockReset();
+    viewer.readOnly = false;
+  });
+
+  it("shows the periods without asking for the staff list when the viewer may not read it", async () => {
+    viewer.readOnly = true;
+    renderPage();
+    expect(await screen.findByText("GV Có Tiết")).toBeInTheDocument();
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(listEmployees).not.toHaveBeenCalled();
   });
 
   it("asks for the chosen teacher type and lists only its people", async () => {

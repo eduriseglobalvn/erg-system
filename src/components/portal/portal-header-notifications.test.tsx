@@ -213,6 +213,7 @@ describe("header bell", () => {
     ["/teacher/home", "lms"],
     ["/student", "elearning"],
     ["/crm/leads", "crm"],
+    ["/ams/assets", "ams"],
     ["/calendar", "lms"],
   ])("reads the %s feed through portal %s, the same session the inbox page uses", (path, portal) => {
     pathname = path;

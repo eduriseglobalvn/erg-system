@@ -12,6 +12,7 @@ import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { useAdminTimesheet, useAdminTimesheetAll, useTimekeepingSchools } from "../api/timekeeping-admin-query";
 import { dayMonth, monthLabel, shiftPeriod, unitsVi } from "../components/my-timesheet/timesheet-summary";
 import { periodOf } from "../components/punch/punch-format";
@@ -43,6 +44,7 @@ function periodRange(period: string) {
  * `?schoolId=&period=`; «Tất cả cơ sở» swaps the grid for the merged read-only view (no lock, no cell action).
  */
 export function AdminTimesheetPage() {
+  const canEdit = useMyAccess().canButton("admin.timesheet", "edit");
   const { search, update } = useAdminSearch("/employees/timesheet");
   const schools = useTimekeepingSchools();
   const currentPeriod = periodOf(new Date());
@@ -94,7 +96,7 @@ export function AdminTimesheetPage() {
         ) : (
           <>
             <ErgButton disabled={!schoolId} loading={exporting} onClick={() => (data?.stage === "LOCKED" ? void runExport() : setConfirmExport(true))} startIcon={<FileDownloadOutlinedIcon />} variant="outlined">Xuất cho tính lương</ErgButton>
-            {data?.stage ? <PeriodLockAction period={period} schoolId={schoolId} stage={data.stage} /> : null}
+            {data?.stage && canEdit ? <PeriodLockAction period={period} schoolId={schoolId} stage={data.stage} /> : null}
           </>
         )}
         title={`Bảng công tháng ${period.slice(5)}/${period.slice(0, 4)}`}

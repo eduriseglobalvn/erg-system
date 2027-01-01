@@ -22,6 +22,7 @@ import { MonitorTeachingTab } from "@/features/lcms/school-management/monitoring
 import { buildMonitorView, type MonitorView } from "@/features/lcms/school-management/monitoring/monitor-view";
 import { SchoolPicker } from "@/features/lcms/school-management/monitoring/school-picker";
 import { MONITOR_WEEKS, trainingMonitorQuery } from "@/features/lcms/school-management/monitoring/training-monitor-api";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 
 const TABS: ReadonlyArray<{ Panel: ComponentType<{ view: MonitorView }>; id: string; label: string }> = [
@@ -35,6 +36,7 @@ const TABS: ReadonlyArray<{ Panel: ComponentType<{ view: MonitorView }>; id: str
 export default function SchoolReportsScreen() {
   const search = useLocation({ select: (location) => location.searchStr });
   const navigate = useNavigate();
+  const { canButton } = useMyAccess();
   const params = new URLSearchParams(search);
   const schoolId = params.get("schoolId") || null;
   const tab = TABS.find((item) => item.id === params.get("view")) ?? TABS[0];
@@ -79,7 +81,7 @@ export default function SchoolReportsScreen() {
         <>
           <SchoolPicker onChange={(school) => openTab({ schoolId: school })} schools={all.data.units.map((unit) => ({ district: unit.district, id: unit.id, name: unit.name, quality: quality(lastWeek(unit)) }))} value={known} />
           <Segments label="Khoảng thời gian" onChange={setWeekCount} options={[[4, "4 tuần"], [8, "8 tuần"], [MONITOR_WEEKS, "12 tuần"]]} value={weekCount} />
-          <ErgButton disabled={!view} onClick={() => { if (view) void exportMonitor(view); }} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Xuất báo cáo</ErgButton>
+          {canButton("admin.training_monitor", "export") ? <ErgButton disabled={!view} onClick={() => { if (view) void exportMonitor(view); }} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Xuất báo cáo</ErgButton> : null}
         </>
       ) : undefined}
       facts={facts}

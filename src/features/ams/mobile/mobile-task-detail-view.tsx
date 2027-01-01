@@ -5,6 +5,7 @@ import { ErgButton, ErgStatusChip, ErgTextField } from "@/components/erg-mui";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { useAmsIncident, useAmsTasks, useAmsUpdateIncidentMutation } from "@/features/ams/api/ams-query";
 import { AmsKeyValue, AmsQueryState } from "@/features/ams/components/ams-ui";
+import { useAmsAccess } from "@/features/ams/hooks/use-ams-access";
 import { MobileTopBar } from "@/features/ams/mobile/mobile-top-bar";
 import { MobileCard, useGo } from "@/features/ams/mobile/mobile-ui";
 import { taskStatusLabel, taskStatusTone } from "@/features/ams/mobile/task-labels";
@@ -17,6 +18,7 @@ export function MobileTaskDetailView({ taskId }: { taskId: string }) {
   const incident = useAmsIncident(task?.kind === "incident" ? task.refId : "").data;
   const update = useAmsUpdateIncidentMutation();
   // Cause / action are not part of the incident API yet: kept locally until the backend takes them.
+  const { canResolveIncident } = useAmsAccess();
   const [cause, setCause] = useState("");
   const [action, setAction] = useState("");
 
@@ -46,7 +48,7 @@ export function MobileTaskDetailView({ taskId }: { taskId: string }) {
               </>
             ) : null}
           </MobileCard>
-          {incident ? (
+          {incident && canResolveIncident ? (
             <>
               <MobileCard title="Kết quả xử lý">
                 <ErgTextField fullWidth label="Nguyên nhân" onChange={(e) => setCause(e.target.value)} sx={{ mb: 1.5 }} value={cause} />

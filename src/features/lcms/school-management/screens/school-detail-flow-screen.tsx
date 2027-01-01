@@ -18,12 +18,14 @@ import { SchoolInformationStep, type SchoolStepLeaveGuard } from "@/features/lcm
 import { schoolSetupOverview } from "@/features/lcms/school-management/components/setup/school-setup-facts";
 import { SchoolSetupOverview } from "@/features/lcms/school-management/components/setup/school-setup-overview";
 import { SCHOOL_SETUP_OVERVIEW, SCHOOL_TEACHERS_STEP, schoolSetupSections } from "@/features/lcms/school-management/components/setup/school-setup-sections";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { type SchoolSetupTab, SchoolSetupTabs, type SchoolSetupView } from "@/features/lcms/school-management/components/setup/school-setup-tabs";
 import { SchoolStructureStep } from "@/features/lcms/school-management/components/setup/school-structure-step";
 import { SchoolStudentsStep, studentsStepStatus } from "@/features/lcms/school-management/components/setup/school-students-step";
 import { SchoolTeachersStep } from "@/features/lcms/school-management/components/setup/school-teachers-step";
 import { useSchoolSetupDialogs } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
 import { SchoolAcademicYearPanel } from "@/features/lcms/school-management/components/school-academic-year-panel";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import { useSchoolClassTeachers } from "@/features/lcms/school-management/hooks/use-school-class-teachers";
 import { useSchoolStudents } from "@/features/lcms/school-management/hooks/use-school-students";
 import { useStudentAccountsDownload } from "@/features/lcms/school-management/hooks/use-student-accounts-download";
@@ -31,10 +33,12 @@ import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-t
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 
 const WAITING = { status: "withdrawal" } as const;
+const CURRICULUM_STEP = 4;
 
 export default function SchoolDetailFlowScreen() {
   const { schools, selectedSchool: school } = useSchoolManagementContext();
   const { canAccess } = useAdminShellModel();
+  const actions = useSchoolActions();
   const location = useLocation();
   const navigate = useNavigate();
   const leaveGuard = useRef<SchoolStepLeaveGuard | null>(null);
@@ -42,6 +46,8 @@ export default function SchoolDetailFlowScreen() {
   const { dialogs, openDialog } = useSchoolSetupDialogs(() => open(3));
   const { downloadAccounts, exporting } = useStudentAccountsDownload(school?.id);
   const canManage = Boolean(school?.permissions?.canManageClasses);
+  // The subject tab reads the curriculum; a role without it (a partner school's principal) would only get an error there.
+  const readsCurriculum = useMyAccess().mayRead("curriculum.read", "curriculum.manage", "content.resource.read", "content.manage", "lms.resource.read");
   const assignments = useSchoolClassTeachers(school?.id, canManage).query.data?.assignments;
   const waiting = useSchoolStudents(school?.id, WAITING, 0, 1).data?.totalItems ?? 0;
 
@@ -53,7 +59,7 @@ export default function SchoolDetailFlowScreen() {
   const sections = schoolSetupSections(school);
   // Without the right to manage classes the assignments are not readable, so there is nothing to say about teachers.
   const coverage = assignments ? classCoverage(school.classes, assignments) : null;
-  const tabs: SchoolSetupTab[] = [{ label: "Tổng quan", view: SCHOOL_SETUP_OVERVIEW }, ...sections.map(({ count, label, step }) => ({ count, label, view: step }))];
+  const tabs: SchoolSetupTab[] = [{ label: "Tổng quan", view: SCHOOL_SETUP_OVERVIEW }, ...sections.filter((section) => section.step !== CURRICULUM_STEP || readsCurriculum).map(({ count, label, step }) => ({ count, label, view: step }))];
   if (canManage) tabs.splice(3, 0, { count: coverage?.teachers.length, label: "Giáo viên", view: SCHOOL_TEACHERS_STEP });
   const params = new URLSearchParams(location.searchStr);
   const step = Number(params.get("step") || Number.NaN);
@@ -83,11 +89,12 @@ export default function SchoolDetailFlowScreen() {
   }
 
   const overview = schoolSetupOverview({
+    actions,
     coverage,
     listed: schools.find((item) => item.id === school.id),
     open,
     openDialog,
-    openSchedule: canAccess(adminPath("/calendar")) ? () => leave(() => void navigate({ href: adminPath("/calendar") })) : undefined,
+    openSchedule: actions.canEditSchedule && canAccess(adminPath("/calendar")) ? () => leave(() => void navigate({ href: adminPath("/calendar") })) : undefined,
     school,
     sections,
     waiting,
@@ -108,9 +115,9 @@ export default function SchoolDetailFlowScreen() {
       actions={archived ? <SchoolArchiveAction /> : (
         <>
           {canAccess(adminPath("/schools/reports")) ? <ErgButton onClick={() => openScreen("/schools/reports")} variant="outlined">Xem giám sát</ErgButton> : null}
-          <ErgButton disabled={!school.studentCount} loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton>
-          <ErgButton disabled={!school.classes.length} onClick={() => openDialog({ kind: "students" })} startIcon={<FileUploadRoundedIcon />} variant="outlined">Nhập {meta.learnerLabel.toLowerCase()}</ErgButton>
-          <ErgButton onClick={() => openDialog({ kind: "classes" })} startIcon={<AddRoundedIcon />} variant="contained">Thêm lớp</ErgButton>
+          {actions.canManageStudents ? <ErgButton disabled={!school.studentCount} loading={exporting} onClick={() => void downloadAccounts()} startIcon={<FileDownloadRoundedIcon />} variant="outlined">Tải tài khoản</ErgButton> : null}
+          {actions.canManageStudents ? <ErgButton disabled={!school.classes.length} onClick={() => openDialog({ kind: "students" })} startIcon={<FileUploadRoundedIcon />} variant="outlined">Nhập {meta.learnerLabel.toLowerCase()}</ErgButton> : null}
+          {actions.canManageClasses ? <ErgButton onClick={() => openDialog({ kind: "classes" })} startIcon={<AddRoundedIcon />} variant="contained">Thêm lớp</ErgButton> : null}
         </>
       )}
       back={back}

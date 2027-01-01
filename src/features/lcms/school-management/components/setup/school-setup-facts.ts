@@ -4,13 +4,16 @@ import type { SetupCheck, SetupFact, SetupTodo } from "@/features/lcms/school-ma
 import { SCHOOL_TEACHERS_STEP, type SchoolSetupSection } from "@/features/lcms/school-management/components/setup/school-setup-sections";
 import type { SchoolSetupDialog } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
 import { schoolStatusMeta } from "@/features/lcms/school-management/components/school-status";
+import type { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { PartnerSchool } from "@/features/lcms/school-management/types/school-management-types";
 import { schoolTypeMeta } from "@/features/lcms/school-management/types/school-type-config";
 
 const STEP = { classes: 2, information: 0, students: 3, subjects: 4, year: 1 };
 
 /** Everything the overview tab says about a school: its size, what is left to do, how complete the setup is. */
-export function schoolSetupOverview({ coverage, listed, open, openDialog, openSchedule, school, sections, waiting }: {
+export function schoolSetupOverview({ actions, coverage, listed, open, openDialog, openSchedule, school, sections, waiting }: {
+  /** What the caller may change: a to-do they cannot do is not listed. */
+  actions: ReturnType<typeof useSchoolActions>;
   /** null when the caller may not read who teaches here. */
   coverage: ReturnType<typeof classCoverage> | null;
   /** The school's row of the school list: only that one knows how many classes have a timetable. */
@@ -47,14 +50,14 @@ export function schoolSetupOverview({ coverage, listed, open, openDialog, openSc
 
   const todos: SetupTodo[] = [];
   const todo = (key: string, title: string, action: string, onClick: () => void, note?: string) => todos.push({ action, key, note, onClick, title });
-  if (!year) todo("year", "Chưa có năm học hiện hành", "Tạo năm học", () => open(STEP.year));
-  if (!classCount) todo("classes", `Chưa có ${meta.classLabel.toLowerCase()}`, "Thêm lớp", () => openDialog({ kind: "classes" }));
-  else if (!sectionOf(STEP.classes)?.done) todo("grades", "Có lớp chưa gán khối", "Gán khối", () => open(STEP.classes));
-  if (classCount && !studentCount) todo("students", `Chưa có ${learner}`, "Nhập", () => openDialog({ kind: "students" }));
-  if (waiting) todo("waiting", `${count(waiting)} ${learner} chờ duyệt nghỉ`, "Duyệt", () => open(STEP.students, "withdrawal"));
-  if (missing.length) todo("teachers", `${missing.length} lớp chưa có giáo viên`, "Phân công", () => openDialog({ kind: "teachers" }), shortClassList(missing));
+  if (!year && actions.canUpdate) todo("year", "Chưa có năm học hiện hành", "Tạo năm học", () => open(STEP.year));
+  if (!classCount && actions.canManageClasses) todo("classes", `Chưa có ${meta.classLabel.toLowerCase()}`, "Thêm lớp", () => openDialog({ kind: "classes" }));
+  else if (classCount && actions.canManageClasses && !sectionOf(STEP.classes)?.done) todo("grades", "Có lớp chưa gán khối", "Gán khối", () => open(STEP.classes));
+  if (classCount && !studentCount && actions.canManageStudents) todo("students", `Chưa có ${learner}`, "Nhập", () => openDialog({ kind: "students" }));
+  if (waiting && actions.canManageStudents) todo("waiting", `${count(waiting)} ${learner} chờ duyệt nghỉ`, "Duyệt", () => open(STEP.students, "withdrawal"));
+  if (missing.length && actions.canAssignTeachers) todo("teachers", `${missing.length} lớp chưa có giáo viên`, "Phân công", () => openDialog({ kind: "teachers" }), shortClassList(missing));
   if (unscheduled) todo("schedule", `${unscheduled} lớp chưa xếp lịch`, openSchedule ? "Xếp lịch" : "Xem lớp", openSchedule ?? (() => open(STEP.classes)));
-  if (classCount && !school.subjects.length) todo("subjects", `Chưa đăng ký ${meta.subjectLabel.toLowerCase()}`, "Thêm", () => open(STEP.subjects));
+  if (classCount && !school.subjects.length && actions.canUpdate) todo("subjects", `Chưa đăng ký ${meta.subjectLabel.toLowerCase()}`, "Thêm", () => open(STEP.subjects));
   else if (unplaced) todo("unplaced", `${count(unplaced)} ${learner} chưa xếp môn`, "Xem", () => open(STEP.students, "unplaced"));
 
   const part = (label: string, have: number, all: number, step: number): SetupCheck => ({ done: all > 0 && have >= all, label, onClick: () => open(step), value: `${count(have)}/${count(all)}` });

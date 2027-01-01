@@ -19,14 +19,14 @@ type TabKey = "overview" | "history" | "incidents" | "depreciation" | "files";
 export function AssetDetailView({ assetId }: { assetId: string }) {
   const query = useAmsAsset(assetId);
   const categories = useAmsCategories().data;
-  const { canSeeCost, canManage } = useAmsAccess();
+  const { canSeeCost, canManageMovements } = useAmsAccess();
   const navigate = useNavigate();
   const [tab, setTab] = useState<TabKey>("overview");
   const asset = query.data;
 
   return (
     <AmsPageFrame
-      actions={canManage ? <ErgButton onClick={() => void navigate({ to: "/ams/movements" })} variant="contained">Luân chuyển / thu hồi</ErgButton> : undefined}
+      actions={canManageMovements ? <ErgButton onClick={() => void navigate({ to: "/ams/movements" })} variant="contained">Luân chuyển / thu hồi</ErgButton> : undefined}
       crumb={`Tài sản / ${asset?.code ?? ""}`}
       description={asset ? `${asset.categoryName} · Serial ${asset.serial ?? "—"} · Lô mua ${asset.lotCode ?? "—"}` : undefined}
       title={asset?.model ?? "Hồ sơ tài sản"}

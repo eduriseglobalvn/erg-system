@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { formatDateVi, formatTimeVi, isIsoDate, todayInput } from "@/domain/formatters/format-date";
+import { useMyAccess } from "@/platform/auth/access/my-access";
 import { adminPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 import { useAdminToday, usePunchReview, useTimekeepingSchools } from "../api/timekeeping-admin-query";
@@ -70,12 +71,13 @@ export function AdminTimekeepingMobile() {
   const date = search.date && isIsoDate(search.date) && search.date <= todayDate ? search.date : todayDate;
   const isToday = date === todayDate;
   const today = useAdminToday(schoolId, date);
-  const approvals = useApprovals({ box: "MINE", siteId: schoolId || undefined });
+  const canApprove = useMyAccess().canButton("admin.requests", "approve");
+  const approvals = useApprovals({ box: "MINE", siteId: schoolId || undefined }, canApprove);
   const decision = useApprovalDecision();
   const punchReview = usePunchReview();
-  const { remind, isPending: isReminding } = usePunchRemind();
+  const { canRemind, remind, isPending: isReminding } = usePunchRemind();
   const now = useReminderNow();
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<Tab>(canApprove ? "pending" : "missing");
   const [rejecting, setRejecting] = useState<Rejecting | null>(null);
   const [reviewing, setReviewing] = useState<ActionItem | null>(null);
   const [schoolMenu, setSchoolMenu] = useState<HTMLElement | null>(null);
@@ -115,12 +117,13 @@ export function AdminTimekeepingMobile() {
   } else if (tab === "missing") {
     // Reminding only means something today.
     body = !isToday ? <ErgEmptyState description={`Chỉ nhắc được trong ngày hôm nay. Xem đủ người chưa chấm ${fullList}.`} title="Ngày đã qua" /> : missing.length === 0 ? <ErgEmptyState description="Không có ai sắp vào tiết mà chưa chấm." title="Không có ai cần nhắc" /> : missing.map((item) => (
-      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={mayRemind(data?.people, item.userId ?? "") ? () => remind(item.userId as string, item.userName) : undefined} />
+      <MissingCard busy={isReminding(item.userId)} item={item} key={item.targetId} reminded={reminderSummary(data?.reminders, item.userId ?? "", now)} onDetail={() => go(`/employees/timesheet${schoolQuery}`)} onRemind={canRemind && mayRemind(data?.people, item.userId ?? "") ? () => remind(item.userId as string, item.userName) : undefined} />
     ));
   } else {
     body = outside.length === 0 ? <ErgEmptyState description="Không có lượt chấm nào cần duyệt." title="Không có lượt cần duyệt" /> : outside.map((item) => (
       <OutOfZoneCard
         busy={busy}
+        canReview={canRemind}
         item={item}
         key={item.targetId}
         onAccept={() => accept(item.targetId as string)}
@@ -164,7 +167,7 @@ export function AdminTimekeepingMobile() {
           <TodayPeopleCard key={`people:${schoolId}:${date}`} data={data} isToday={isToday} schools={schools.data ?? []} />
           <SchoolPunchTodayCard date={date} isToday={isToday} key={`school:${schoolId}:${date}`} schoolId={schoolId} />
           <Tabs aria-label="Việc cần xử lý" onChange={(_, next: Tab) => setTab(next)} sx={segmentedTabs} value={tab} variant="fullWidth">
-            <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" />
+            {canApprove ? <Tab label={approvals.isPending || approvals.isPlaceholderData || approvals.isError ? "Chờ duyệt" : `Chờ duyệt (${approvals.data?.total ?? 0})`} value="pending" /> : null}
             <Tab label={`Cần nhắc (${isToday ? missing.length : 0})`} value="missing" />
             <Tab label={`Lượt cần duyệt (${outside.length})`} value="outside" />
           </Tabs>

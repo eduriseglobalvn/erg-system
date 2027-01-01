@@ -1,3 +1,4 @@
+import type { MyAccess } from "@/platform/auth/access/my-access-types";
 import { resolveAccessDeniedTargets, type AccessDeniedWorkspaceTarget } from "@/platform/auth/utils/access-denied";
 import { sanitizeLocalRedirect } from "@/platform/auth/utils/auth-redirects";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
@@ -10,11 +11,11 @@ export type DesktopWorkspaceClaims = {
   roles?: readonly string[] | null;
   permissions?: readonly string[] | null;
   deniedPermissions?: readonly string[] | null;
+  access?: MyAccess | null;
 };
 
 export type DesktopWorkspaceLanding = AccessDeniedWorkspaceTarget & {
   workspace: DesktopWorkspace;
-  path: "/teacher" | "/student";
 };
 
 export function desktopWorkspaceFromLoginSearch(search: string): DesktopWorkspace | undefined {

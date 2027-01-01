@@ -10,14 +10,16 @@ import { panelTableSx, SchoolPager, SchoolPanel } from "@/features/lcms/school-m
 import type { SchoolTeacher } from "@/features/lcms/school-management/components/setup/school-class-coverage";
 import type { SchoolSetupDialog } from "@/features/lcms/school-management/components/setup/use-school-setup-dialogs";
 import { usePage } from "@/features/lcms/school-management/components/use-page";
+import { useSchoolActions } from "@/features/lcms/school-management/hooks/use-school-actions";
 import type { SchoolClass } from "@/features/lcms/school-management/types/school-management-types";
 
 export function SchoolTeachersStep({ openDialog, teachers, withoutTeacher }: { openDialog: (dialog: SchoolSetupDialog) => void; teachers: SchoolTeacher[]; withoutTeacher: SchoolClass[] }) {
+  const { canAssignTeachers } = useSchoolActions();
   const page = usePage(teachers, 15);
   const gaps = usePage(withoutTeacher, 10);
   return (
     <>
-      <SchoolPanel action={<ErgButton onClick={() => openDialog({ kind: "teachers" })} variant="outlined">Phân công</ErgButton>} title={teachers.length ? `${teachers.length} giáo viên` : "Chưa có giáo viên"}>
+      <SchoolPanel action={canAssignTeachers ? <ErgButton onClick={() => openDialog({ kind: "teachers" })} variant="outlined">Phân công</ErgButton> : undefined} title={teachers.length ? `${teachers.length} giáo viên` : "Chưa có giáo viên"}>
         {teachers.length ? (
           <TableContainer>
             <Table aria-label="Giáo viên của trường" sx={{ ...panelTableSx, minWidth: 460 }}>
@@ -28,7 +30,7 @@ export function SchoolTeachersStep({ openDialog, teachers, withoutTeacher }: { o
                     <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{teacher.name}</TableCell>
                     <TableCell>{teacher.classes.map((item) => item.name).join(", ")}</TableCell>
                     <TableCell align="right">{teacher.students}</TableCell>
-                    <TableCell align="right"><ErgButton aria-label={`Sửa lớp của ${teacher.name}`} onClick={() => openDialog({ kind: "teachers", teacherId: teacher.id })} size="small" variant="text">Sửa lớp</ErgButton></TableCell>
+                    <TableCell align="right">{canAssignTeachers ? <ErgButton aria-label={`Sửa lớp của ${teacher.name}`} onClick={() => openDialog({ kind: "teachers", teacherId: teacher.id })} size="small" variant="text">Sửa lớp</ErgButton> : null}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -46,7 +48,7 @@ export function SchoolTeachersStep({ openDialog, teachers, withoutTeacher }: { o
                 <TableRow key={item.id}>
                   <TableCell sx={{ fontWeight: "fontWeightMedium" }}>{item.name}</TableCell>
                   <TableCell align="right">{item.studentCount}</TableCell>
-                  <TableCell align="right"><ErgButton aria-label={`Gán giáo viên cho lớp ${item.name}`} onClick={() => openDialog({ kind: "teachers" })} size="small" variant="outlined">Gán</ErgButton></TableCell>
+                  <TableCell align="right">{canAssignTeachers ? <ErgButton aria-label={`Gán giáo viên cho lớp ${item.name}`} onClick={() => openDialog({ kind: "teachers" })} size="small" variant="outlined">Gán</ErgButton> : null}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

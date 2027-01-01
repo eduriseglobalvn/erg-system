@@ -10,7 +10,7 @@ import { cellNote, reportText, type ReportState } from "./lesson-report-model";
 
 const chipTone: Record<ReportState, "success" | "warning" | "error" | "neutral"> = { ON_TIME: "success", LATE: "warning", MISSING: "error", NONE: "neutral" };
 
-type Props = { row: LessonReportRow | undefined; date: string | undefined; now: Date; reminding: boolean; onRemind: (teacherId: string) => void; onOpenTimesheet: (row: LessonReportRow, date: string) => void };
+type Props = { row: LessonReportRow | undefined; date: string | undefined; now: Date; reminding: boolean; onRemind?: (teacherId: string) => void; onOpenTimesheet: (row: LessonReportRow, date: string) => void };
 
 /** Side panel of the picked cell (340 wide): who and when, what the cell means, «Nhắc riêng» and the link to «Công tiết dạy». The board's attendance line, last reports and private message have no data in the contract yet. */
 export function LessonReportDetailPanel({ row, date, now, reminding, onRemind, onOpenTimesheet }: Props) {
@@ -30,7 +30,7 @@ export function LessonReportDetailPanel({ row, date, now, reminding, onRemind, o
             {cellNote(cell.state, cell.periods, date, now)}
           </Box>
           <Box sx={{ display: "flex", gap: 1, mt: "auto" }}>
-            <ErgButton disabled={!row.cells.some((c) => c.state === "MISSING")} loading={reminding} onClick={() => onRemind(row.teacherId)} sx={{ borderColor: "divider", flex: 1, fontWeight: "fontWeightMedium" }} variant="outlined">Nhắc riêng</ErgButton>
+            {onRemind ? <ErgButton disabled={!row.cells.some((c) => c.state === "MISSING")} loading={reminding} onClick={() => onRemind(row.teacherId)} sx={{ borderColor: "divider", flex: 1, fontWeight: "fontWeightMedium" }} variant="outlined">Nhắc riêng</ErgButton> : null}
             <ErgButton onClick={() => onOpenTimesheet(row, date)} sx={{ color: t.color.primary, flex: 1, "&:hover": { bgcolor: "transparent", color: t.color.primaryHover } }} variant="text">Xem bảng công ›</ErgButton>
           </Box>
         </>

@@ -21,7 +21,7 @@ const STEPS = ["Trường, phòng", "Danh sách máy", "Giá và ngày đã giao
 type Filter = "all" | "no_serial" | "no_cost";
 
 export function OnboardView() {
-  const { canSeeCost } = useAmsAccess();
+  const { canEditCost } = useAmsAccess();
   const schools = useAmsSchools();
   const categories = useAmsCategories();
   const [schoolId, setSchoolId] = useState("");
@@ -36,7 +36,7 @@ export function OnboardView() {
   const category = categories.data?.find((c) => c.id === categoryId) ?? categories.data?.[0];
   const rows = useMemo(() => parsePastedAssetRows(text), [text]);
   const duplicates = useMemo(() => detectDuplicateSerials(rows), [rows]);
-  const checks: RowCheck[] = rows.map((r, i) => checkRow(r, i, duplicates, canSeeCost));
+  const checks: RowCheck[] = rows.map((r, i) => checkRow(r, i, duplicates, canEditCost));
   const shown = rows.map((_, i) => i).filter((i) => filter === "all" || checks[i] === filter);
   const totals = rows.reduce(
     (t, r) => {
@@ -53,7 +53,7 @@ export function OnboardView() {
       schoolId,
       roomId: roomId || null,
       handoverDate,
-      rows: rows.map((r) => ({ model: r.model, serial: r.serial, cost: canSeeCost ? r.cost : null, categoryId: category!.id, seatNo: r.seatNo })),
+      rows: rows.map((r) => ({ model: r.model, serial: r.serial, cost: canEditCost ? r.cost : null, categoryId: category!.id, seatNo: r.seatNo })),
     });
 
   return (
@@ -85,14 +85,14 @@ export function OnboardView() {
                 <Tabs onChange={(_, v: Filter) => setFilter(v)} scrollButtons={false} sx={[ergChipTabsSx, { mb: 1 }]} value={filter} variant="scrollable">
                   <Tab label={`Tất cả ${rows.length}`} value="all" />
                   <Tab label={`Thiếu serial ${checks.filter((c) => c === "no_serial").length}`} value="no_serial" />
-                  {canSeeCost ? <Tab label={`Thiếu giá ${checks.filter((c) => c === "no_cost").length}`} value="no_cost" /> : null}
+                  {canEditCost ? <Tab label={`Thiếu giá ${checks.filter((c) => c === "no_cost").length}`} value="no_cost" /> : null}
                 </Tabs>
-                <OnboardTable checks={checks} duplicates={duplicates} indices={shown} rows={rows} showCost={canSeeCost} />
+                <OnboardTable checks={checks} duplicates={duplicates} indices={shown} rows={rows} showCost={canEditCost} />
               </Box>
             ) : null}
           </AmsCard>
         </Box>
-        {canSeeCost ? (
+        {canEditCost ? (
           <AmsCard subtitle="Số này cần khớp với sổ kế toán" title="Số dư đầu kỳ của đợt nhập này">
             <AmsKeyValue label="Số máy" value={rows.length} />
             <AmsKeyValue label="Nguyên giá" value={formatVnd(totals.cost)} />

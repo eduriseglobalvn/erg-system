@@ -21,6 +21,8 @@ const ROOT_WORKSPACE_PATHS = new Set([
   "/teacher/home",
   "/student",
   "/crm",
+  // The device portal's dashboard: every other AMS page starts with it and has an entry of its own.
+  "/ams",
 ]);
 
 /** Pages without a menu entry of their own light the entry they belong to. */
