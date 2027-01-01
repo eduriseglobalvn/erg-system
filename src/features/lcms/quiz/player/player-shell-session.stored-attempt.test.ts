@@ -51,6 +51,8 @@ it("moves the answers to the new attempt when the stored one was closed on the s
   expect(next.submitIdempotencyKey).toBe("submit-new");
   expect(next.clientEvents).toEqual([]);
   expect(next.deadlineAt).toBeUndefined();
+  // Nor do minutes given to the old attempt (#697).
+  expect((await ensureServerAttempt(stored("closed-9", { laterDurationMinutes: 45 }), quizPackage, "elearning")).laterDurationMinutes).toBeUndefined();
 });
 
 it("tells the student when the stored attempt is closed and no attempt is left", async () => {
@@ -77,4 +79,10 @@ it("takes the assignment's current minutes from the resume answer, and keeps wha
 
   startAttempt.mockResolvedValueOnce({ attemptId: "open-8", policySnapshot: policy });
   expect(await ensureServerAttempt(stored("open-8", { laterDurationMinutes: 30 }), quizPackage, "elearning")).toMatchObject({ laterDurationMinutes: 30 });
+});
+
+it("refreshes the clock offset from the resume answer (#697)", async () => {
+  startAttempt.mockResolvedValue({ attemptId: "open-10", policySnapshot: { serverTime: new Date(Date.now() + 600_000).toISOString() } });
+  const next = await ensureServerAttempt(stored("open-10", { serverClockOffsetMs: 0 }), quizPackage, "elearning");
+  expect(next.serverClockOffsetMs).toBeGreaterThan(590_000);
 });

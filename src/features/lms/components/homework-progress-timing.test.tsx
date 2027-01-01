@@ -37,4 +37,5 @@ it("hands the change-time dialog the assignment's minutes and the hand-ins at ri
   const due = screen.getByRole("group", { name: "Hạn nộp" }).parentElement!.querySelector("input")!;
   fireEvent.change(due, { target: { value: due.value.replace("15/12", "16/12") } });
   screen.getByText(/Đã có em nộp bài/);
+  screen.getByText("Nhập 0: bỏ số phút riêng, làm theo thời gian của đề.");
 });

@@ -146,8 +146,11 @@ export async function ensureServerAttempt(
     // deadlineAt and currentDurationMinutes are current; the server's durationMinutes stays the value at start.
     const policy = startedAttempt.policySnapshot;
     if (!policy) return session;
+    // The server's clock as it answered: the device's own may have been changed since it was stored.
+    const serverNow = Date.parse(policy.serverTime ?? "");
     const current = {
       ...session,
+      ...(Number.isFinite(serverNow) ? { serverClockOffsetMs: serverNow - Date.now() } : {}),
       deadlineAt: policy.deadlineAt ?? undefined,
       laterDurationMinutes: policy.currentDurationMinutes ?? session.laterDurationMinutes,
     };

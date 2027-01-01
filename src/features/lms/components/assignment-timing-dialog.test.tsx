@@ -10,7 +10,7 @@ beforeEach(() => mutateAsync.mockClear());
 
 const at = (day: number, hour: number, minute: number) => new Date(2027, 11, day, hour, minute).toISOString();
 const due = at(15, 23, 59);
-const props = { assignmentId: "a1", dueAt: due, startAt: at(1, 7, 0), onClose: vi.fn() };
+const props = { assignmentId: "a1", dueAt: due, startAt: at(1, 7, 0), onClose: vi.fn(), testing: true };
 const save = () => screen.getByRole("button", { name: "Lưu" });
 const minutesBox = () => screen.getByRole("textbox", { name: "Thời gian làm bài" });
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -100,4 +100,13 @@ it("sends 0 when the minutes in force could not be read", async () => {
   render(<AssignmentTimingDialog {...props} />);
   type(minutesBox(), "0");
   expect((await saved()).maxDurationMinutes).toBe(0);
+});
+
+it("says practice without own minutes has no time limit, and a test uses the quiz's (#697)", () => {
+  const view = render(<AssignmentTimingDialog {...props} testing={false} maxDurationMinutes={null} />);
+  screen.getByText("Bài này chưa đặt số phút riêng: đang không giới hạn thời gian.");
+  view.rerender(<AssignmentTimingDialog {...props} testing={false} maxDurationMinutes={45} />);
+  screen.getByText("Nhập 0: bỏ số phút riêng, không giới hạn thời gian.");
+  view.rerender(<AssignmentTimingDialog {...props} maxDurationMinutes={null} />);
+  screen.getByText("Bài này chưa đặt số phút riêng: đang tính theo thời gian của đề.");
 });

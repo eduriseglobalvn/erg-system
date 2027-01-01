@@ -25,6 +25,8 @@ type Props = {
   startAt?: string | null;
   /** undefined: not read yet. null or 0: the quiz's own time applies. */
   maxDurationMinutes?: number | null;
+  /** Only a test runs on the quiz's own clock; practice without minutes has no limit. */
+  testing?: boolean;
   /** A test somebody has already handed in: a later deadline hides the published results again. */
   resultsAtRisk?: boolean;
   onClose: () => void;
@@ -35,7 +37,7 @@ const toPicker = (iso?: string | null) => (iso && !Number.isNaN(Date.parse(iso))
 const changedTo = (edited: Dayjs | null | undefined, current: Dayjs | null) =>
   edited?.isValid() && !edited.isSame(current, "minute") ? edited.startOf("minute").toISOString() : null;
 
-export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurationMinutes, resultsAtRisk, onClose }: Props) {
+export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurationMinutes, testing, resultsAtRisk, onClose }: Props) {
   const notOpenYet = opensLater({ startAt });
   // undefined = not touched: the field follows what the page reads, also when that arrives or changes behind the dialog.
   const [startEdit, setStart] = useState<Dayjs | null>();
@@ -64,12 +66,13 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurati
     : typed && !(/^\d+$/.test(typed) && Number(typed) <= 240) ? "Nhập số nguyên từ 0 đến 240."
     : "";
   const nextMinutes = !minutesError && typed && (maxDurationMinutes === undefined || Number(typed) !== ownMinutes) ? Number(typed) : null;
+  const quizClock = testing ? "dùng thời gian của đề" : "không giới hạn thời gian";
   const minutesHelp =
     maxDurationMinutes === undefined
-      ? "Để trống: giữ nguyên. Nhập 0: dùng thời gian của đề."
+      ? `Để trống: giữ nguyên. Nhập 0: ${quizClock}.`
       : ownMinutes
-        ? "Nhập 0: bỏ số phút riêng, làm theo thời gian của đề."
-        : "Bài này chưa đặt số phút riêng: đang tính theo thời gian của đề.";
+        ? `Nhập 0: bỏ số phút riêng, ${testing ? "làm theo thời gian của đề" : quizClock}.`
+        : `Bài này chưa đặt số phút riêng: đang ${testing ? "tính theo thời gian của đề" : quizClock}.`;
   const changed = Boolean(nextStartAt || nextDueAt) || nextMinutes !== null;
   const canSubmit = changed && !startError && !dueError && !minutesError && !mutation.isPending;
 
