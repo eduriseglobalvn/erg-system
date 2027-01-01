@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { createElement, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
@@ -8,7 +8,8 @@ import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain
 import type { AnswerPayload } from "@/domain/quiz/types";
 import { hasApiBase } from "@/lib/api-client";
 import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
-import "./attempt-taken-over.css";
+// Inline: a stylesheet of its own would add an entry to the shell's preload list.
+import takenOverCss from "./attempt-taken-over.css?inline";
 
 export function usePlayerDerivedState({
   currentIndex,
@@ -79,7 +80,7 @@ export function usePlayerDerivedState({
       if (toldTakenOver.current === liveAttemptId) return;
       toldTakenOver.current = liveAttemptId;
       const message = (frame.data as { message?: string } | undefined)?.message;
-      toast.error(message || "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.", { id: "attempt-taken-over", closeButton: true, duration: Infinity, classNames: { closeButton: "attempt-close" } });
+      toast.error(message || "Bài này vừa được mở trên một thiết bị khác. Em chỉ nên làm tiếp trên một máy, nộp ở máy nào thì tính bài ở máy đó. Giáo viên sẽ thấy cảnh báo làm hộ.", { id: "attempt-taken-over", closeButton: true, duration: Infinity, classNames: { closeButton: "attempt-close" }, description: createElement("style", null, takenOverCss) });
       return;
     }
     if (frame.type !== "timing" || !liveAttemptId) return;
