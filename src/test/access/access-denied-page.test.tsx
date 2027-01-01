@@ -38,7 +38,7 @@ vi.mock("@/platform/auth/api/auth-storage", () => ({ logoutAccount: vi.fn() }));
 vi.mock("@/platform/auth/api/auth-token-storage", () => ({ readStoredAuthSession: vi.fn(() => null) }));
 vi.mock("@/platform/auth/api/student-auth-storage", () => ({ getCurrentStudentSession: vi.fn(() => null), logoutStudentSession: vi.fn() }));
 
-import { AccessDeniedPage } from "./access-denied-page";
+import { AccessDeniedPage } from "@/platform/auth/components/access-denied-page";
 
 describe("AccessDeniedPage", () => {
   it("explains the denied Teacher request and offers the entitled Admin workspace", () => {

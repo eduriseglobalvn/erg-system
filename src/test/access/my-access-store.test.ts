@@ -11,8 +11,8 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 }));
 
 import { clearStoredAuthSessions, writeStoredAuthIdentity } from "@/platform/auth/api/auth-token-storage";
-import { useMyAccess } from "./my-access";
-import { ensureMyAccess, isMyAccessPending, readMyAccess, refreshMyAccess } from "./my-access-store";
+import { useMyAccess } from "@/platform/auth/access/my-access";
+import { ensureMyAccess, isMyAccessPending, readMyAccess, refreshMyAccess } from "@/platform/auth/access/my-access-store";
 import { resolveDefaultPostLoginRedirect, postLoginPath } from "@/platform/auth/components/portal-login-controller";
 import type { Workspace } from "@/platform/workspaces/workspace-domain";
 
