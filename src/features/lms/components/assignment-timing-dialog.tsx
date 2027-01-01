@@ -67,7 +67,7 @@ export function AssignmentTimingDialog({ assignmentId, dueAt, startAt, maxDurati
         : /^\d+$/.test(typed) && Number(typed) <= 240
           ? ""
           : "Nhập số nguyên từ 0 đến 240.";
-  const nextMinutes = !minutesError && typed && Number(typed) !== ownMinutes ? Number(typed) : null;
+  const nextMinutes = !minutesError && typed && (maxDurationMinutes === undefined || Number(typed) !== ownMinutes) ? Number(typed) : null;
   const minutesHelp =
     maxDurationMinutes === undefined
       ? "Để trống: giữ nguyên. Nhập 0: dùng thời gian của đề."

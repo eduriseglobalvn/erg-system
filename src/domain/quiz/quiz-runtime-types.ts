@@ -29,6 +29,8 @@ export type LocalQuizAttemptSession = {
   deadlineAt?: string;
   /** Minutes the assignment allows; set means the attempt is timed whatever the quiz mode. */
   durationMinutes?: number;
+  /** The assignment's minutes as pushed since the start (0 = none of its own); durationMinutes stays the value at start. */
+  laterDurationMinutes?: number;
   serverClockOffsetMs?: number;
   /** In-memory only: the server's submitted attempt shown for review; never written to IndexedDB. */
   reviewOnly?: boolean;

@@ -61,3 +61,10 @@ it("a resumed attempt takes the deadline in force now, not the one kept on the d
   expect(resumed).toMatchObject({ attemptId: "attempt-extended", deadlineAt: "2027-01-01T05:30:00Z", durationMinutes: 60, serverStartedAt: "2027-01-01T04:00:00Z" });
   expect(await localQuizAttemptStore.getSession("assignment-1", "quiz-1")).toMatchObject({ deadlineAt: "2027-01-01T05:30:00Z" });
 });
+
+it("the minutes given since the start are read back from the device (#697)", async () => {
+  const fresh = await createFreshLocalSession("assignment-1", quizPackage);
+  await localQuizAttemptStore.saveSession({ ...fresh, laterDurationMinutes: 45 });
+
+  expect((await localQuizAttemptStore.getSession("assignment-1", "quiz-1"))?.laterDurationMinutes).toBe(45);
+});

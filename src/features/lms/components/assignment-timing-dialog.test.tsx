@@ -95,3 +95,9 @@ it("keeps typed values, and follows untouched ones, when the page refreshes behi
   screen.getByDisplayValue("15/12/2027 23:59");
   expect(await saved()).toEqual({ assignmentId: "a1", dueAt: null, startAt: null, maxDurationMinutes: 30 });
 });
+
+it("sends 0 when the minutes in force could not be read", async () => {
+  render(<AssignmentTimingDialog {...props} />);
+  type(minutesBox(), "0");
+  expect((await saved()).maxDurationMinutes).toBe(0);
+});

@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
@@ -11,6 +12,8 @@ const topics: { topic: string | null; onFrame: (frame: RealtimeFrame) => void; s
 const send = vi.fn(() => true);
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
+const store = vi.hoisted(() => ({ getSession: vi.fn(), saveSession: vi.fn(async () => {}) }));
+vi.mock("@/features/lcms/quiz/quiz-runtime/api/local-quiz-attempt-store", () => ({ localQuizAttemptStore: store }));
 vi.mock("@/lib/api-client", () => ({ hasApiBase: () => true }));
 vi.mock("@/lib/realtime/use-realtime-topic", () => ({
   useRealtimeTopic: (topic: string | null, onFrame: (frame: RealtimeFrame) => void, options?: { subscribeData?: () => unknown }) => {
@@ -46,70 +49,91 @@ function running(mode: "testing" | "training", quizMinutes: number, ownMinutes: 
   return state;
 }
 
-function clock(loadState: PlayerLoadState) {
-  const { result } = renderHook(() => usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, reviewingSubmittedAttempt: false, timeUp: false }));
-  const frame = (type: string, data: object) => act(() => topics.at(-1)!.onFrame({ topic: "attempt:att-1", type, data }));
+function clock(initial: PlayerLoadState) {
+  store.saveSession.mockClear();
+  store.getSession.mockResolvedValue((initial as Extract<PlayerLoadState, { status: "ready" }>).session);
+  const { result } = renderHook(() => {
+    const [loadState, setLoadState] = useState(initial);
+    return usePlayerDerivedState({ currentIndex: 0, drafts: {}, loadState, setLoadState, reviewingSubmittedAttempt: false, timeUp: false });
+  });
+  const frame = (type: string, data: object) => act(async () => { topics.at(-1)!.onFrame({ topic: "attempt:att-1", type, data }); });
   const timing = (deadlineAt: string | null, durationMinutes: number | null) => frame("timing", { deadlineAt, durationMinutes });
-  return { result, frame, timing, minutesLeftAtStart: () => (result.current.deadlineAt === null ? null : (result.current.deadlineAt - START) / MIN) };
+  return { result, frame, timing, minutes: () => (result.current.deadlineAt === null ? null : (result.current.deadlineAt - START) / MIN) };
 }
 
+// The server pushes its own deadline: never earlier than at the start; a due date (1440) when the assignment has no minutes.
 describe("usePlayerDerivedState pushed time (#697)", () => {
-  it("60 to 90 minutes moves the running clock; with no channel it stays as it started", () => {
+  it("60 to 90 moves the running clock; down to 10 gives the starting 60 back", async () => {
     const c = clock(running("testing", 10, 60, at(60)));
     expect(topics.at(-1)!.topic).toBe("attempt:att-1");
-    expect(c.minutesLeftAtStart()).toBe(60);
-    c.timing(at(90), 90);
-    expect(c.minutesLeftAtStart()).toBe(90);
+    expect(c.minutes()).toBe(60);
+    await c.timing(at(90), 90);
+    expect(c.minutes()).toBe(90);
+    await c.timing(at(60), 10);
+    expect(c.minutes()).toBe(60);
   });
 
-  it.each([null, 0])("45 minutes to none (%j) on a quiz with its own limit goes back to the quiz's clock", (none) => {
+  it.each([null, 0])("45 to none (%j) on a 10-minute quiz keeps 45, with or without a due date", async (none) => {
     const c = clock(running("testing", 10, 45, at(45)));
-    c.timing(at(1440), none);
-    expect(c.minutesLeftAtStart()).toBe(10);
+    await c.timing(at(1440), none);
+    expect(c.minutes()).toBe(45);
+    await c.timing(null, none);
+    expect(c.minutes()).toBe(45);
   });
 
-  it("none to 45 takes the assignment's minutes over the quiz's", () => {
-    const c = clock(running("testing", 10, undefined, at(1440)));
-    expect(c.minutesLeftAtStart()).toBe(10);
-    // The server never pushes less than the attempt started with, here the due date: the minutes come as their own field.
-    c.timing(at(1440), 45);
-    expect(c.minutesLeftAtStart()).toBe(45);
-    // Lowered again: never below the quiz's clock it started with.
-    c.timing(at(1440), 5);
-    expect(c.minutesLeftAtStart()).toBe(10);
-    // The due date still ends it when it comes before the quiz's limit.
-    c.timing(at(5), null);
-    expect(c.minutesLeftAtStart()).toBe(5);
+  it("none to 45 counts from the start; lowered again it never goes under the quiz's clock", async () => {
+    const c = clock(running("testing", 15, undefined, at(1440)));
+    expect(c.minutes()).toBe(15);
+    await c.timing(at(1440), 45);
+    expect(c.minutes()).toBe(45);
+    await c.timing(at(1440), 5);
+    expect(c.minutes()).toBe(15);
   });
 
-  it("practice follows its minutes, and without them only the due date, never the quiz's limit", () => {
+  it("the teacher ending the assignment ends the clock at once", async () => {
+    const c = clock(running("testing", 10, 45, at(45)));
+    await c.timing(at(3), 45);
+    expect(c.minutes()).toBe(3);
+  });
+
+  it("practice with minutes follows them and never goes under the starting ones", async () => {
     const c = clock(running("training", 10, 30, at(30)));
-    c.timing(at(45), 45);
-    expect(c.minutesLeftAtStart()).toBe(45);
-    c.timing(at(1440), null);
-    expect(c.minutesLeftAtStart()).toBe(1440);
+    await c.timing(at(45), 45);
+    expect(c.minutes()).toBe(45);
+    await c.timing(at(1440), null);
+    expect(c.minutes()).toBe(30);
   });
 
-  it("an attempt that started with no clock at all gets none from minutes set afterwards", () => {
-    const c = clock(running("training", 10, undefined, at(1440)));
-    c.timing(at(1440), 45);
-    expect(c.minutesLeftAtStart()).toBe(1440);
+  it.each([0, 10])("practice that had no clock (quiz %j min) keeps having none", async (quizMinutes) => {
+    const c = clock(running("training", quizMinutes, undefined, at(1440)));
+    await c.timing(at(1440), 45);
+    expect(c.minutes()).toBeNull();
+    expect(c.result.current.attemptExpired).toBe(false);
   });
 
-  it("no limit anywhere: no clock; a test keeps the quiz's", () => {
-    const untimed = clock(running("training", 0, 10, at(10)));
-    untimed.timing(null, null);
-    expect(untimed.result.current.deadlineAt).toBeNull();
-    expect(untimed.result.current.attemptExpired).toBe(false);
-    const test = clock(running("testing", 10, undefined, undefined));
-    test.timing(null, null);
-    expect(test.minutesLeftAtStart()).toBe(10);
+  it("a test that started with no limit gets none later, only the due date", async () => {
+    const c = clock(running("testing", 0, undefined, at(1440)));
+    await c.timing(at(1440), 45);
+    expect(c.minutes()).toBe(1440);
+    await c.timing(at(5), 45);
+    expect(c.minutes()).toBe(5);
+    await c.timing(null, null);
+    expect(c.minutes()).toBeNull();
   });
 
-  it("ignores the old deadline frame, which carries no minutes", () => {
+  it("keeps what was pushed on the device, so a reload before the socket connects still has it", async () => {
+    const c = clock(running("testing", 15, undefined, at(1440)));
+    await c.timing(at(1440), 45);
+    expect(store.saveSession).toHaveBeenLastCalledWith(expect.objectContaining({ laterDurationMinutes: 45, deadlineAt: at(1440) }));
+    const reloaded = running("testing", 15, undefined, at(1440));
+    reloaded.session = { ...reloaded.session, laterDurationMinutes: 45 };
+    expect(clock(reloaded).minutes()).toBe(45);
+  });
+
+  it("ignores the old deadline frame, which carries no minutes", async () => {
     const c = clock(running("testing", 10, undefined, at(1440)));
-    c.frame("deadline", { deadlineAt: at(1440) });
-    expect(c.minutesLeftAtStart()).toBe(10);
+    await c.frame("deadline", { deadlineAt: at(1440) });
+    expect(c.minutes()).toBe(10);
   });
 
   it("reports presence (question index, tab hidden) on subscribe, question change and tab switch", () => {

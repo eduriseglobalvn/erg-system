@@ -49,6 +49,7 @@ export const localQuizAttemptStore = {
       serverTimeAtStart: stored.serverTimeAtStart,
       deadlineAt: stored.deadlineAt,
       durationMinutes: stored.durationMinutes,
+      laterDurationMinutes: stored.laterDurationMinutes,
       serverClockOffsetMs: stored.serverClockOffsetMs,
     };
   },

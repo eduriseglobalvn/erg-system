@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 
 import type { PlayerLoadState } from "@/components/quiz/player-shell-runtime-model";
@@ -6,6 +6,7 @@ import { attemptDeadlineMs, serverNowMs } from "@/components/quiz/player-shell-u
 import { deviceKind } from "@/components/quiz/player-shell-runtime/device-kind";
 import { createInitialAnswer, getAllQuestions, isAnswerComplete } from "@/domain/quiz/quiz";
 import type { AnswerPayload } from "@/domain/quiz/types";
+import { localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime/api/local-quiz-attempt-store";
 import { hasApiBase } from "@/lib/api-client";
 import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 
@@ -15,6 +16,7 @@ export function usePlayerDerivedState({
   loadState,
   portableOffline = false,
   reviewingSubmittedAttempt,
+  setLoadState,
   timeUp,
 }: {
   currentIndex: number;
@@ -22,6 +24,7 @@ export function usePlayerDerivedState({
   loadState: PlayerLoadState;
   portableOffline?: boolean;
   reviewingSubmittedAttempt: boolean;
+  setLoadState: Dispatch<SetStateAction<PlayerLoadState>>;
   timeUp: boolean;
 }) {
   const quizPackage = loadState.status === "ready" ? loadState.quizPackage : null;
@@ -58,7 +61,6 @@ export function usePlayerDerivedState({
   // The teacher may change the time while the attempt runs: the server pushes a `timing` frame with the deadline in
   // force (null = no limit) and the assignment's own minutes (null or 0 = none).
   const liveAttemptId = activeSession?.serverStarted && !portableOffline && hasApiBase() ? activeSession.attemptId : null;
-  const [pushed, setPushed] = useState<{ attemptId: string; deadlineAt?: string; durationMinutes: number } | null>(null);
   // The open subscription is also the student's presence for the teacher's live view: which question, tab hidden.
   // One id per page load: a reconnect of the same page is not counted as a new open on the teacher's view.
   const [openId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -74,7 +76,14 @@ export function usePlayerDerivedState({
     }
     if (frame.type !== "timing" || !liveAttemptId) return;
     const data = frame.data as { deadlineAt?: string | null; durationMinutes?: number | null } | undefined;
-    setPushed({ attemptId: liveAttemptId, deadlineAt: data?.deadlineAt ?? undefined, durationMinutes: data?.durationMinutes ?? 0 });
+    const timing = { deadlineAt: data?.deadlineAt ?? undefined, laterDurationMinutes: data?.durationMinutes ?? 0 };
+    // Into the session, and onto the device: a reload before the socket connects keeps what was given.
+    setLoadState((state) => (state.status === "ready" && state.session.attemptId === liveAttemptId
+      ? { ...state, session: { ...state.session, ...timing } }
+      : state));
+    if (activeSession && !activeSession.reviewOnly && activeSession.status !== "submitted") {
+      void localQuizAttemptStore.saveSession({ ...activeSession, ...timing });
+    }
   }, { subscribeData: presence });
   useEffect(() => {
     if (!liveAttemptId) return;
@@ -89,23 +98,9 @@ export function usePlayerDerivedState({
       window.removeEventListener("pagehide", leave);
     };
   }, [currentIndex, liveAttemptId, questionId, send]);
-  const push = pushed && pushed.attemptId === liveAttemptId ? pushed : null;
-  const startedDeadline = timed && activeSession && (activeSession.serverStarted || portableOffline)
-    ? attemptDeadlineMs(activeSession, testingDurationSeconds, portableOffline)
+  const deadlineAt = timed && activeSession && (activeSession.serverStarted || portableOffline)
+    ? attemptDeadlineMs(activeSession, isTestingMode ? testingDurationSeconds : 0, portableOffline)
     : null;
-  // A pushed null lifts the assignment limit; a test still keeps its own quiz clock.
-  // Same rule as a fresh load: own minutes = the server's deadline; none = the earlier of it and the quiz's limit.
-  // An attempt that started without own minutes: the server keeps the due date as its floor and pushes that, so the
-  // minutes given since count from the start, never below the quiz's clock (and never onto an attempt that had none).
-  let deadlineAt = startedDeadline;
-  if (push && activeSession) {
-    const quizSeconds = isTestingMode ? testingDurationSeconds : 0;
-    const startedWithOwn = (activeSession.durationMinutes ?? 0) > 0;
-    deadlineAt = attemptDeadlineMs(
-      { ...activeSession, deadlineAt: push.deadlineAt, durationMinutes: startedWithOwn ? push.durationMinutes : 0 },
-      startedWithOwn || quizSeconds === 0 ? quizSeconds : Math.max(quizSeconds, push.durationMinutes * 60),
-    );
-  }
   const attemptServerNowMs = activeSession ? serverNowMs(activeSession, undefined, portableOffline) : null;
   const attemptExpired = timeUp || (deadlineAt !== null && attemptServerNowMs !== null && attemptServerNowMs >= deadlineAt);
 

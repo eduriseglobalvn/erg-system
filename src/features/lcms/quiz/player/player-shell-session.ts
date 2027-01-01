@@ -159,6 +159,7 @@ export async function ensureServerAttempt(
       clientEvents: [],
       deadlineAt: undefined,
       durationMinutes: undefined,
+      laterDurationMinutes: undefined,
       startIdempotencyKey: startKey,
       submitIdempotencyKey: createRuntimeKey("submit"),
     }
