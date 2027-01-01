@@ -57,11 +57,11 @@ describe("mayRead", () => {
 });
 
 describe("staff list", () => {
-  const both = () => { useAssignableRoles(); useEmployeeRoleOptions("t"); };
+  const useBoth = () => { useAssignableRoles(); useEmployeeRoleOptions("t"); };
 
   it("asks for roles only when the viewer may manage accounts or read roles", async () => {
     viewer.access = viewOnlySchoolAccess;
-    run(both);
+    run(useBoth);
     await settle();
     expect(api.assignable).not.toHaveBeenCalled();
     expect(api.roles).not.toHaveBeenCalled();
@@ -69,7 +69,7 @@ describe("staff list", () => {
 
   it.each(asksForBoth)("asks for both as %s", async (_name, access) => {
     viewer.access = access;
-    run(both);
+    run(useBoth);
     await waitFor(() => expect(api.assignable).toHaveBeenCalledTimes(1));
     expect(api.roles).toHaveBeenCalledTimes(1);
   });
