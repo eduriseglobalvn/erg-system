@@ -1,18 +1,15 @@
 import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 
-import { createFreshLocalSession, createReviewSession, isStaleSelfPracticeSession } from "@/features/lcms/quiz/player/player-shell-session";
+import { createFreshLocalSession, isStaleSelfPracticeSession, loadHandedIn } from "@/features/lcms/quiz/player/player-shell-session";
 import { restoreCheckedAnswers, type PlayerLoadState, type SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
 import {
-  buildAttemptFromLatestSubmitted,
   createEmptyAttempt,
-  getLatestSubmittedAttempt,
   getOfflineQuizSnapshot,
   gradeFinalAttemptLocally,
   localQuizAttemptStore,
   prepareQuizPackageForAttempt,
   type useQuizPackageQuery,
-  withSubmittedAnswerKey,
 } from "@/features/lcms/quiz/quiz-runtime";
 import { canGradeLocally, getAllQuestions } from "@/domain/quiz/quiz";
 import type { QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
@@ -140,22 +137,17 @@ export function usePlayerLoadEffect({
         // A failed lookup keeps the old behaviour (start screen).
         // A keyless package cannot be re-graded here: a stored hand-in shows the server's result (possibly locked) instead.
         const keyless = !canGradeLocally(getAllQuestions(quizPackage.quiz));
-        const submission = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId && !resumeRef.current
-          ? await getLatestSubmittedAttempt(reviewAssignmentId, runtimePortal).catch(() => null)
+        const handedIn = (!reusableSession || (keyless && reusableSession.status === "submitted")) && reviewAssignmentId && !resumeRef.current
+          ? await loadHandedIn(reviewAssignmentId, quizPackage, runtimePortal, attemptScope)
           : null;
-        // In memory only, like the review session: the key of a finished test never reaches the cached package.
-        const reviewPackage = submission
-          ? withSubmittedAnswerKey(prepareQuizPackageForAttempt(quizPackage, submission.attemptId), submission)
-          : null;
-        const serverAttempt = submission && reviewPackage ? buildAttemptFromLatestSubmitted(reviewPackage, submission) : null;
-        const session = submission && reviewPackage && serverAttempt
-          ? createReviewSession(resolvedAssignmentId, reviewPackage, submission, serverAttempt, attemptScope)
+        const session = handedIn
+          ? { ...handedIn.session, assignmentId: resolvedAssignmentId }
           : reusableSession ?? (await createFreshLocalSession(resolvedAssignmentId, quizPackage, attemptScope));
-        const playablePackage = reviewPackage ?? prepareQuizPackageForAttempt(
+        const playablePackage = handedIn?.quizPackage ?? prepareQuizPackageForAttempt(
           quizPackage,
           session.shuffleSeed ?? session.attemptId,
         );
-        const attempt = serverAttempt ??
+        const attempt = handedIn?.attempt ??
           (session.status === "submitted"
             // Keyless: a local grade is all zeros, so the score stays unknown rather than "Cố gắng lên / D".
             ? { ...gradeFinalAttemptLocally(playablePackage, session.attemptId, session.answers), ...(keyless ? { totalScore: null, percent: null } : {}) }

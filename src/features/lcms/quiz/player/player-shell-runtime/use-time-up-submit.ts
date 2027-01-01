@@ -2,7 +2,10 @@ import { studentErrorText } from "@/lib/api-client/student-error-text";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import type { PlayerLoadState, SubmitDialogMode } from "@/components/quiz/player-shell-runtime-model";
+import { loadHandedIn } from "@/features/lcms/quiz/player/player-shell-session";
 import { createEmptyAttempt, localQuizAttemptStore } from "@/features/lcms/quiz/quiz-runtime";
+import { attemptDeadlineMs } from "@/components/quiz/player-shell-utils";
+import { askAtTimeUp } from "./ask-at-time-up";
 import type { LocalQuizAttemptSession, QuizRuntimePortal } from "@/domain/quiz/quiz-runtime-types";
 import type { Attempt, QuizPackage } from "@/domain/quiz/types";
 
@@ -25,6 +28,7 @@ export type UseTimeUpSubmitArgs = {
   setSubmitDialogMode: Dispatch<SetStateAction<SubmitDialogMode | null>>;
   setSubmitError: Dispatch<SetStateAction<string | null>>;
   setSubmitting: Dispatch<SetStateAction<boolean>>;
+  setTimeUp: Dispatch<SetStateAction<boolean>>;
 };
 
 export type TimeUpPhase = "idle" | "submitting" | "waiting-network" | "failed";
@@ -49,13 +53,18 @@ export function useTimeUpSubmit({
   setSubmitDialogMode,
   setSubmitError,
   setSubmitting,
+  setTimeUp,
 }: UseTimeUpSubmitArgs) {
   const firedForRef = useRef<string | null>(null);
+  // The end the server was last asked about: one question per end, never a loop.
+  const askedRef = useRef<string | null>(null);
   const [phase, setPhase] = useState<TimeUpPhase>("idle");
   const [retryTick, setRetryTick] = useState(0);
 
   const retry = useCallback(() => {
     firedForRef.current = null;
+    // The network is back: the time may have been extended while it was away.
+    askedRef.current = null;
     setRetryTick((value) => value + 1);
   }, []);
 
@@ -78,6 +87,37 @@ export function useTimeUpSubmit({
       setPhase("submitting");
       setSubmitting(true);
       try {
+        const end = `${activeSession.attemptId}:${attemptDeadlineMs(activeSession, 0)}:${activeSession.laterDurationMinutes}`;
+        if (activeSession.serverStarted && askedRef.current !== end) {
+          askedRef.current = end;
+          const answer = await askAtTimeUp(activeSession, activePackage, attemptScope.portal);
+          if (answer.kind === "later") {
+            // After a hand-in that failed offline the stored session says so: it is running again.
+            // Only the time is new: the device's stored copy may hold later answers than the one on screen.
+            const stored = await localQuizAttemptStore.getSession(activeSession.assignmentId, activeSession.quizId, attemptScope);
+            const { deadlineAt, laterDurationMinutes, serverClockOffsetMs } = answer.session;
+            const session: LocalQuizAttemptSession = {
+              ...(stored?.attemptId === activeSession.attemptId ? stored : activeSession),
+              deadlineAt,
+              laterDurationMinutes,
+              serverClockOffsetMs,
+              status: "in_progress",
+            };
+            await localQuizAttemptStore.saveSession(session);
+            setLoadState((state) => (state.status === "ready" ? { ...state, session } : state));
+            setSubmitError(null);
+            setTimeUp(false);
+            setPhase("idle");
+            firedForRef.current = null;
+            return;
+          }
+          const handedIn = answer.kind === "closed" ? await loadHandedIn(activeSession.assignmentId, activePackage, attemptScope.portal, attemptScope) : null;
+          if (handedIn) {
+            setLoadState(handedIn);
+            setPhase("idle");
+            return;
+          }
+        }
         await submitReadyAttempt(activePackage, activeSession, activeAttempt);
         setPhase("idle");
       } catch (error) {
@@ -100,7 +140,7 @@ export function useTimeUpSubmit({
         setSubmitting(false);
       }
     })();
-  }, [started, isTestingMode, attemptCompleted, timeUp, submitting, activePackage, activeSession, activeAttempt, attemptScope, submitReadyAttempt, retryTick, setLoadState, setSubmitDialogMode, setSubmitError, setSubmitting]);
+  }, [started, isTestingMode, attemptCompleted, timeUp, submitting, activePackage, activeSession, activeAttempt, attemptScope, submitReadyAttempt, retryTick, setLoadState, setSubmitDialogMode, setSubmitError, setSubmitting, setTimeUp]);
 
   return { phase: attemptCompleted ? ("idle" as const) : phase, retry };
 }

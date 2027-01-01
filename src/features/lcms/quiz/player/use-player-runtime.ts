@@ -149,7 +149,7 @@ export function usePlayerRuntime({
 
   const { phase: timeUpPhase, retry: retryTimeUpSubmit } = useTimeUpSubmit({
     activeAttempt, activePackage, activeSession, attemptCompleted, attemptScope, isTestingMode: isTestingMode || deadlineAt !== null, started,
-    submitReadyAttempt, submitting, timeUp, setLoadState, setSubmitDialogMode, setSubmitError, setSubmitting,
+    submitReadyAttempt, submitting, timeUp, setLoadState, setSubmitDialogMode, setSubmitError, setSubmitting, setTimeUp,
   });
 
   usePlayerKeyboard({

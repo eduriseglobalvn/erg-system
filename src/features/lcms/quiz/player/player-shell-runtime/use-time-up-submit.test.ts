@@ -3,9 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useTimeUpSubmit, type UseTimeUpSubmitArgs } from "./use-time-up-submit";
 
+const { askAtTimeUp, loadHandedIn } = vi.hoisted(() => ({ askAtTimeUp: vi.fn(), loadHandedIn: vi.fn() }));
+vi.mock("./ask-at-time-up", () => ({ askAtTimeUp }));
+vi.mock("@/features/lcms/quiz/player/player-shell-session", () => ({ loadHandedIn }));
+
 vi.mock("@/features/lcms/quiz/quiz-runtime", () => ({
   createEmptyAttempt: vi.fn(),
-  localQuizAttemptStore: { getSession: vi.fn(), markSubmitFailed: vi.fn() },
+  localQuizAttemptStore: { getSession: vi.fn(), markSubmitFailed: vi.fn(), saveSession: vi.fn() },
 }));
 
 function args(overrides: Partial<UseTimeUpSubmitArgs> = {}): UseTimeUpSubmitArgs {
@@ -24,6 +28,7 @@ function args(overrides: Partial<UseTimeUpSubmitArgs> = {}): UseTimeUpSubmitArgs
     setSubmitDialogMode: vi.fn(),
     setSubmitError: vi.fn(),
     setSubmitting: vi.fn(),
+    setTimeUp: vi.fn(),
     ...overrides,
   };
 }
@@ -124,6 +129,74 @@ describe("useTimeUpSubmit P0-13: network lost at time-up", () => {
     const a = args({ activeSession: { attemptId: "att-4" } as never, submitReadyAttempt: vi.fn().mockRejectedValue(new Error("500")) });
     const { result } = renderHook(() => useTimeUpSubmit(a));
     await waitFor(() => expect(result.current.phase).toBe("failed"));
+    vi.restoreAllMocks();
+  });
+});
+
+describe("useTimeUpSubmit asks the server before handing in by itself (#697)", () => {
+  const session = (attemptId: string) => ({ attemptId, serverStarted: true, status: "in_progress", assignmentId: "a1" }) as never;
+
+  it("takes a later end and goes on, and asks again only at that new end", async () => {
+    const next = { attemptId: "ask-1", serverStarted: true, status: "in_progress", deadlineAt: "2030-01-01T00:00:00Z" };
+    askAtTimeUp.mockReset().mockResolvedValue({ kind: "later", session: next });
+    const a = args({ activeSession: session("ask-1") });
+    const { rerender } = renderHook((p: UseTimeUpSubmitArgs) => useTimeUpSubmit(p), { initialProps: a });
+    await waitFor(() => expect(a.setTimeUp).toHaveBeenCalledWith(false));
+    expect(a.submitReadyAttempt).not.toHaveBeenCalled();
+    expect(a.setLoadState).toHaveBeenCalled();
+
+    // The same end reaching zero again is handed in without another question.
+    rerender({ ...a, timeUp: false });
+    rerender({ ...a });
+    await waitFor(() => expect(a.submitReadyAttempt).toHaveBeenCalledOnce());
+    expect(askAtTimeUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds the new time to what the device has stored, not to an older copy on screen", async () => {
+    const store = (await import("@/features/lcms/quiz/quiz-runtime")).localQuizAttemptStore as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    store.getSession.mockResolvedValue({ attemptId: "ask-5", answers: { q1: "stored" } });
+    askAtTimeUp.mockReset().mockResolvedValue({ kind: "later", session: { attemptId: "ask-5", answers: {}, deadlineAt: "2030-01-01T00:00:00Z", laterDurationMinutes: 90, serverClockOffsetMs: 5 } });
+    const a = args({ activeSession: session("ask-5") });
+    renderHook(() => useTimeUpSubmit(a));
+    await waitFor(() => expect(a.setTimeUp).toHaveBeenCalledWith(false));
+    expect(store.saveSession).toHaveBeenLastCalledWith({ attemptId: "ask-5", answers: { q1: "stored" }, deadlineAt: "2030-01-01T00:00:00Z", laterDurationMinutes: 90, serverClockOffsetMs: 5, status: "in_progress" });
+  });
+
+  it("hands in when the server says so", async () => {
+    askAtTimeUp.mockReset().mockResolvedValue({ kind: "submit" });
+    const a = args({ activeSession: session("ask-2") });
+    renderHook(() => useTimeUpSubmit(a));
+    await waitFor(() => expect(a.submitReadyAttempt).toHaveBeenCalledOnce());
+  });
+
+  it("shows the hand-in the server already has instead of sending another", async () => {
+    askAtTimeUp.mockReset().mockResolvedValue({ kind: "closed" });
+    loadHandedIn.mockResolvedValue({ status: "ready", session: { attemptId: "ask-3" } });
+    const a = args({ activeSession: session("ask-3") });
+    renderHook(() => useTimeUpSubmit(a));
+    await waitFor(() => expect(a.setLoadState).toHaveBeenCalledWith({ status: "ready", session: { attemptId: "ask-3" } }));
+    expect(a.submitReadyAttempt).not.toHaveBeenCalled();
+  });
+
+  it("asks again before the delayed hand-in when the network returns, and goes on if time was added", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const store = (await import("@/features/lcms/quiz/quiz-runtime")).localQuizAttemptStore as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    store.getSession.mockResolvedValue({ attemptId: "ask-4" });
+    store.markSubmitFailed.mockResolvedValue({ attemptId: "ask-4", status: "submit_failed" });
+    store.saveSession.mockClear();
+    askAtTimeUp.mockReset()
+      .mockResolvedValueOnce({ kind: "submit" })
+      .mockResolvedValueOnce({ kind: "later", session: { attemptId: "ask-4", status: "submit_failed" } });
+    const a = args({ activeSession: session("ask-4"), submitReadyAttempt: vi.fn().mockRejectedValue(new Error("Failed to fetch")) });
+    const { result } = renderHook(() => useTimeUpSubmit(a));
+    await waitFor(() => expect(result.current.phase).toBe("waiting-network"));
+
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(a.setTimeUp).toHaveBeenCalledWith(false));
+    expect(a.submitReadyAttempt).toHaveBeenCalledOnce();
+    expect(store.saveSession).toHaveBeenLastCalledWith(expect.objectContaining({ attemptId: "ask-4", status: "in_progress" }));
+    expect(a.setSubmitting).toHaveBeenLastCalledWith(false);
+    expect(result.current.phase).toBe("idle");
     vi.restoreAllMocks();
   });
 });
