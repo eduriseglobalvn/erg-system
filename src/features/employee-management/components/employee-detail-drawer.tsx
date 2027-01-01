@@ -43,7 +43,9 @@ export function EmployeeDetailDrawer({
   tenantId: string;
   userId?: string;
 }) {
-  const canManage = useMyAccess().canButton("admin.employees", "manage");
+  const myAccess = useMyAccess();
+  const canManage = myAccess.canButton("admin.employees", "manage");
+  const canReadSecurityLog = myAccess.mayRead("users.activity.read");
   const query = useEmployeeDetail(tenantId, userId);
   const commands = useEmployeeCommands(tenantId);
   const [tab, setTab] = useState(0);
@@ -317,7 +319,7 @@ export function EmployeeDetailDrawer({
               ) : null}
 
               {/* Apple Segmented Control Tabs */}
-              <EmployeeDetailTabs tab={tab} onChange={setTab} />
+              <EmployeeDetailTabs securityLog={canReadSecurityLog} tab={tab} onChange={setTab} />
 
               {/* Tab 0: Information Cards */}
               {tab === 0 ? <EmployeeInfoTab account={account} profile={profile} /> : null}
@@ -331,7 +333,7 @@ export function EmployeeDetailDrawer({
               ) : null}
 
               {/* Tab 3: Security Log */}
-              {tab === 3 ? (
+              {tab === 3 && canReadSecurityLog ? (
                 <EmployeeSecurityTimeline tenantId={tenantId} userId={userId} />
               ) : null}
             </>

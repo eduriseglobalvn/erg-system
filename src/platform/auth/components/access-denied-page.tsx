@@ -57,9 +57,11 @@ export function AccessDeniedPage() {
     deniedPermissions: auth.session?.deniedPermissions,
   };
   const others = resolveAccessDeniedTargets({ ...claims, requestedPortal: portal });
-  // One screen of the account's only workspace was refused: that workspace still has screens to offer.
-  const own = access && !others.length ? resolveWorkspaceLandingTarget(claims) : undefined;
-  const targets = own ? [own] : others;
+  // One screen of a workspace the account does use was refused: that workspace still has screens to offer, so the
+  // page says "this page", not "this portal", and leads back into it first.
+  const landing = access ? resolveWorkspaceLandingTarget({ ...claims, preferredWorkspace: askedWorkspace }) : undefined;
+  const own = landing && (landing.workspace === askedWorkspace || !others.length) ? landing : undefined;
+  const targets = own ? [own, ...others.filter((target) => target.workspace !== own.workspace)] : others;
   const onlyThisPage = Boolean(own && own.workspace === askedWorkspace);
 
   // A learner-only account never rests on this page: it goes to the student home.
