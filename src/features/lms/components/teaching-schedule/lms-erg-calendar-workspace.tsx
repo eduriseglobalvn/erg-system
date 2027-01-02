@@ -25,7 +25,7 @@ import { useScheduleNotice } from "@/features/teaching-calendar/components/teach
 import { useSchoolWeekNo } from "@/features/class-log";
 import { weekRangeLabel, weekStartOf, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { filterByRole, parseRoleFilter, roleCounts, type TeacherRoleFilter } from "@/features/teaching-calendar/domain/teacher-events";
-import { createTeacherCalendarInput, leaveDays, monthWeeks, schoolOrderOf, shiftAnchor, visibleDays, type TeacherView } from "@/features/teaching-calendar/domain/teacher-week-model";
+import { createTeacherCalendarInput, leaveDays, monthWeeks, schoolOrderOf, shiftAnchor, visibleDays, weekSchoolOf, type TeacherView } from "@/features/teaching-calendar/domain/teacher-week-model";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile";
 import { useMyRequests } from "@/features/timekeeping/api/timekeeping-request-query";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -50,7 +50,6 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   }, []);
   const mode: TeacherView = isMobile ? "week" : view;
   const input = useMemo(() => createTeacherCalendarInput(tenantId, mode, anchor), [anchor, mode, tenantId]);
-  const weekNo = useSchoolWeekNo(mode === "week" ? weekStartOf(anchor) : "");
   const query = useQuery({
     enabled: !isBootstrapLoading && Boolean(tenantId),
     queryFn: ({ signal }) => loadLmsMyTeachingCalendar(input, signal),
@@ -61,6 +60,8 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
     retry: false,
     staleTime: TEACHER_CALENDAR_STALE_TIME_MS,
   });
+  // The school of the week's first period, as the class log picks it; asked once the periods are known.
+  const weekNo = useSchoolWeekNo(mode === "week" && query.data ? weekStartOf(anchor) : "", weekSchoolOf(query.data?.events ?? []));
   const requests = useMyRequests("APPROVED");
   const notice = useScheduleNotice(!isBootstrapLoading && Boolean(tenantId));
   const navigate = useNavigate();
