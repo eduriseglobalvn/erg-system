@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ENDPOINTS_FILES = ["src/lib/api/api-endpoints.ts", "src/lib/api/school-punch-endpoints.ts"];
+const ENDPOINTS_FILES = ["src/lib/api/api-endpoints.ts", "src/lib/api/school-punch-endpoints.ts", "src/lib/api/learning-endpoints.ts"];
 const CONTRACT_FILE = "contracts/backend/erg-openapi.json";
 
 // Paths that are legitimately absent from the OpenAPI contract, each with the reason.
