@@ -67,6 +67,31 @@ describe("student login unlock", () => {
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
   });
 
+  it("asks again every 30 seconds, and keeps the button when that fails over an old «not locked»", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.apiRequest
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: false })
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: true, lockedUntil: null })
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: false })
+        .mockRejectedValue(new Error("offline"));
+      renderUnlock();
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      await wait(100);
+      expect(screen.queryByRole("button")).toBeNull();
+
+      await wait(30_100);
+      expect(screen.getByText(/Đang bị khóa/)).toBeTruthy();
+
+      await wait(30_100);
+      expect(screen.queryByRole("button")).toBeNull();
+      await wait(30_100);
+      expect(screen.getByRole("button", { name: "Mở khóa đăng nhập" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the button when the lock state could not be loaded", async () => {
     mocks.apiRequest.mockRejectedValue(new Error("offline"));
     renderUnlock();

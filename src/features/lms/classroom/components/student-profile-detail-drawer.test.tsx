@@ -173,6 +173,13 @@ describe("edges and alignment", () => {
     expect(rulesFor(head())).toContain("safe-area-inset-top");
   });
 
+  it("pads the tab content 16px, and gives up its own scroll on a screen up to 700px high", () => {
+    drawer({ deviceTarget: target });
+    const panel = screen.getByRole("tabpanel");
+    expect(getComputedStyle(panel).paddingLeft).toBe("16px");
+    expect(rulesFor(panel)).toMatch(/@media \(max-height: ?700px\)\{[^}]*overflow:visible/);
+  });
+
   it("leaves other drawers' head as it was", () => {
     render(<ErgDrawer onClose={() => {}} open title="Ngăn khác">x</ErgDrawer>);
     expect(getComputedStyle(head()).paddingLeft).toBe("24px");

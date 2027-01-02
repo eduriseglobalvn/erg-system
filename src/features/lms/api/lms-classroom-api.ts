@@ -214,7 +214,7 @@ export function mapClassWorkspaceToStudents(
       loginDisabled: student.loginDisabled === true,
       withdrawalRequested: Boolean(student.withdrawalRequestedAt),
       withdrawalReason: student.withdrawalReason || undefined,
-      mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : DEFAULT_MENTOR_NOTE,
+      mentorNote: student.status?.toLowerCase() === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : DEFAULT_MENTOR_NOTE,
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : NO_UPDATE_LABEL,
     };
   }), (student) => student.name);
