@@ -32,7 +32,6 @@ const openedOnDiscussion = typeof window !== "undefined" && initialStudentPage(w
 const DiscussionView = lazy(() => openedOnDiscussion ?? loadDiscussionView());
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 const PetShopPage = lazy(() => import("@/features/elearning/student-pet/components/pet-shop-page"));
-import type { ShopShelf } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
@@ -80,8 +79,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const surface = useDashboardSurface();
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
-  // The shelf the shop opens on; only the PET's own links ask for another one than the first.
-  const [shopShelf, setShopShelf] = useState<ShopShelf>("pet");
+  const [shopShelf, setShopShelf] = useState<ComponentProps<typeof PetShopPage>["firstShelf"]>("pet"); // the PET's own links may open another
   const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
   const [activePage, setActivePage] = useState<StudentPageKey>(() => {
     if (typeof window === "undefined") return "overview";
