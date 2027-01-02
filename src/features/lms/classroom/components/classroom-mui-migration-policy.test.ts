@@ -12,6 +12,9 @@ const migratedSources = [
   "class-students-table.tsx",
   "overview-workspace.tsx",
   "student-profile-detail-drawer.tsx",
+  "student-profile-account.tsx",
+  "student-profile-study.tsx",
+  "student-profile-tabs.tsx",
 ];
 
 describe("LMS classroom ERG MUI migration policy", () => {

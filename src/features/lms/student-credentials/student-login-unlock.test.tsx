@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ apiRequest: vi.fn(), success: vi.fn(), error: vi.fn() }));
@@ -42,18 +42,60 @@ describe("student login unlock", () => {
 
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
     expect(mocks.apiRequest).toHaveBeenNthCalledWith(2, "/api/v1/lms/classes/c1/students/stu-1/unlock", { method: "POST", portal: "lms" });
-    await waitFor(() => expect(screen.queryByText(/Đang bị khóa/)).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mở khóa đăng nhập" })).toBeNull());
+    expect(screen.queryByText(/Đang bị khóa/)).toBeNull();
   });
 
-  it("shows no notice when not locked and a toast when unlocking fails", async () => {
+  it("shows nothing while loading, and nothing once the account is known not to be locked", async () => {
+    let answer = (_value: object) => {};
+    mocks.apiRequest.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const { container } = renderUnlock();
+    expect(container.textContent).toBe("");
+
+    await act(async () => answer({ studentId: "stu-1", locked: false, disabled: false }));
+    expect(container.textContent).toBe("");
+  });
+
+  it("offers to unlock an account the teacher locked, with a toast when that fails", async () => {
     mocks.apiRequest
-      .mockResolvedValueOnce({ studentId: "stu-1", locked: false })
+      .mockResolvedValueOnce({ studentId: "stu-1", locked: false, disabled: true })
       .mockRejectedValueOnce(new Error("forbidden"));
     renderUnlock();
 
-    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText(/Đang bị khóa/)).toBeNull();
+    expect(await screen.findByText(/đang bị giáo viên khóa/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mở khóa đăng nhập" }));
     await waitFor(() => expect(mocks.error).toHaveBeenCalled());
+  });
+
+  it("asks again every 30 seconds, and keeps the button when that fails over an old «not locked»", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.apiRequest
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: false })
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: true, lockedUntil: null })
+        .mockResolvedValueOnce({ studentId: "stu-1", locked: false })
+        .mockRejectedValue(new Error("offline"));
+      renderUnlock();
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      await wait(100);
+      expect(screen.queryByRole("button")).toBeNull();
+
+      await wait(30_100);
+      expect(screen.getByText(/Đang bị khóa/)).toBeTruthy();
+
+      await wait(30_100);
+      expect(screen.queryByRole("button")).toBeNull();
+      await wait(30_100);
+      expect(screen.getByRole("button", { name: "Mở khóa đăng nhập" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the button when the lock state could not be loaded", async () => {
+    mocks.apiRequest.mockRejectedValue(new Error("offline"));
+    renderUnlock();
+
+    expect(await screen.findByRole("button", { name: "Mở khóa đăng nhập" })).toBeTruthy();
   });
 });

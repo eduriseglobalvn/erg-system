@@ -11,3 +11,11 @@ test("the «Bài đang làm» column shows each student's own newest assignment 
   } as unknown as LmsClassWorkspace;
   expect(mapClassWorkspaceToStudents(workspace).map((s) => s.currentAssignment)).toEqual(["Ôn tập chủ đề 1", "Chưa làm bài nào"]);
 });
+
+describe("the account hint", () => {
+  // The backend stores what a status change sends in upper case.
+  it.each(["INACTIVE", "inactive"])("is given for a student whose status is %s", (status) => {
+    const [student] = mapClassWorkspaceToStudents({ classInfo: { id: "c1", name: "6A1" }, students: { items: [{ id: "stu-1", fullName: "Học Sinh Mẫu", status }] } });
+    expect(student.mentorNote).toBe("Cần kiểm tra trạng thái tài khoản học sinh.");
+  });
+});

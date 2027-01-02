@@ -4,14 +4,18 @@ import { expect, test, vi } from "vitest";
 
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
 
-vi.mock("@/lib/api-client", async (importOriginal) => ({ ...(await importOriginal<object>()), hasApiBase: () => true }));
+vi.mock("@/lib/api-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  hasApiBase: () => true,
+  apiRequest: vi.fn(async (url: string) => url.endsWith("/devices") ? { studentId: "s-9a5", limit: 4, devices: [] } : { studentId: "s-9a5", locked: true }),
+}));
 vi.mock("@/features/lms/api/lms-class-rosters-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/lms/api/lms-class-rosters-api")>();
   return {
     ...actual,
     loadLmsClassRosters: vi.fn(async (classIds: string[]) => classIds.map((classId) => ({
       classInfo: { grade: "9", id: classId, name: classId.toUpperCase(), schoolId: "school-1" },
-      students: { items: [{ academicClassId: classId, fullName: `Học sinh ${classId}`, id: `s-${classId}`, status: classId === "8a1" ? "PENDING_APPROVAL" : "ACTIVE" }] },
+      students: { items: [{ academicClassId: classId, fullName: `Học sinh ${classId}`, id: `s-${classId}`, username: `hs.${classId}`, status: classId === "8a1" ? "PENDING_APPROVAL" : "ACTIVE" }] },
     }))),
   };
 });
@@ -64,4 +68,18 @@ test("a student the teacher added shows as waiting for PĐT approval", async () 
     </QueryClientProvider>,
   );
   expect(await screen.findAllByText("Chờ PĐT duyệt")).not.toHaveLength(0);
+});
+
+test("the student drawer gets unlock, devices and password reset", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ClassManagementPage classes={classes} selectedClass={classes[1]} selectedSchoolName="THCS" students={[]} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click((await screen.findAllByText("Học sinh 9a5"))[0]);
+
+  expect(await screen.findByRole("button", { name: "Mở khóa đăng nhập" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /Thiết bị/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cấp lại mật khẩu" })).toBeTruthy();
 });

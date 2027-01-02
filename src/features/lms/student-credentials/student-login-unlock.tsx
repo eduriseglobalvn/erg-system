@@ -9,7 +9,7 @@ import { getStudentLoginLock, unlockStudentLogin } from "@/features/lms/api/lms-
 
 type Props = { classId: string; portal: "lms" | "lcms"; studentId: string };
 
-/** Shows the short lockout after a burst of wrong passwords (login spam) and lets the class teacher lift it early. */
+/** Only for a locked login (teacher lock, or the short one after wrong passwords): says why and lets the class teacher lift it. */
 export function StudentLoginUnlock({ classId, portal, studentId }: Props) {
   const queryClient = useQueryClient();
   const queryKey = ["lms", "student-login-lock", classId, studentId];
@@ -17,6 +17,8 @@ export function StudentLoginUnlock({ classId, portal, studentId }: Props) {
     queryKey,
     queryFn: () => getStudentLoginLock({ classId, portal, studentId }),
     staleTime: 0,
+    // A lock can start while the drawer is open (wrong passwords).
+    refetchInterval: 30_000,
   });
   const unlock = useMutation({
     mutationFn: () => unlockStudentLogin({ classId, portal, studentId }),
@@ -27,6 +29,9 @@ export function StudentLoginUnlock({ classId, portal, studentId }: Props) {
     onError: () => toast.error("Chưa mở khóa được. Thầy cô thử lại sau ít phút."),
   });
   const lockedUntil = lock.data?.locked ? formatTimeVi(lock.data.lockedUntil) : "";
+
+  // Nothing to unlock once the server says so; a failed load keeps the button so a teacher is never stuck.
+  if (lock.isPending || (!lock.isError && lock.data && !lock.data.locked && !lock.data.disabled)) return null;
 
   return (
     <Stack spacing={1} sx={{ mt: 1.5 }}>

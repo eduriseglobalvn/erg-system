@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
-import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
 import { StudentLoginUnlock } from "@/features/lms/student-credentials/student-login-unlock";
 
 import Box from "@mui/material/Box";
@@ -368,12 +367,8 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
 
       {detailStudent ? (
         <StudentProfileDetailDrawer
-          accountActions={apiBacked ? (
-            <>
-              <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
-              <StudentDevices classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} />
-            </>
-          ) : null}
+          accountActions={apiBacked ? <StudentLoginUnlock classId={detailStudent.classId} portal="lms" studentId={detailStudent.id} /> : null}
+          deviceTarget={apiBacked ? { classId: detailStudent.classId, portal: "lms", studentId: detailStudent.id } : undefined}
           enrollmentActions={apiBacked ? <StudentWithdrawalReport student={detailStudent} /> : null}
           onClose={() => setDetailStudentId(null)}
           onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}

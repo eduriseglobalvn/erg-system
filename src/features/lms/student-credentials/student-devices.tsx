@@ -13,7 +13,7 @@ import {
   type StudentDeviceStatus,
 } from "@/features/lms/api/lms-student-credential-api";
 
-type Props = { classId: string; portal: "lms" | "lcms"; studentId: string };
+export type StudentDeviceTarget = { classId: string; portal: "lms" | "lcms"; studentId: string };
 
 const STATUS_COPY: Record<StudentDeviceStatus, string> = {
   ACTIVE: "Đang dùng",
@@ -22,11 +22,17 @@ const STATUS_COPY: Record<StudentDeviceStatus, string> = {
   APPROVED: "Đã duyệt, chờ học sinh đăng nhập",
 };
 
+const devicesKey = (classId: string, studentId: string) => ["lms", "student-devices", classId, studentId];
+
+export function useStudentDevices({ classId, portal, studentId }: StudentDeviceTarget) {
+  return useQuery({ queryKey: devicesKey(classId, studentId), queryFn: () => getStudentDevices({ classId, portal, studentId }), staleTime: 0 });
+}
+
 /** The student's signed-in devices: the class teacher frees a slot or lets a refused device in. */
-export function StudentDevices({ classId, portal, studentId }: Props) {
+export function StudentDevices({ classId, portal, studentId }: StudentDeviceTarget) {
   const queryClient = useQueryClient();
-  const queryKey = ["lms", "student-devices", classId, studentId];
-  const devices = useQuery({ queryKey, queryFn: () => getStudentDevices({ classId, portal, studentId }), staleTime: 0 });
+  const queryKey = devicesKey(classId, studentId);
+  const devices = useStudentDevices({ classId, portal, studentId });
   const onSuccess = (message: string) => (result: Awaited<ReturnType<typeof getStudentDevices>>) => {
     queryClient.setQueryData(queryKey, result);
     toast.success(message);
@@ -42,14 +48,19 @@ export function StudentDevices({ classId, portal, studentId }: Props) {
     onError: () => toast.error("Chưa duyệt được thiết bị. Thầy cô thử lại sau ít phút."),
   });
   const data = devices.data;
-  if (!data) return null;
+  if (!data) {
+    if (!devices.isError) return <Typography color="text.secondary" role="status" variant="body2">Đang tải danh sách thiết bị…</Typography>;
+    return (
+      <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
+        <Typography color="error" role="alert" variant="body2">Chưa tải được danh sách thiết bị.</Typography>
+        <ErgButton loading={devices.isFetching} onClick={() => void devices.refetch()} type="button" variant="outlined">Thử lại</ErgButton>
+      </Stack>
+    );
+  }
   const busy = (device: StudentDevice) => (remove.isPending && remove.variables === device.deviceId) || (approve.isPending && approve.variables === device.deviceId);
 
   return (
-    <Stack spacing={1} sx={{ mt: 1.5 }}>
-      <Typography variant="subtitle2">
-        Thiết bị đăng nhập ({data.devices.filter((device) => device.status === "ACTIVE" || device.status === "IDLE").length}/{data.limit})
-      </Typography>
+    <Stack spacing={1}>
       {data.devices.length === 0 ? (
         <Typography color="text.secondary" variant="body2">Chưa đăng nhập trên thiết bị nào.</Typography>
       ) : (

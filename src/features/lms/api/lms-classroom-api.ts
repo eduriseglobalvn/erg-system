@@ -14,6 +14,7 @@ import {
 import { isObject, validateResponse } from "@/lib/validate-response";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { nameInitials } from "@/domain/formatters/format-initials";
+import { DEFAULT_MENTOR_NOTE, NO_ASSIGNMENT_LABEL, NO_ATTEMPT_LABEL, NO_UPDATE_LABEL } from "@/domain/school/classroom-types";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 
 export type LmsClassWorkspaceInput = {
@@ -199,7 +200,7 @@ export function mapClassWorkspaceToStudents(
       username: student.username || undefined,
       avatarSeed: initials(student.fullName || student.username || student.studentCode || student.id),
       // Per student: the assignment of their newest attempt (BUG-C-013), not the class list.
-      currentAssignment: student.currentAssignmentTitle?.trim() || "Chưa làm bài nào",
+      currentAssignment: student.currentAssignmentTitle?.trim() || NO_ASSIGNMENT_LABEL,
       currentStage: attemptStage(student.currentAttemptStatus),
       // The API has no per-student progress; this is a status-based placeholder, so the UI shows "—" (hasProgressData=false).
       progressRate: status === "ahead" ? 88 : status === "steady" ? 62 : 28,
@@ -213,8 +214,8 @@ export function mapClassWorkspaceToStudents(
       loginDisabled: student.loginDisabled === true,
       withdrawalRequested: Boolean(student.withdrawalRequestedAt),
       withdrawalReason: student.withdrawalReason || undefined,
-      mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
-      lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : "Chưa có dữ liệu",
+      mentorNote: student.status?.toLowerCase() === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : DEFAULT_MENTOR_NOTE,
+      lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : NO_UPDATE_LABEL,
     };
   }), (student) => student.name);
 }
@@ -237,7 +238,7 @@ function initials(value: string) {
 /** Where the student is with their newest attempt; the roster's own updatedAt only says when the profile was edited. */
 function attemptStage(status?: string | null) {
   const normalized = status?.toLowerCase();
-  if (!normalized) return "Chưa có lượt làm";
+  if (!normalized) return NO_ATTEMPT_LABEL;
   return normalized === "in_progress" || normalized === "started" ? "Đang làm" : "Đã nộp";
 }
 
