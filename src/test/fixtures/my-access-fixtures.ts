@@ -9,6 +9,7 @@ export const ACCESS_KNOWN_PATHS: string[] = [
   "/admin",
   "/admin/access",
   "/admin/calendar",
+  "/admin/chat",
   "/admin/content/quiz-bank",
   "/admin/content/resources",
   "/admin/discussion",
@@ -229,6 +230,7 @@ export const centreAccess = answer(
       "admin.employees": "/admin/employees",
       "admin.access": "/admin/access",
       "admin.support": "/admin/support",
+      "admin.chat": "/admin/chat",
     }),
     ...byPortal("AMS", {
       "ams.home": "/ams",

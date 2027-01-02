@@ -12,7 +12,9 @@ export type ChatMessage = Omit<Gql.ElearningChatMessageFieldsFragment, "link"> &
 export type ChatConversation = Omit<Gql.ElearningChatConversationFieldsFragment, "lastMessage"> & { lastMessage: ChatMessage | null };
 export type ChatReport = Omit<Gql.ElearningChatReportFieldsFragment, "message"> & { message: ChatMessage };
 export type ChatReportPerson = Gql.ElearningChatReportPersonFieldsFragment;
-export type ChatReportDetail = { report: ChatReport; context: ChatMessage[]; people: readonly ChatReportPerson[] };
+export type ChatSanction = Gql.ElearningChatSanctionFieldsFragment;
+export type ChatReportDetail = Omit<Gql.ElearningChatReportDetailQuery["elearning"]["chatReport"], "report" | "context"> & { report: ChatReport; context: ChatMessage[] };
+export type ChatBannedWords = Gql.ElearningChatBannedWordsQuery["elearning"]["chatBannedWords"];
 export type ChatContact = Gql.ElearningChatContactsQuery["elearning"]["chatContacts"][number];
 export type ChatSupportStaff = Gql.ElearningChatSupportStaffQuery["elearning"]["chatSupportStaff"][number];
 export type ChatSupportMember = Gql.ElearningChatSupportMembersQuery["elearning"]["chatSupportMembers"][number];
@@ -28,7 +30,9 @@ export const chatKeys = {
   supportStaff: ["chat", "supportStaff"] as const,
   supportMembers: ["chat", "supportMembers"] as const,
   reports: ["chat", "reports"] as const,
-  peerLocks: (admin: boolean) => ["chat", "peerLocks", admin] as const,
+  peerLocks: (admin: boolean, schoolId?: string) => ["chat", "peerLocks", admin, schoolId ?? null] as const,
+  sanctions: (activeOnly: boolean) => ["chat", "sanctions", activeOnly] as const,
+  bannedWords: ["chat", "bannedWords"] as const,
 };
 
 type Call = { operationName: string; variables: Record<string, unknown>; signal?: AbortSignal };
@@ -97,14 +101,16 @@ export async function loadSupportQueue(portal: GraphQlPortal, filter: ChatSuppor
 export async function loadReports(portal: GraphQlPortal, unresolvedOnly = true, signal?: AbortSignal) {
   const list = await request<Gql.ElearningChatReportFieldsFragment[]>(portal,
     { operationName: "ElearningChatReports", signal, variables: { ...tenant(), unresolvedOnly } }, ["elearning", "chatReports"], isList);
-  return list.map(toReport);
+  // One row per message: handling it settles every report about it.
+  const seen = new Set<string>();
+  return list.filter((report) => !seen.has(report.message.id) && seen.add(report.message.id)).map(toReport);
 }
 
 export async function loadReport(portal: GraphQlPortal, reportId: string, signal?: AbortSignal): Promise<ChatReportDetail> {
   const detail = await request<Gql.ElearningChatReportDetailQuery["elearning"]["chatReport"]>(portal,
     { operationName: "ElearningChatReportDetail", signal, variables: { ...tenant(), reportId } }, ["elearning", "chatReport"],
-    (v) => isObject(v) && isObject(v.report) && isList(v.context) && isList(v.people));
-  return { report: toReport(detail.report), context: detail.context.map(toMessage), people: detail.people };
+    (v) => isObject(v) && isObject(v.report) && isList(v.context) && isList(v.people) && isList(v.history) && Array.isArray(v.actions));
+  return { ...detail, report: toReport(detail.report), context: detail.context.map(toMessage) };
 }
 
 /** Support staff only: device information of a ticket. */
@@ -135,10 +141,10 @@ export function loadMyPresenceHidden(portal: GraphQlPortal, signal?: AbortSignal
     { operationName: "ElearningChatMyPresenceHidden", signal, variables: tenant() }, ["elearning", "chatMyPresenceHidden"], isBoolean);
 }
 
-/** Where students may not message each other: the teacher's own classes, or (admin) the system, its schools and the locked classes. */
-export function loadPeerLocks(portal: GraphQlPortal, admin: boolean, signal?: AbortSignal) {
+/** Where students may not message each other: the teacher's own classes, or (admin) the system, its schools and the locked classes, or every class of `schoolId`. */
+export function loadPeerLocks(portal: GraphQlPortal, admin: boolean, signal?: AbortSignal, schoolId?: string) {
   return request<ChatPeerLock[]>(portal,
-    { operationName: "ElearningChatPeerLocks", signal, variables: { ...tenant(), admin } }, ["elearning", "chatPeerLocks"], isList);
+    { operationName: "ElearningChatPeerLocks", signal, variables: { ...tenant(), admin, schoolId } }, ["elearning", "chatPeerLocks"], isList);
 }
 
 export function setPeerLock(portal: GraphQlPortal, scope: string, scopeId: string, locked: boolean) {
@@ -198,9 +204,34 @@ export async function updateSupport(portal: GraphQlPortal, input: { conversation
     { operationName: "ElearningChatUpdateSupport", variables: { input: { ...tenant(), ...input } } }, ["chatUpdateSupport"], isObject));
 }
 
-export function resolveReport(portal: GraphQlPortal, reportId: string) {
+/** `action`: one of the report's own `actions`; `days` only with LOCK. */
+export function handleReport(portal: GraphQlPortal, input: { reportId: string; action: string; days?: number; note?: string }) {
   return request<boolean>(portal,
-    { operationName: "ElearningChatResolveReport", variables: { input: { ...tenant(), reportId } } }, ["chatResolveReport"], isBoolean);
+    { operationName: "ElearningChatHandleReport", variables: { input: { ...tenant(), ...input } } }, ["chatHandleReport"], isBoolean);
+}
+
+/** The locks in force, or the newest 100 of everything done about reported messages. */
+export function loadSanctions(portal: GraphQlPortal, activeOnly: boolean, signal?: AbortSignal) {
+  return request<ChatSanction[]>(portal,
+    { operationName: "ElearningChatSanctions", signal, variables: { ...tenant(), activeOnly } }, ["elearning", "chatSanctions"], isList);
+}
+
+export function liftLock(portal: GraphQlPortal, sanctionId: string) {
+  return request<boolean>(portal,
+    { operationName: "ElearningChatLiftLock", variables: { input: { ...tenant(), sanctionId } } }, ["chatLiftLock"], isBoolean);
+}
+
+const isBannedWords = (value: unknown) => isObject(value) && Array.isArray(value.words);
+
+export function loadBannedWords(portal: GraphQlPortal, signal?: AbortSignal) {
+  return request<ChatBannedWords>(portal,
+    { operationName: "ElearningChatBannedWords", signal, variables: tenant() }, ["elearning", "chatBannedWords"], isBannedWords);
+}
+
+/** Only the parts given change. */
+export function updateBannedWords(portal: GraphQlPortal, change: { add?: string[]; remove?: string; mode?: string }) {
+  return request<ChatBannedWords>(portal,
+    { operationName: "ElearningChatUpdateBannedWords", variables: { input: { ...tenant(), ...change } } }, ["chatUpdateBannedWords"], isBannedWords);
 }
 
 export function setPresenceHidden(portal: GraphQlPortal, hidden: boolean) {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiClientError } from "@/lib/api-client/errors";
 import { appQueryClient, reportQueryError } from "@/lib/query-client";
 
-import { loadReport, loadReports, resolveReport, type ChatMessage, type ChatReport } from "../api/chat-api";
+import { loadReport, loadReports, loadSanctions, handleReport, type ChatMessage, type ChatReport } from "../api/chat-api";
 import { useTeacherReports } from "../api/teacher-reports-query";
 import { TeacherReportsPage } from "./teacher-reports-page";
 
@@ -13,7 +13,7 @@ const toastError = vi.hoisted(() => vi.fn());
 const account = vi.hoisted(() => ({ id: "t1" }));
 vi.mock("sonner", () => ({ toast: { error: toastError, success: vi.fn() } }));
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: account.id }) }));
-vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadReport: vi.fn(), loadReports: vi.fn(), resolveReport: vi.fn(async () => true) }));
+vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadReport: vi.fn(), loadReports: vi.fn(), handleReport: vi.fn(async () => true), loadSanctions: vi.fn(async () => []) }));
 
 const message = { id: "m1", conversationId: "c1", senderId: "u2", body: "Tin xấu", attachments: [], createdAt: "2026-12-22T13:12:00Z" } as unknown as ChatMessage;
 const report = {
@@ -21,13 +21,14 @@ const report = {
   sender: { userId: "u2", displayName: "Minh Quân", classLabel: "Lớp 9A2", schoolName: "THCS Thử" },
   reporter: { userId: "u1", displayName: "Bảo Ngọc", classLabel: "Lớp 9A2", schoolName: "THCS Thử" },
 } as unknown as ChatReport;
+const extras = { reportCount: 1, homeroomName: "Cô Lan", history: [], actions: ["DISMISS", "REMIND", "LOCK"], suggested: "REMIND", suggestedDays: null };
 const forbidden = new ApiClientError("You may not read reported messages.", "GRAPHQL_ERROR", 200, [{ extensions: { code: "FORBIDDEN" } }]);
 
 beforeEach(() => {
   account.id = "t1";
   window.history.replaceState(null, "", "/teacher/reported-messages");
   vi.mocked(loadReports).mockResolvedValue([report]);
-  vi.mocked(loadReport).mockResolvedValue({ report, context: [message], people: [report.sender!] });
+  vi.mocked(loadReport).mockResolvedValue({ report, context: [message], people: [report.sender!], ...extras });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
 
@@ -46,11 +47,12 @@ it("lists the report and drops it from list and badge once handled", async () =>
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
   expect(badge()).toHaveTextContent("1");
-  expect(screen.getByText(/Người báo cáo: Bảo Ngọc/)).toBeInTheDocument();
   vi.mocked(loadReports).mockResolvedValue([]);
-  fireEvent.click(await screen.findByRole("button", { name: "Đã xử lý" }));
+  expect(await screen.findByText(/Người báo cáo: Bảo Ngọc/)).toBeInTheDocument();
+  expect(screen.queryByRole("radio", { name: /Khoá đến khi mở lại/ })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Nhắc nhở học sinh" }));
   expect(await screen.findByText("Không có tin nào cần xử lý")).toBeInTheDocument();
-  expect(resolveReport).toHaveBeenCalledWith("lms", "r1");
+  expect(handleReport).toHaveBeenCalledWith("lms", { reportId: "r1", action: "REMIND" });
   expect(loadReport).toHaveBeenCalledWith("lms", "r1", expect.anything());
   expect(badge()).toHaveTextContent("0");
 });
@@ -58,12 +60,12 @@ it("lists the report and drops it from list and badge once handled", async () =>
 it("shows handled reports on their own tab, without the button", async () => {
   const done = { ...report, resolvedAt: "2026-12-23T01:00:00Z" } as ChatReport;
   vi.mocked(loadReports).mockImplementation(async (_portal, openOnly) => (openOnly === false ? [done] : []));
-  vi.mocked(loadReport).mockResolvedValue({ report: done, context: [message], people: [] });
+  vi.mocked(loadReport).mockResolvedValue({ report: done, context: [message], people: [], ...extras });
   renderPage();
   fireEvent.click(await screen.findByRole("tab", { name: "Đã xử lý" }));
   fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
   await screen.findByRole("heading", { name: "Tin bị báo cáo", level: 2 });
-  expect(screen.queryByRole("button", { name: "Đã xử lý" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Nhắc nhở học sinh" })).not.toBeInTheDocument();
 });
 
 it("says there is no permission, asks once and stays silent", async () => {
@@ -118,7 +120,7 @@ it.each([[false, "smooth"], [true, "auto"]] as const)("scrolls only the message 
   expect(scrollTo).toHaveBeenCalledWith({ behavior, top: expect.any(Number) });
   // The scrolled box is the message list, which holds the reported message.
   expect((scrollTo.mock.contexts[0] as HTMLElement).querySelector("[data-reported]")).toHaveTextContent("Tin xấu");
-  vi.mocked(loadReport).mockResolvedValue({ report, context: [message, { ...message, id: "m9", body: "Tin mới" }], people: [] });
+  vi.mocked(loadReport).mockResolvedValue({ report, context: [message, { ...message, id: "m9", body: "Tin mới" }], people: [], ...extras });
   await act(async () => { await client.refetchQueries(); });
   await screen.findByText("Tin mới");
   expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -153,12 +155,12 @@ it("never asks again after a refusal, however long the page stays open", async (
 it("keeps the report picked since, when an earlier slow one is marked handled", async () => {
   const second = { ...report, id: "r2", reason: "Chê bạn" } as ChatReport;
   vi.mocked(loadReports).mockResolvedValue([report, second]);
-  vi.mocked(loadReport).mockImplementation(async (_portal, id) => ({ report: id === "r2" ? second : report, context: [message], people: [] }));
+  vi.mocked(loadReport).mockImplementation(async (_portal, id) => ({ report: id === "r2" ? second : report, context: [message], people: [], ...extras }));
   let finish = (_: boolean) => {};
-  vi.mocked(resolveReport).mockImplementationOnce(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+  vi.mocked(handleReport).mockImplementationOnce(() => new Promise<boolean>((resolve) => { finish = resolve; }));
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Đã xử lý" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Nhắc nhở học sinh" }));
   fireEvent.click(screen.getByRole("button", { name: /Chê bạn/ }));
   await screen.findByText("Lý do: Chê bạn");
   await act(async () => { finish(true); });
@@ -166,10 +168,10 @@ it("keeps the report picked since, when an earlier slow one is marked handled", 
 });
 
 it("tells once, in Vietnamese, that marking failed and asks the server again", async () => {
-  vi.mocked(resolveReport).mockRejectedValueOnce(new ApiClientError("Failed to fetch", "NETWORK_ERROR", 0));
+  vi.mocked(handleReport).mockRejectedValueOnce(new ApiClientError("Failed to fetch", "NETWORK_ERROR", 0));
   renderPage();
   fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
-  const button = await screen.findByRole("button", { name: "Đã xử lý" });
+  const button = await screen.findByRole("button", { name: "Nhắc nhở học sinh" });
   vi.mocked(loadReports).mockClear().mockRejectedValue(new ApiClientError("Failed to fetch", "BAD", 400));
   vi.mocked(loadReport).mockClear().mockRejectedValue(new ApiClientError("Failed to fetch", "BAD", 400));
   fireEvent.click(button);
@@ -177,7 +179,7 @@ it("tells once, in Vietnamese, that marking failed and asks the server again", a
   await waitFor(() => expect(loadReports).toHaveBeenCalled());
   await act(async () => {});
   expect(toastError).toHaveBeenCalledTimes(1);
-  expect(toastError.mock.calls[0]![0]).toBe("Chưa đánh dấu được «Đã xử lý». Vui lòng thử lại.");
+  expect(toastError.mock.calls[0]![0]).toBe("Chưa xử lý được. Vui lòng thử lại.");
 });
 
 it("does not show the last account's handled reports to the next one", async () => {
@@ -193,4 +195,11 @@ it("does not show the last account's handled reports to the next one", async () 
   fireEvent.click(await screen.findByRole("tab", { name: "Đã xử lý" }));
   await act(async () => {});
   expect(screen.queryByRole("button", { name: /Nói tục/ })).not.toBeInTheDocument();
+});
+
+it("the link of a notice opens the locks and history", async () => {
+  window.history.replaceState(null, "", "/teacher/reported-messages?tab=history");
+  renderPage();
+  expect(await screen.findByText("Không có học sinh nào đang bị khoá.")).toBeInTheDocument();
+  expect(loadSanctions).toHaveBeenCalledWith("lms", true, expect.anything());
 });

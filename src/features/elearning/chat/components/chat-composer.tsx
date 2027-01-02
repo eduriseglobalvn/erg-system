@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
@@ -9,11 +9,12 @@ import InputBase from "@mui/material/InputBase";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 
+import { formatDateVi, formatTimeVi } from "@/domain/formatters/format-date";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { QUIZ_IMAGE_TYPES } from "@/lib/media/quiz-image";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-import { chatKeys, sendMessage, type ChatMessage } from "../api/chat-api";
+import { chatKeys, sendMessage, type ChatConversation, type ChatMessage } from "../api/chat-api";
 import { patchQuery, refreshQuery, refreshSoon } from "../realtime/refresh-query";
 import { ChatDraftChips } from "./chat-draft-chips";
 import { MAX_BODY, useChatDraft } from "./use-chat-draft";
@@ -21,12 +22,14 @@ import { MAX_BODY, useChatDraft } from "./use-chat-draft";
 const EMOJI = ["😀", "😂", "🥰", "😎", "🤔", "😢", "😡", "😴", "👍", "👏", "🙏", "💪", "❤️", "🔥", "🎉", "✅", "⭐", "📚", "✏️", "💯"];
 
 /** Remount it per conversation (`key`) so a draft never follows the user into another thread. */
-export function ChatComposer({ conversationId, portal, readOnly, peerLocked, onSent, onTyping }: {
+export function ChatComposer({ conversationId, portal, readOnly, peerLocked, memberLock, onSent, onTyping }: {
   conversationId: string;
   portal: GraphQlPortal;
   readOnly: boolean;
   /** Read-only because a teacher or admin locked chat between students. */
   peerLocked?: boolean;
+  /** Read-only because of the student's own lock. */
+  memberLock?: ChatConversation["memberLock"];
   onSent?: (message: ChatMessage) => void;
   onTyping?: () => void;
 }) {
@@ -47,6 +50,14 @@ export function ChatComposer({ conversationId, portal, readOnly, peerLocked, onS
       onSent?.(message);
     },
   );
+  const until = memberLock?.until;
+  useEffect(() => {
+    if (!until) return;
+    // The lock ends by itself and nothing is pushed then: ask once more, a little after.
+    const timer = setTimeout(() => refreshQuery(queryClient, ["chat", "conversations"]), Math.max(0, new Date(until).getTime() - Date.now()) + 2_000);
+    return () => clearTimeout(timer);
+  }, [queryClient, until]);
+
   const { body, images } = draft;
   const [emojiAnchor, setEmojiAnchor] = useState<HTMLElement | null>(null);
 
@@ -58,6 +69,17 @@ export function ChatComposer({ conversationId, portal, readOnly, peerLocked, onS
     draft.submit();
   };
 
+  if (readOnly && memberLock) {
+    return (
+      <Box role="status" sx={{ bgcolor: t.statusTint.warning.bg, color: t.statusTint.warning.color, px: 2, py: 1.5 }}>
+        <Typography component="p" variant="subtitle2">{until ? `Em bị khoá chat đến ${formatTimeVi(until)} ngày ${formatDateVi(until)}` : "Em bị khoá chat đến khi được mở lại"}</Typography>
+        <Typography component="p" sx={{ overflowWrap: "anywhere" }} variant="body2">
+          {memberLock.note ? `Lời nhắn: ${memberLock.note}` : "Tin em gửi đã vi phạm quy định chat."}
+        </Typography>
+        <Typography component="p" variant="body2">Em vẫn nhắn riêng được cho giáo viên và IT.</Typography>
+      </Box>
+    );
+  }
   return (
     <Box component="form" onSubmit={(event) => { event.preventDefault(); submit(); }} sx={{ px: 1.5, py: 1.25 }}>
       {readOnly ? <Typography color="text.secondary" sx={{ pb: 1 }} variant="body2">{peerLocked ? "Nhắn tin giữa học sinh đang được khoá. Em vẫn nhắn được cho giáo viên và IT." : "Bạn không còn nhắn được trong cuộc trò chuyện này."}</Typography> : null}

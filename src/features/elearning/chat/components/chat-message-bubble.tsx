@@ -16,6 +16,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import type { ChatMessage } from "../api/chat-api";
 import { ChatImage } from "./chat-image";
+import { HIDDEN_MESSAGE } from "./chat-hidden-message";
 import { CHAT_REACTIONS } from "./chat-reactions";
 import { chatBrandGradient } from "./chat-styles";
 
@@ -85,6 +86,9 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onReact, 
       {mine ? null : <Box sx={{ flexShrink: 0, width: BUBBLE_AVATAR }}>{last ? avatar : null}</Box>}
       <Box sx={{ alignItems: mine ? "flex-end" : "flex-start", display: "flex", flexDirection: "column", gap: 0.5, maxWidth: "70%", minWidth: 0 }} title={formatDateTimeVi(message.createdAt)}>
         {senderName && first && !mine ? <Typography color="text.secondary" sx={{ px: 1.5 }} variant="caption">{senderName}</Typography> : null}
+        {message.hidden ? (
+          <Typography color="text.secondary" sx={{ bgcolor: t.statusTint.neutral.bg, borderRadius: radius, fontStyle: "italic", px: 1.5, py: 1 }} variant="body2">{HIDDEN_MESSAGE}</Typography>
+        ) : null}
         {message.body ? (
           <Typography sx={{ background: mine ? chatBrandGradient : t.statusTint.neutral.bg, borderRadius: radius, color: mine ? "primary.contrastText" : "text.primary", overflowWrap: "anywhere", px: 1.5, py: 1, whiteSpace: "pre-wrap" }} variant="body2">{message.body}</Typography>
         ) : null}
@@ -111,7 +115,7 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onReact, 
           </Box>
         ) : null}
       </Box>
-      <Box className="chat-bubble-actions" sx={{ alignItems: "center", alignSelf: "center", display: "flex", flexDirection: mine ? "row-reverse" : "row" }}>
+      {message.hidden ? null : <Box className="chat-bubble-actions" sx={{ alignItems: "center", alignSelf: "center", display: "flex", flexDirection: mine ? "row-reverse" : "row" }}>
         <IconButton aria-label="Thả cảm xúc" aria-pressed={Boolean(message.myReaction)} disabled={readOnly} onClick={(event) => setPicker(event.currentTarget)} size="small">
           <AddReactionOutlinedIcon fontSize="small" />
         </IconButton>
@@ -142,7 +146,7 @@ export function ChatMessageBubble({ message, mine, readOnly, linkable, onReact, 
             </Menu>
           </>
         )}
-      </Box>
+      </Box>}
     </Box>
   );
 }
