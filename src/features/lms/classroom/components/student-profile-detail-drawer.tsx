@@ -11,7 +11,7 @@ import type { StudentDeviceTarget } from "@/features/lms/student-credentials/stu
 
 import { StudentProfileAccount } from "./student-profile-account";
 import { StudentProfileStudy } from "./student-profile-study";
-import { StudentProfileTabs } from "./student-profile-tabs";
+import { panelSx, SHORT_SCREEN, StudentProfileTabs } from "./student-profile-tabs";
 
 export type StudentProfileStatusOption<TValue extends string = string> = {
   label: string;
@@ -77,26 +77,16 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
     >
       {/* A tall screen keeps the account and tab bar put; a short one scrolls everything as one (no nested scrollers). */}
       <Box sx={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0, overflow: "auto" }}>
-        <Box sx={{ flexShrink: 0 }}>
-          <StudentProfileAccount
-            actions={accountActions}
-            key={student.id}
-            onResetPassword={onResetPassword}
-            username={student.username}
-          />
-        </Box>
-        <Box
-          sx={{
-            display: "flex",
-            flex: "1 0 0",
-            flexDirection: "column",
-            minHeight: 240,
-            "@media (max-height: 600px)": { flex: "none", minHeight: "auto", "& > div:not(.MuiTabs-root)": { flex: "none", overflow: "visible" } },
-          }}
-        >
+        <StudentProfileAccount
+          actions={accountActions}
+          key={student.id}
+          onResetPassword={onResetPassword}
+          username={student.username}
+        />
+        <Box sx={{ display: "flex", flex: "1 0 0", flexDirection: "column", minHeight: 240, [SHORT_SCREEN]: { flex: "none", minHeight: "auto" } }}>
           {deviceTarget && student.username
             ? <StudentProfileTabs deviceTarget={deviceTarget} key={student.id} study={study} />
-            : <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>{study}</Box>}
+            : <Box sx={panelSx}>{study}</Box>}
         </Box>
       </Box>
 

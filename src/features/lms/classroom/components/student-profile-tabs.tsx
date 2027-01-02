@@ -5,7 +5,9 @@ import { useId, useState, type ReactNode } from "react";
 
 import { StudentDevices, useStudentDevices, type StudentDeviceTarget } from "@/features/lms/student-credentials/student-devices";
 
-const panelSx = { flex: 1, minHeight: 0, overflow: "auto", p: 2 } as const;
+/** A short screen gives up the panel's own scroll, so the drawer body scrolls as one. */
+export const SHORT_SCREEN = "@media (max-height: 700px)";
+export const panelSx = { flex: 1, minHeight: 0, overflow: "auto", p: 2, [SHORT_SCREEN]: { flex: "none", overflow: "visible" } } as const;
 
 /** «Học tập» and «Thiết bị». Both panels stay mounted, so the label and the list share the one devices request. */
 export function StudentProfileTabs({ deviceTarget, study }: { deviceTarget: StudentDeviceTarget; study: ReactNode }) {
@@ -33,7 +35,7 @@ export function StudentProfileTabs({ deviceTarget, study }: { deviceTarget: Stud
         />
       </Tabs>
       {panels.map((panel, index) => (
-        <Box aria-labelledby={`${id}-tab-${index}`} hidden={tab !== index} id={`${id}-panel-${index}`} key={index} role="tabpanel" sx={[panelSx, tab !== index && { display: "none" }]} tabIndex={0}>
+        <Box aria-labelledby={`${id}-tab-${index}`} hidden={tab !== index} id={`${id}-panel-${index}`} key={index} role="tabpanel" sx={panelSx} tabIndex={0}>
           {panel}
         </Box>
       ))}

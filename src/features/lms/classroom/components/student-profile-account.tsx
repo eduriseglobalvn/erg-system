@@ -23,8 +23,8 @@ export function StudentProfileAccount({ actions, onResetPassword, username }: {
 
   if (!username) return <Typography color="text.secondary" sx={{ px: 2, py: 1.5 }} variant="body2">Chưa có tài khoản</Typography>;
 
-  // The trailing digits are what tells two students apart: never split them over two lines.
-  const [, head = username, digits = ""] = /^(.*?)(\d*)$/.exec(username) ?? [];
+  // The trailing digits tell two students apart: keep the last few on one line (only a few, or an all-digit name overflows).
+  const [, head = username, digits = ""] = /^(.*?)(\d{0,6})$/.exec(username) ?? [];
 
   async function copyName(name: string) {
     try {
@@ -51,7 +51,7 @@ export function StudentProfileAccount({ actions, onResetPassword, username }: {
         ) : null}
       </Stack>
       {copy === "failed" ? (
-        <Typography color="error" role="status" sx={{ mt: 1 }} variant="body2">Chưa sao chép được. Thầy cô bấm vào tên đăng nhập để bôi đen rồi chép tay.</Typography>
+        <Typography color="error" role="alert" sx={{ mt: 1 }} variant="body2">Chưa sao chép được. Thầy cô bấm vào tên đăng nhập để bôi đen rồi chép tay.</Typography>
       ) : null}
       {actions}
     </Box>

@@ -67,7 +67,19 @@ describe("the account block", () => {
   it.each([LOGIN_36, LOGIN_60])("shows all of %s and lets it wrap", (username) => {
     drawer({ student: { ...student, username } });
     expect(loginName().textContent).toBe(username);
-    expect(getComputedStyle(loginName()).overflowWrap).toBe("anywhere");
+    const style = getComputedStyle(loginName());
+    expect(style.overflowWrap).toBe("anywhere");
+    // The original bug: one line, painted over. None of these may come back.
+    expect(style.whiteSpace).not.toBe("nowrap");
+    expect(style.overflow).not.toBe("hidden");
+    expect(style.textOverflow).not.toBe("ellipsis");
+  });
+
+  it("keeps only the last digits together, so a name of digits still wraps", () => {
+    const username = "1234567890".repeat(4);
+    drawer({ student: { ...student, username } });
+    expect(loginName().textContent).toBe(username);
+    expect(loginName().querySelector("span")?.textContent).toBe(username.slice(-6));
   });
 
   it("copies the whole login name and says so", async () => {
@@ -84,7 +96,7 @@ describe("the account block", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) } });
     drawer();
     fireEvent.click(screen.getByRole("button", { name: "Sao chép" }));
-    expect(await screen.findByText(/Chưa sao chép được/)).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("Chưa sao chép được");
     vi.unstubAllGlobals();
   });
 
@@ -151,6 +163,19 @@ describe("what each caller passes", () => {
     expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Duyệt" })).toBeTruthy();
     // The label and the list share one query: opening the tab asks nothing new.
     expect(mocks.apiRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it("class management: counts signed-in devices, and approving the waiting one clears the dot", async () => {
+    mocks.apiRequest.mockImplementation(async (url: string) => ({
+      studentId: "stu-1",
+      limit: 4,
+      devices: [device("ACTIVE"), { ...device(url.endsWith("/approve") ? "APPROVED" : "PENDING"), deviceId: "d2" }],
+    }));
+    drawer({ deviceTarget: target });
+    fireEvent.click(await screen.findByRole("tab", { name: "Thiết bị (1/4), có máy chờ duyệt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
+    expect(await screen.findByRole("tab", { name: "Thiết bị (1/4)" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /chờ duyệt/ })).toBeNull();
   });
 
   it("class management: the device tab says it is loading, then that it failed, and retries", async () => {
