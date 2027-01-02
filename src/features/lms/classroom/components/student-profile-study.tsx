@@ -3,7 +3,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
 
-import { NO_ASSIGNMENT_LABEL, NO_ATTEMPT_LABEL, NO_UPDATE_LABEL, type ClassroomStudent } from "@/domain/school/classroom-types";
+import { DEFAULT_MENTOR_NOTE, NO_ASSIGNMENT_LABEL, NO_ATTEMPT_LABEL, NO_UPDATE_LABEL, type ClassroomStudent } from "@/domain/school/classroom-types";
 
 /** Only what there is data for: a student who has done nothing gets one line. */
 export function StudentProfileStudy({ enrollmentActions, statusControl, student }: {
@@ -43,7 +43,7 @@ export function StudentProfileStudy({ enrollmentActions, statusControl, student 
       ))}
       {figures.length || rows.length ? null : <Typography color="text.secondary" variant="body2">Em chưa làm bài nào.</Typography>}
       {statusControl}
-      {student.mentorNote ? (
+      {student.mentorNote && student.mentorNote !== DEFAULT_MENTOR_NOTE ? (
         <Box sx={{ bgcolor: "action.hover", borderRadius: 1, px: 1.25, py: 1 }}>
           <Typography color="text.secondary" variant="caption">Gợi ý cho giáo viên</Typography>
           <Typography variant="body2">{student.mentorNote}</Typography>

@@ -14,7 +14,7 @@ import {
 import { isObject, validateResponse } from "@/lib/validate-response";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
 import { nameInitials } from "@/domain/formatters/format-initials";
-import { NO_ASSIGNMENT_LABEL, NO_ATTEMPT_LABEL, NO_UPDATE_LABEL } from "@/domain/school/classroom-types";
+import { DEFAULT_MENTOR_NOTE, NO_ASSIGNMENT_LABEL, NO_ATTEMPT_LABEL, NO_UPDATE_LABEL } from "@/domain/school/classroom-types";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 
 export type LmsClassWorkspaceInput = {
@@ -214,7 +214,7 @@ export function mapClassWorkspaceToStudents(
       loginDisabled: student.loginDisabled === true,
       withdrawalRequested: Boolean(student.withdrawalRequestedAt),
       withdrawalReason: student.withdrawalReason || undefined,
-      mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : "Theo dõi tiến độ học tập theo lớp hiện tại.",
+      mentorNote: student.status === "inactive" ? "Cần kiểm tra trạng thái tài khoản học sinh." : DEFAULT_MENTOR_NOTE,
       lastActivity: student.updatedAt ? formatDateLabel(student.updatedAt) : NO_UPDATE_LABEL,
     };
   }), (student) => student.name);

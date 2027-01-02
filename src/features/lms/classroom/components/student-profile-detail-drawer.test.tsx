@@ -109,13 +109,18 @@ describe("the study content", () => {
     drawer();
     const text = screen.getByRole("dialog").textContent ?? "";
     for (const once of ["Học Sinh Mẫu", "6A1", "CL-700-1"]) expect(text.split(once)).toHaveLength(2);
-    expect(text).not.toMatch(/Chưa có dữ liệu|Tiến độ|Streak|Thiết bị thường dùng|Năng lực|Cần hỗ trợ|Lịch sử chăm sóc/);
+    expect(text).not.toMatch(/Chưa có dữ liệu|Tiến độ|Streak|Gợi ý cho giáo viên|Thiết bị thường dùng|Năng lực|Cần hỗ trợ|Lịch sử chăm sóc/);
     expect(text).toMatch(/Điểm TB.*78.*Hoàn thành.*14 bài.*Ôn tập chủ đề 1.*Đang làm.*Hồ sơ cập nhật 02\/01 13:33/);
   });
 
   it("shows progress and streak when there are real figures", () => {
     drawer({ student: { ...student, hasProgressData: true, streakDays: 6 } });
     expect(screen.getByRole("dialog").textContent).toMatch(/Tiến độ.*62%.*Streak.*6 ngày/);
+  });
+
+  it("shows the hint only when it is about this student", () => {
+    drawer({ student: { ...student, mentorNote: "Cần kiểm tra trạng thái tài khoản học sinh." } });
+    expect(screen.getByRole("dialog").textContent).toMatch(/Gợi ý cho giáo viên.*Cần kiểm tra trạng thái tài khoản/);
   });
 
   it("is one short line for a student who has done nothing", () => {
