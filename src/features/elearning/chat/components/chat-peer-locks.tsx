@@ -74,10 +74,10 @@ export function TeacherChatLockDialog({ open, onClose }: { open: boolean; onClos
   return (
     <ErgDialog description={HINT} onClose={onClose} open={open} title={wide ? "Khoá chat" : "Khoá chat của lớp"}>
       {locks.isLoading ? <ContentPendingSkeleton /> : null}
-      {locks.isError ? <ErgErrorState action={<Button onClick={() => void locks.refetch()} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách lớp" /> : null}
-      {locks.isSuccess && !schools.length && !wide ? <ErgEmptyState title="Bạn chưa dạy lớp nào." /> : null}
-      {wide && all.locks.isError ? <ErgErrorState action={<Button onClick={() => void all.locks.refetch()} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách trường" /> : null}
       <Box sx={{ display: "grid", gap: 2 }}>
+        {locks.isError ? <ErgErrorState action={<Button onClick={() => void locks.refetch()} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách lớp" /> : null}
+        {locks.isSuccess && !schools.length && !wide ? <ErgEmptyState title="Bạn chưa dạy lớp nào." /> : null}
+        {wide && all.locks.isError ? <ErgErrorState action={<Button onClick={() => void all.locks.refetch()} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách trường" /> : null}
         {everySchool.length ? (
           <Box>
             <Typography sx={{ pb: 1 }} variant="subtitle1">{`Khoá cả trường (${everySchool.length} trường)`}</Typography>
