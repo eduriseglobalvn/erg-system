@@ -12457,6 +12457,8 @@ export interface components {
             readonly code?: string;
             /** Format: int32 */
             readonly d?: number;
+            /** @enum {string} */
+            readonly excuse?: "LATE" | "EARLY" | "BOTH";
         };
         readonly DayChange: {
             readonly action?: string;
@@ -12475,12 +12477,14 @@ export interface components {
         readonly DayDetailView: {
             /** Format: date */
             readonly date?: string;
+            readonly earlyApproved?: boolean;
             /** Format: int32 */
             readonly earlyMinutes?: number;
             /** Format: int32 */
             readonly explanationsRemaining?: number;
             readonly flags?: readonly string[];
             readonly in?: components["schemas"]["DayPunchView"];
+            readonly lateApproved?: boolean;
             /** Format: int32 */
             readonly lateMinutes?: number;
             /** @enum {string} */
@@ -12522,10 +12526,12 @@ export interface components {
             readonly code?: string;
             /** Format: date */
             readonly date?: string;
+            readonly earlyApproved?: boolean;
             /** Format: int32 */
             readonly earlyMinutes?: number;
             /** Format: date-time */
             readonly in?: string;
+            readonly lateApproved?: boolean;
             /** Format: int32 */
             readonly lateMinutes?: number;
             /** @enum {string} */
@@ -13587,6 +13593,8 @@ export interface components {
         readonly MonthDayView: {
             /** Format: date */
             readonly date?: string;
+            /** @enum {string} */
+            readonly excuse?: "LATE" | "EARLY" | "BOTH";
             readonly flags?: readonly string[];
             /** Format: date-time */
             readonly inTime?: string;
@@ -16233,6 +16241,7 @@ export interface components {
             readonly firstIn?: string;
             /** Format: date-time */
             readonly lastOut?: string;
+            readonly lateApproved?: boolean;
             /** Format: int32 */
             readonly lateMinutes?: number;
             readonly name?: string;

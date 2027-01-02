@@ -22,6 +22,12 @@ describe("TimesheetGrid", () => {
     expect(within(first).getByText("20,5")).toBeInTheDocument();
   });
 
+  it("gives a late day with an approved explanation its own symbol", () => {
+    render(<TimesheetGrid period="2026-10" rows={[{ ...ROWS[1], days: [{ d: 1, code: "M", excuse: "LATE" }, { d: 2, code: "M" }] }]} />);
+    expect(screen.getByRole("img", { name: "Ngày 1: Muộn, đã duyệt" })).toHaveTextContent("MĐ");
+    expect(screen.getByRole("img", { name: "Ngày 2: Muộn / về sớm" })).toHaveTextContent(/^M$/);
+  });
+
   it("formats fractional KP/KC totals with Vietnamese decimals", () => {
     render(<TimesheetGrid period="2026-10" rows={[{ ...ROWS[0], kpKc: 8.5 }]} />);
     expect(screen.getByRole("cell", { name: "8,5" })).toBeInTheDocument();

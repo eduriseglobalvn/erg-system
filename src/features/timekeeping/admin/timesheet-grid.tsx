@@ -11,7 +11,7 @@ import { todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { TimesheetRow } from "../api/timekeeping-types";
 import { unitsVi } from "../components/my-timesheet/timesheet-summary";
-import { codeMeta } from "../model/day-codes";
+import { codeMeta, sheetCode } from "../model/day-codes";
 
 const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const NAME_WIDTH = 200;
@@ -28,7 +28,8 @@ const TOTALS: Array<{ id: TotalKey; header: string; hint?: string }> = [
   { id: "deductMinutes", header: "Phút trừ" },
 ];
 
-const codeOf = (row: TimesheetRow, day: number) => row.days?.find((cell) => cell.d === day)?.code ?? "";
+const cellOf = (row: TimesheetRow, day: number) => row.days?.find((cell) => cell.d === day);
+const codeOf = (row: TimesheetRow, day: number) => sheetCode(cellOf(row, day));
 
 /** Weekend or holiday column: a Saturday/Sunday, or a day on which nobody has anything but "L"/"KL"/"". */
 export function offColumns(period: string, rows: readonly TimesheetRow[]): Set<number> {
@@ -100,7 +101,8 @@ export function TimesheetGrid({ footer, onOpenDay, period, rows }: TimesheetGrid
               {row.getVisibleCells().map((cell) => {
                 const day = dayOf(cell.column.id);
                 if (!day) return <TableCell component={cell.column.id === "name" ? "th" : undefined} key={cell.id} scope={cell.column.id === "name" ? "row" : undefined} sx={cell.column.id === "name" ? { ...stickyName, zIndex: 1 } : { ...compact, fontVariantNumeric: "tabular-nums" }}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>;
-                const meta = codeMeta(codeOf(row.original, day));
+                const dayCell = cellOf(row.original, day);
+                const meta = codeMeta(dayCell?.code, dayCell?.excuse);
                 const date = `${period}-${String(day).padStart(2, "0")}`;
                 const label = meta?.label ?? "Chưa có công";
                 const tint = meta ? t.statusTint[meta.tone] : null;

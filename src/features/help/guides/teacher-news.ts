@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Chấm công: ngày đi muộn có đơn giải trình đã duyệt không còn tính vào số lần và số phút «Đi muộn» ở «Công của tôi» và bảng công. Ngày đó ghi «Muộn, đã duyệt», giờ chấm thật vẫn giữ nguyên. Áp dụng cho cả những đơn đã duyệt trước đây.",
+    },
+    {
       text: "Bài đã giao, hộp «Đổi thời gian»: thầy cô đổi được cả giờ của hạn nộp (trước chỉ đổi được ngày) và thấy số phút làm bài đang áp dụng. Thêm giờ hoặc gia hạn thì đồng hồ của em đang làm đổi ngay, không cần tải lại trang. Bớt giờ không cắt lượt đang làm. Lùi hạn nộp của bài Kiểm tra đã có em nộp thì có cảnh báo.",
       note: "Nói với học sinh: «Thầy cô thêm giờ thì đồng hồ của em tự đổi, em cứ làm tiếp, không cần tải lại trang.»",
     },
@@ -55,7 +58,7 @@ export const teacherNews: HelpChapter = {
       text: "Thêm 14 loài PET, cả bộ nay có 32 loài: đủ 12 con giáp và 4 thần thú, thêm Gián, Chim cánh cụt, Sóc bay, Cá mập con, Lạc Điểu Thần. Tỷ lệ ra từng hạng giữ nguyên. Thú đầu tiên vẫn chọn trong Hổ trắng, Rồng lửa, Đại bàng vàng, Sư tử.",
     },
     {
-      text: "Chấm công: vào muộn hoặc ra sớm thì ngay sau khi chấm, máy hiện hộp hỏi thầy cô có muốn giải trình không. Chưa kịp thì mở «Công của tôi», bấm vào ngày đó và chọn «Giải trình». Đơn giải trình gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong. Được duyệt thì ngày đó không bị trừ phút, số phút muộn vẫn hiện. Loại giải trình này không tính vào số lượt giải trình quên chấm của tháng.",
+      text: "Chấm công: vào muộn hoặc ra sớm thì ngay sau khi chấm, máy hiện hộp hỏi thầy cô có muốn giải trình không. Chưa kịp thì mở «Công của tôi», bấm vào ngày đó và chọn «Giải trình». Đơn giải trình gửi đến tất cả quản trị và phòng đào tạo, một người duyệt là xong. Được duyệt thì ngày đó không bị trừ phút và không tính là đi muộn. Loại giải trình này không tính vào số lượt giải trình quên chấm của tháng.",
     },
     {
       text: "Tự ôn: câu đã bấm xem đáp án thì không sửa được nữa, kể cả khi tải lại trang hay mở trên máy khác. Nộp bài xong, học sinh thấy ngay số XP nhận được.",

@@ -34,6 +34,12 @@ describe("TodayPeopleCard", () => {
     fireEvent.change(screen.getByLabelText("Tìm nhân sự"), { target: { value: "khong co" } });
     expect(screen.getByText("Không có nhân sự phù hợp.")).toBeInTheDocument();
   });
+  it("says when the late arrival was approved", () => {
+    const late = { name: "A", status: "PRESENT" as const, lateMinutes: 61 };
+    render(<TodayPeopleCard isToday data={{ people: [{ ...late, userId: "1", lateApproved: true }, { ...late, userId: "2" }] }} schools={[]} />);
+    expect(screen.getByText("61 phút, đã duyệt")).toBeInTheDocument();
+    expect(screen.getByText("61 phút")).toBeInTheDocument();
+  });
   it("uses bySite, tolerates a null name and reveals more results", () => {
     const people = Array.from({ length: 51 }, (_, i) => ({ userId: String(i), name: i === 0 ? null : `Người ${i}`, schoolId: "s", status: "PRESENT" as const }));
     render(<TodayPeopleCard isToday data={{ people, bySite: [{ schoolId: "s", name: "Cơ sở thật" }] }} schools={[{ id: "s", name: "Tên cũ" }]} />);

@@ -15,7 +15,7 @@ import type { DayRecord } from "../api/timekeeping-types";
 import { unitsVi } from "../components/my-timesheet/timesheet-summary";
 import { hhmm, longDate } from "../components/punch/punch-format";
 import { requestErrorText, requestTimeText, requestTitle } from "../components/requests/request-model";
-import { codeMeta } from "../model/day-codes";
+import { codeMeta, timingExcuse } from "../model/day-codes";
 import { PUNCH_STATUS } from "./punch-status";
 
 type PersonDayDialogProps = { userId: string; name: string; date: string; onClose: () => void };
@@ -90,13 +90,13 @@ function CorrectForm({ onDone, record }: { onDone: () => void; record: DayRecord
 
 function Body({ onDone, record }: { onDone: () => void; record: DayRecord }) {
   const canEdit = useMyAccess().canButton("admin.timesheet", "edit");
-  const meta = codeMeta(record.code ?? "");
+  const meta = codeMeta(record.code, timingExcuse(record));
   const punches = record.punches ?? [];
   const attempts = record.attempts ?? [];
   const requests = record.requests ?? [];
   const changes = record.changes ?? [];
   const shift = record.shiftStart ? `Ca ${hhmm(record.shiftStart)} – ${hhmm(record.shiftEnd)}` : "Không có ca";
-  const late = [record.lateMinutes ? `muộn ${record.lateMinutes} phút` : "", record.earlyMinutes ? `về sớm ${record.earlyMinutes} phút` : ""].filter(Boolean).join(", ");
+  const late = [record.lateMinutes ? `muộn ${record.lateMinutes} phút${record.lateApproved ? " (đã duyệt)" : ""}` : "", record.earlyMinutes ? `về sớm ${record.earlyMinutes} phút${record.earlyApproved ? " (đã duyệt)" : ""}` : ""].filter(Boolean).join(", ");
   return (
     <Box sx={{ display: "grid", gap: 1.5 }}>
       <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>

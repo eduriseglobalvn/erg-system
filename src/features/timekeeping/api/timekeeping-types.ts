@@ -12,6 +12,7 @@ export type MonthDayView = Schemas["MonthDayView"];
 export type DayDetailView = Schemas["DayDetailView"];
 export type DayPunchView = Schemas["DayPunchView"];
 export type DayStatus = NonNullable<Schemas["MonthDayView"]["status"]>;
+export type TimingExcuse = NonNullable<Schemas["MonthDayView"]["excuse"]>;
 
 export type RequestCommand = Schemas["RequestCommand"];
 export type RequestView = Schemas["RequestView"];
