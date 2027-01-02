@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { loadPeerLocks, setPeerLock, type ChatPeerLock } from "../api/chat-api";
 import { ChatComposer } from "./chat-composer";
-import { AdminChatLocks, TeacherChatLockDialog } from "./chat-peer-locks";
+import { TeacherChatLockDialog } from "./chat-peer-locks";
+import { ChatSchoolLocks } from "./chat-school-locks";
 
 vi.mock("../api/chat-api", async (actual) => ({ ...(await actual<object>()), loadPeerLocks: vi.fn(), setPeerLock: vi.fn() }));
 
@@ -66,7 +67,7 @@ it("a plain teacher never asks for the schools", async () => {
 
 it("an admin locks the whole system", async () => {
   vi.mocked(loadPeerLocks).mockResolvedValue([row("TENANT", "t", { name: "" }), row("SCHOOL", "THCS A")]);
-  show(<AdminChatLocks />);
+  show(<ChatSchoolLocks />);
   fireEvent.click(await toggle("Toàn hệ thống"));
   await waitFor(() => expect(setPeerLock).toHaveBeenCalledWith("lcms", "TENANT", "t", true));
   expect(await toggle("THCS A")).toBeInTheDocument();
@@ -76,4 +77,24 @@ it("a locked conversation tells the student who they can still write to", () => 
   show(<ChatComposer conversationId="c1" peerLocked portal="elearning" readOnly />);
   expect(screen.getByRole("textbox", { name: "Nội dung tin nhắn" })).toBeDisabled();
   expect(screen.getByText("Nhắn tin giữa học sinh đang được khoá. Em vẫn nhắn được cho giáo viên và IT.")).toBeInTheDocument();
+});
+
+it("an admin opens the classes of one school and locks one", async () => {
+  vi.mocked(loadPeerLocks).mockImplementation(async (_portal, _admin, _signal, schoolId) => (schoolId
+    ? [row("CLASS", "9A1"), row("CLASS", "9A2", { locked: true })]
+    : [row("TENANT", "t", { name: "" }), row("SCHOOL", "THCS A", { classCount: 14, lockedClassCount: 2 }), row("SCHOOL", "THCS B", { classCount: 9, lockedClassCount: 0, locked: true, lockedByName: "Admin" })]));
+  show(<ChatSchoolLocks />);
+  expect(await screen.findByText("Theo trường · 2 trường")).toBeInTheDocument();
+  expect(screen.getAllByText(/2 \/ 14 lớp/).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getAllByRole("button", { name: "Xem lớp của THCS A" })[0]);
+  fireEvent.click(await toggle("9A1"));
+  await waitFor(() => expect(setPeerLock).toHaveBeenCalledWith("lcms", "CLASS", "9A1", true));
+  expect(loadPeerLocks).toHaveBeenCalledWith("lcms", true, expect.anything(), "THCS A");
+});
+
+it("a student with their own lock reads until when and the note, and has no box to write in", () => {
+  show(<ChatComposer conversationId="c1" memberLock={{ until: "2099-01-03T09:20:00Z", note: "Không nói tục" }} portal="elearning" readOnly />);
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  expect(screen.getByText(/Em bị khoá chat đến .* ngày 03\/01\/2099/)).toBeInTheDocument();
+  expect(screen.getByText("Lời nhắn: Không nói tục")).toBeInTheDocument();
 });

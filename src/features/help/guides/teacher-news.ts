@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "«Tin bị báo cáo»: giáo viên chủ nhiệm xử lý được học sinh nhắn tin không phù hợp: nhắc nhở, hoặc khoá chat 1, 3, 7 ngày. Tin đó bị ẩn với cả lớp, học sinh nhận thông báo và không biết ai đã báo cáo. Em bị khoá không nhắn được trong phòng lớp và nhóm nhưng vẫn nhắn riêng được cho thầy cô và IT, hết hạn tự mở. Tin có từ tục thì học sinh không gửi được.",
+      note: "Nói với học sinh: «Nhắn tục hoặc xúc phạm bạn thì tin bị ẩn và em có thể bị khoá chat. Thấy tin xấu, em bấm lá cờ cạnh tin để báo cáo, bạn kia không biết ai báo.»",
+    },
+    {
       text: "Tự ôn: chủ đề tạo từ ngày 04/01/2027 được chia ít phần hơn. Tới 50 câu là 1 phần, từ 51 đến 100 câu là 2 phần, trên 100 câu là 3 phần. Chủ đề cũ giữ cách chia 30 câu, học sinh không mất phần đã làm.",
     },
     {

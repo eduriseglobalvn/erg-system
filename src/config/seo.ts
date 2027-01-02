@@ -82,6 +82,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/content/resources": "Tài nguyên",
   "/admin/training/lesson-reports": "Sổ đầu bài",
   "/admin/support": "Hỗ trợ",
+  "/admin/chat": "Quản lý chat",
   "/admin/employees": "Tài khoản nhân sự",
   "/admin/employees/access-logs": "Nhật ký đăng nhập",
   "/admin/employees/timekeeping": "Chấm công",

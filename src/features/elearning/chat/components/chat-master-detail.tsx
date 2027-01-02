@@ -15,7 +15,7 @@ const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider",
 type Item = { id: string; title: string; text: string; time: string; chip?: ReactNode; avatar?: ReactNode; meta?: string; open: () => void };
 
 /** List on the left, the picked row on the right; one pane at a time on a phone. */
-export function MasterDetail({ items, detail, selectedId, loading, error, empty, emptyDescription, hint, onBack, onRetry }: {
+export function MasterDetail({ items, detail, selectedId, loading, error, empty, emptyDescription, header, hint, onBack, onRetry }: {
   items: Item[];
   detail: ReactNode;
   selectedId: string | null;
@@ -23,6 +23,8 @@ export function MasterDetail({ items, detail, selectedId, loading, error, empty,
   error: boolean;
   empty: string;
   emptyDescription?: string;
+  /** Above the rows. */
+  header?: ReactNode;
   hint: string;
   onBack: () => void;
   onRetry: () => void;
@@ -40,6 +42,7 @@ export function MasterDetail({ items, detail, selectedId, loading, error, empty,
     }}>
       {/* Phones show one pane at a time. */}
       <Box sx={{ ...paneSx, display: { xs: detail ? "none" : "block", md: "block" }, minHeight: 0, overflowY: "auto", p: 0.75 }}>
+        {header}
         {items.map((item) => (
           <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1.5, px: 1, py: 1 }}>
             {item.avatar}

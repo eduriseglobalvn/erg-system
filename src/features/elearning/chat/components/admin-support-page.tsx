@@ -9,35 +9,31 @@ import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 
-import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
+import { chatKeys, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
 import { AdminSupportDetail } from "./admin-support-detail";
 import { AdminSupportMembers } from "./admin-support-members";
 import { requester, requesterNote } from "./admin-support-requester";
 import { ChatAvatar } from "./chat-avatar";
 import { MasterDetail } from "./chat-master-detail";
-import { AdminChatLocks } from "./chat-peer-locks";
-import { ReportBoard } from "./report-board";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 
-// shortcut: nothing pushes new tickets or reports to staff; poll until a support topic exists.
+// shortcut: nothing pushes new tickets to staff; poll until a support topic exists.
 const POLL_MS = 30_000;
 const ALL = "ALL";
 
-type SupportTab = "tickets" | "reports" | "locks" | "members";
+type SupportTab = "tickets" | "members";
 
-/** Admin/IT «Hỗ trợ»: the bug report queue, the reported messages, the chat locks and the IT list. */
+/** Admin/IT «Hỗ trợ»: the bug report queue and the IT list. Reported messages and locks are in «Quản lý chat». */
 export function AdminSupportPage() {
   const [tab, setTab] = useState<SupportTab>("tickets");
   return (
     <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader description="Báo lỗi gửi cho IT, tin nhắn bị báo cáo, khoá chat giữa học sinh và danh sách IT hỗ trợ." title="Hỗ trợ" />
+      <ErgPageHeader description="Báo lỗi gửi cho IT và danh sách IT hỗ trợ." title="Hỗ trợ" />
       <Tabs onChange={(_, next: SupportTab) => setTab(next)} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab}>
         <Tab label="Báo lỗi" value="tickets" />
-        <Tab label="Tin bị báo cáo" value="reports" />
-        <Tab label="Khoá chat" value="locks" />
         <Tab label="IT hỗ trợ" value="members" />
       </Tabs>
-      {tab === "tickets" ? <TicketsTab /> : tab === "reports" ? <ReportsTab /> : tab === "locks" ? <AdminChatLocks /> : <AdminSupportMembers />}
+      {tab === "tickets" ? <TicketsTab /> : <AdminSupportMembers />}
     </Box>
   );
 }
@@ -106,9 +102,4 @@ function TicketsTab() {
       />
     </>
   );
-}
-
-function ReportsTab() {
-  const reports = useQuery({ meta: { silent: true }, queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
-  return <ReportBoard empty="Không có tin nào cần xử lý." portal="lcms" query={reports} />;
 }

@@ -141,7 +141,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
           <>
             Mở một câu hỏi để xem và trả lời. Nội dung đã ẩn chỉ giáo viên và quản trị thấy.
             {/* Admin moderates in two places; say where the other one is. */}
-            {portal === "lcms" ? <> Tin nhắn bị báo cáo nằm ở <Link component="button" onClick={() => void navigate({ href: adminPath("/support") })} type="button" underline="hover">Hỗ trợ › Tin bị báo cáo</Link>.</> : null}
+            {portal === "lcms" ? <> Tin nhắn bị báo cáo nằm ở <Link component="button" onClick={() => void navigate({ href: adminPath("/chat") })} type="button" underline="hover">Quản lý chat</Link>.</> : null}
           </>
         )}
         primaryAction={classId ? <ErgButton onClick={() => setCreating(true)} startIcon={<AddIcon />}>Tạo câu hỏi</ErgButton> : undefined}
