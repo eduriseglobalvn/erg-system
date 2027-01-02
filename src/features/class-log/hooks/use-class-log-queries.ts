@@ -35,7 +35,7 @@ export const useSchoolWeekNo = (weekStart: string, schoolId = "") =>
     queryFn: ({ signal }) => loadSchoolWeekNo({ weekStart, schoolId }, signal),
     enabled: Boolean(weekStart),
     retry: false,
-    staleTime: 60 * 60_000,
+    staleTime: 5 * 60_000, // the admin may correct the first day of the school year
   }).data;
 
 export const useChanges = (weekStart: string, classId: string) =>

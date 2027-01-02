@@ -91,6 +91,10 @@ export function schoolOrderOf(events: readonly Pick<TeachingCalendarEvent, "scho
   return seen;
 }
 
+/** School whose year numbers the week: that of its first period still on, as in the class log; "" when the week has none. */
+export const weekSchoolOf = (events: readonly Pick<TeachingCalendarEvent, "schoolId" | "startAt" | "status">[]): string =>
+  schoolOrderOf(events.filter((event) => event.status !== "CANCELLED"))[0] ?? "";
+
 export function createTeacherCalendarInput(tenantId: string, view: TeacherView, anchor: string) {
   // CANCELLED de ve the huy gach ngang (nghi phep / nghi le) thay vi de mat tiet.
   return { ...queryRange(view, anchor), statuses: ["PUBLISHED", "CANCELLED"] as ("PUBLISHED" | "CANCELLED")[], tenantId, viewMode: "ALL" as const };

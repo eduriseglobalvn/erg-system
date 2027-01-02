@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, mondayOf, shortDateVi, weekdayVi, weekRangeLabel } from "./class-log-week";
+import { addDays, mondayOf, schoolWeekNo, shortDateVi, weekdayVi, weekRangeLabel } from "./class-log-week";
 
 describe("class log week", () => {
   it("finds the Monday of any day, Sunday included", () => {
     expect(mondayOf("2026-11-12")).toBe("2026-11-09");
     expect(mondayOf("2026-11-09")).toBe("2026-11-09");
     expect(mondayOf("2026-11-15")).toBe("2026-11-09");
+  });
+
+  it("counts school weeks from the week of the first day, or the next one when it falls on a weekend", () => {
+    expect(schoolWeekNo("2026-09-05", "2026-12-28")).toBe(17);
+    expect(schoolWeekNo("2026-09-06", "2026-09-07")).toBe(1);
+    expect(schoolWeekNo("2026-09-05", "2026-08-31")).toBe(0);
+    expect(schoolWeekNo("2026-09-01", "2026-12-28")).toBe(18);
   });
 
   it("crosses month and year ends without shifting the day", () => {
