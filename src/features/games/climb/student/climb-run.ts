@@ -1,6 +1,6 @@
 // Where a student's climb stands: which stage, and how it goes on after a reload or after a mate who went ahead.
 import { CLIMB_MAPS, type MapId } from "@/features/games/climb/engine/climb-level";
-import { repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { inThrees, LEVELS, repeats, ROUND, type LevelId, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { ClimbSetup } from "@/features/games/climb/engine/climb-scene";
 import { STAGE_METERS } from "@/features/games/climb/ui/map-names";
 import type { GameSettings, GameTeam, PlayerState, RoundData } from "@/features/games/game-types";
@@ -24,7 +24,7 @@ export function firstRun(me: PlayerState, round: RoundData | null): ClimbRun {
   if (round?.kind === "START") {
     // Has been higher in this stage: the launch was paid, the player fell back down since.
     const launched = (me.score ?? 0) > stage * STAGE_METERS;
-    return { stage, setup: { resume: launched ? resume : { ...resume, opening: round.marks.filter(Boolean).length } } };
+    return { stage, setup: { resume: launched ? resume : { ...resume, opening: inThrees(round.marks.filter(Boolean).length, round.total) } } };
   }
   return start;
 }
@@ -33,6 +33,12 @@ export function firstRun(me: PlayerState, round: RoundData | null): ClimbRun {
 export function firstMap(settings: GameSettings | null): MapId {
   const map = settings?.options.map;
   return map && map in CLIMB_MAPS ? (map as MapId) : "snow";
+}
+
+/** The level the teacher chose, or null while the server does not offer levels yet: then every round has three questions. */
+export function levelOf(settings: GameSettings | null): LevelId | null {
+  const level = settings?.options.level;
+  return level && level in LEVELS ? (level as LevelId) : null;
 }
 
 export const ledgesOf = (map: MapId) => CLIMB_MAPS[map].path.length + CLIMB_MAPS[map].side.length;

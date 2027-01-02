@@ -91,7 +91,7 @@ it("shows a new student as Gỗ 4 · 0 XP, and the series while one runs", async
 
   api.rank.mockResolvedValue({ tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2, gradeRank: null });
   const series = renderHook(() => useStudentSidebarData({ accountId: "a3", assignments: [], classId: "c", leaderboardEnabled: false }), { wrapper });
-  await waitFor(() => expect(series.result.current.rankLabel).toBe("Chuỗi thăng hạng 1–0, còn 2 bài"));
+  await waitFor(() => expect(series.result.current.rankLabel).toBe("Chuỗi thăng hạng 1–0, còn 2 trận"));
 });
 
 it("drops the reminder once a hand-in is on today's PET list, even when it earned no XP", async () => {

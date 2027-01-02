@@ -13,6 +13,16 @@ export const teacherNews: HelpChapter = {
       text: "Cổng giáo viên có giao diện mới trên cả điện thoại và máy tính, đủ mọi chức năng như trước. «Hôm nay» đưa tiết đang dạy lên đầu, có sẵn nút Điểm danh và Sổ đầu bài. «Bài đã giao» xếp Kiểm tra trước Luyện tập. «Theo dõi học sinh» đổi tên thành «Học sinh». «PET của lớp» hiện mỗi em một thẻ có hình PET và độ ấm của trứng. «Thảo luận» lọc được câu chưa trả lời. Trên máy tính, «Hộp thư» đọc thư ngay cạnh danh sách. Cách tính điểm và XP không đổi.",
     },
     {
+      text: "Chuỗi thăng hạng (từ Bạch kim trở lên), áp dụng từ thứ Hai 11/01/2027: học sinh làm hết bài được giao của một chủ đề mới tính 1 trận, không còn tính từng bài. Điểm của trận là trung bình lần nộp đầu, từ 8 điểm là thắng, bỏ bài tính 0 điểm. Làm hết các phần Tự ôn của một chủ đề cũng là 1 trận. Em đang trong chuỗi giữ nguyên số trận đã thắng và đã thua.",
+      note: "Nói với học sinh: «Muốn thăng hạng, em làm hết bài của chủ đề, đừng bỏ bài nào.»",
+    },
+    {
+      text: "Trò chơi «Leo Núi» có 3 mức cho thầy cô chọn khi mở phòng: Dễ 3 câu mỗi vòng, Thường 5 câu, Khó 7 câu và chướng ngại chạy nhanh hơn. Không chọn thì là mức Dễ như trước.",
+    },
+    {
+      text: "Trang Rank của học sinh: «Hệ thống» và «Cao thủ» gộp thành một mục «Toàn hệ thống», xem được mọi bậc hoặc chỉ bậc Cao thủ. «Cao thủ» giờ chỉ là tên của bậc.",
+    },
+    {
       text: "«Tin bị báo cáo»: giáo viên chủ nhiệm xử lý được học sinh nhắn tin không phù hợp: nhắc nhở, hoặc khoá chat 1, 3, 7 ngày. Tin đó bị ẩn với cả lớp, học sinh nhận thông báo và không biết ai đã báo cáo. Em bị khoá không nhắn được trong phòng lớp và nhóm nhưng vẫn nhắn riêng được cho thầy cô và IT, hết hạn tự mở. Tin có từ tục thì học sinh không gửi được.",
       note: "Nói với học sinh: «Nhắn tục hoặc xúc phạm bạn thì tin bị ẩn và em có thể bị khoá chat. Thấy tin xấu, em bấm lá cờ cạnh tin để báo cáo, bạn kia không biết ai báo.»",
     },
