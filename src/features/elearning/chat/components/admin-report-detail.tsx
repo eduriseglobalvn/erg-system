@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -25,6 +26,21 @@ export function AdminReportDetail({ portal, reportId, onResolved }: { portal: Gr
     },
   });
 
+  const list = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+  // Once per opened report, and only the message list moves: the header with the button stays in view.
+  useEffect(() => {
+    const box = list.current;
+    const target = box?.querySelector("[data-reported]");
+    if (scrolled.current || !box || !target) return;
+    scrolled.current = true;
+    const { top, height } = target.getBoundingClientRect();
+    box.scrollTo?.({
+      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      top: box.scrollTop + top - box.getBoundingClientRect().top - (box.clientHeight - height) / 2,
+    });
+  }, [detail.data]);
+
   if (detail.isLoading) return <ContentPendingSkeleton />;
   if (!detail.data) return <Typography color="error" role="alert" sx={{ p: 2 }} variant="body2">Không tải được tin bị báo cáo.</Typography>;
   const { report, context, people } = detail.data;
@@ -46,7 +62,7 @@ export function AdminReportDetail({ portal, reportId, onResolved }: { portal: Gr
           <Button disabled={resolve.isPending} onClick={() => resolve.mutate()} variant="contained">Đã xử lý</Button>
         )}
       </Box>
-      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
+      <Box ref={list} sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {context.map((message) => (
           <AdminSupportMessage highlight={message.id === report.message.id} key={message.id} label={label(message.senderId)} message={message} />
         ))}

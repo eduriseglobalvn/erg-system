@@ -107,3 +107,21 @@ it("gives the next account on the device nothing of the last one", async () => {
   await waitFor(() => expect(loadReports).toHaveBeenCalledTimes(2));
   expect(badge()).toHaveTextContent("hidden");
 });
+
+it.each([[false, "smooth"], [true, "auto"]] as const)("scrolls only the message list to the reported message, once (reduced motion %s)", async (reduced, behavior) => {
+  const scrollTo = vi.fn();
+  HTMLElement.prototype.scrollTo = scrollTo as unknown as typeof HTMLElement.prototype.scrollTo;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduced && query.includes("reduced-motion"), addEventListener: () => {}, removeEventListener: () => {} }));
+  const client = renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
+  await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+  expect(scrollTo).toHaveBeenCalledWith({ behavior, top: expect.any(Number) });
+  // The scrolled box is the message list, which holds the reported message.
+  expect((scrollTo.mock.contexts[0] as HTMLElement).querySelector("[data-reported]")).toHaveTextContent("Tin xấu");
+  vi.mocked(loadReport).mockResolvedValue({ report, context: [message, { ...message, id: "m9", body: "Tin mới" }], people: [] });
+  await act(async () => { await client.refetchQueries(); });
+  await screen.findByText("Tin mới");
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo;
+});
