@@ -39,7 +39,7 @@ export function ClassTeachersTable({ menu, rows }: { menu: (row: TeacherRow) => 
             <TableCell>Giáo viên</TableCell>
             <TableCell>Trường và lớp</TableCell>
             <TableCell align="right">Học sinh</TableCell>
-            <TableCell align="right">Báo giảng thiếu</TableCell>
+            <TableCell align="right">Sổ đầu bài thiếu</TableCell>
             <TableCell>Học sinh làm bài</TableCell>
             <TableCell align="right">Điểm TB lớp</TableCell>
             <TableCell aria-label="Thao tác" sx={{ width: 44 }} />

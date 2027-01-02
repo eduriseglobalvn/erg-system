@@ -5,7 +5,7 @@ fragment StudentWalletFields on StudentWallet {
   dailyCap
   owned
   worn
-  recent { id kind assignmentTitle item coinsDelta gemsDelta at }
+  recent { id kind assignmentTitle item coinsDelta gemsDelta at zeroReason }
 }
 
 query ElearningMyWallet($tenantId: String) {
@@ -16,7 +16,7 @@ query ElearningMyWallet($tenantId: String) {
 
 query ElearningMyWalletHistory($tenantId: String) {
   elearning {
-    myWalletHistory(tenantId: $tenantId) { id kind assignmentTitle item coinsDelta gemsDelta at }
+    myWalletHistory(tenantId: $tenantId) { id kind assignmentTitle item coinsDelta gemsDelta at zeroReason }
   }
 }
 

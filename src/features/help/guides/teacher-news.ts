@@ -10,6 +10,13 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Tự ôn: chủ đề tạo từ ngày 04/01/2027 được chia ít phần hơn. Tới 50 câu là 1 phần, từ 51 đến 100 câu là 2 phần, trên 100 câu là 3 phần. Chủ đề cũ giữ cách chia 30 câu, học sinh không mất phần đã làm.",
+    },
+    {
+      text: "«PET của lớp» có thêm cột «Trứng chưa nở»: thấy em nào đang ấp trứng, ấm bao nhiêu độ và lần cuối ấm thêm. Lịch sử ví của học sinh giờ ghi lý do khi bài nộp được 0 xu. Khoá chat của lớp có tác dụng ngay, học sinh không cần tải lại trang.",
+      note: "Nói với học sinh: «Bài được 0 xu thì mở Cửa hàng, bấm Lịch sử để xem lý do. Trứng đủ ấm thì bấm vào PET rồi chọn Mở trứng.»",
+    },
+    {
       text: "Số tuần và PPCT ở Sổ đầu bài, Lịch dạy: năm học bắt đầu vào thứ Bảy hoặc Chủ nhật thì tuần 1 là tuần kế tiếp (năm nay từ thứ Hai 07/09), nên số tuần lùi một so với trước. PPCT tính cả các tuần đầu năm chưa nhập thời khoá biểu, trừ ngày nghỉ, không còn dừng ở tiết 7, 8. Tiết đã xác nhận giữ nguyên số cũ. Lớp dạy nhanh hoặc chậm hơn thì thầy cô chọn lại ở cột «Tiết thực tế».",
     },
     {

@@ -18,7 +18,7 @@ import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
 import { formatDateViHcm, todayInput } from "@/domain/formatters/format-date";
 import { classLeaderboardKeys, loadPetRoster, type LeaderboardClass } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
-import { filterPetRoster, NO_FILTER, petRosterRows, petRosterSheet, petState, speciesCounts, type PetRosterFilter, type PetRosterRow } from "@/features/elearning/class-leaderboard/pet-roster-model";
+import { eggText, filterPetRoster, NO_FILTER, petRosterRows, petRosterSheet, petState, speciesCounts, type PetRosterFilter, type PetRosterRow } from "@/features/elearning/class-leaderboard/pet-roster-model";
 import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PET_SPECIES, speciesName, tierOf, TIER_LABELS, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import type { GraphQlPortal } from "@/lib/graphql-client";
@@ -63,6 +63,17 @@ function PetList({ row }: { row: PetRosterRow }) {
         );
       })}
     </Box>
+  );
+}
+
+/** How warm each egg is and when one last got warmer: what a teacher checks when a student says the egg does not move. */
+function EggList({ row }: { row: PetRosterRow }) {
+  if (!row.eggs.length) return <Typography variant="body2" sx={{ color: "text.secondary" }}>Không có trứng</Typography>;
+  return (
+    <>
+      {row.eggs.map((egg, i) => <Typography key={i} variant="body2">{eggText(egg)}</Typography>)}
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>{row.lastWarmAt ? `Ấm thêm lần cuối ${formatDateViHcm(row.lastWarmAt)}` : "Chưa ấm thêm lần nào"}</Typography>
+    </>
   );
 }
 
@@ -138,6 +149,7 @@ export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal:
               <TableCell>Học sinh</TableCell>
               {classId ? null : <><TableCell>Lớp</TableCell><TableCell>Trường</TableCell></>}
               <TableCell>PET đã mở</TableCell>
+              <TableCell>Trứng chưa nở</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -146,8 +158,9 @@ export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal:
                 <TableCell sx={{ minWidth: 160 }}>{row.name}</TableCell>
                 {classId ? null : <><TableCell sx={{ whiteSpace: "nowrap" }}>{row.className}</TableCell><TableCell sx={{ minWidth: 140 }}>{row.schoolName || "—"}</TableCell></>}
                 <TableCell><PetList row={row} /></TableCell>
+                <TableCell sx={{ minWidth: 200 }}><EggList row={row} /></TableCell>
               </TableRow>
-            )) : <TableRow><TableCell colSpan={classId ? 2 : 4} sx={{ color: "text.secondary" }}>Không có học sinh nào khớp bộ lọc.</TableCell></TableRow>}
+            )) : <TableRow><TableCell colSpan={classId ? 3 : 5} sx={{ color: "text.secondary" }}>Không có học sinh nào khớp bộ lọc.</TableCell></TableRow>}
           </TableBody>
         </ErgTable>
       </ErgDataTableShell>

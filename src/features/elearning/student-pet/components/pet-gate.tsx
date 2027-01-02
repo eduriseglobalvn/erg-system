@@ -19,13 +19,14 @@ import { PetLeftDialog } from "@/features/elearning/student-pet/components/pet-l
 import { loadMyWallet, studentWalletKeys } from "@/features/elearning/student-pet/api/student-wallet-api";
 import { HUNGRY_BELOW, eggArt, eggReady, eggTier, giftSeen, hideToday, isHiddenToday, leftSeen, markClimbsSeen, markGiftSeen, markLeftSeen, myPets, newClimb, petMood, petName, PETS_SHOWN, ROAM_FROM_STAGE, roamOn, tierOf, TIER_LABELS, warmthText } from "@/features/elearning/student-pet/pet-model";
 import { ACT_GAP_MS, RECENT_LINES, chatAct, fedAct, givenName, idleAct, PLAY_MS, TALK_MS, tapAct, type PetAct, type TalkContext } from "@/features/elearning/student-pet/pet-talk";
+import type { ShopShelf } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { usePetClearSpot } from "@/features/elearning/student-pet/pet-clear-spot";
 import { usePetPosition, usePetSize } from "@/features/elearning/student-pet/use-pet-position";
 import { usePetRoam } from "@/features/elearning/student-pet/use-pet-roam";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
 /** studentName: the student's full name; the PET calls them by their given name. */
-type Props = { accountId: string; studentName: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: () => void };
+type Props = { accountId: string; studentName: string; mobile: boolean; floating: boolean; assignments: { status: string; dueAt?: string | null }[]; onDoAssignments: () => void; onOpenShop: (shelf?: ShopShelf) => void };
 
 const CHIP = 26; // the chip under an egg or a hungry PET
 const EAT_MS = 2000;
@@ -133,7 +134,9 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
   const closeLeft = () => { if (data.leftPet) markLeftSeen(accountId, data.leftPet.at); setLeftClosed(true); };
   // Hatched, but the student closed the choice: the button stays an egg and says what it waits for.
   const unchosen = data.hatched && !data.species;
-  const hungry = data.hatched && !unchosen && data.fullness < HUNGRY_BELOW;
+  // A bought egg that is warm enough waits for the student to open it; nothing else on the page says so.
+  const openable = data.hatched && !unchosen && data.eggs.some(eggReady);
+  const hungry = data.hatched && !unchosen && !openable && data.fullness < HUNGRY_BELOW;
   const buddies = myPets(data).flatMap((p) => (p.id !== null && p.shown ? [{ ...p, id: p.id }] : [])).slice(0, onScreen ? PETS_SHOWN - 1 : PETS_SHOWN);
   const headTop = petHeadTop(size, data.stage, data.species, data.hatched && !unchosen);
 
@@ -167,6 +170,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
                   <>
                     {alive ? <Button variant="outlined" size="small" onClick={() => { if (talk.current) perform(chatAct(talk.current, recent.current)); }}>Nói tiếp</Button> : null}
                     {alive ? <Button variant="outlined" size="small" disabled={data.seeds < 1 || data.fullness >= 100 || feed.isPending} onClick={() => feed.mutate()}>Cho ăn ({data.seeds} hạt)</Button> : null}
+                    {openable ? <Button variant="outlined" size="small" onClick={() => { close(); onOpenShop("eggs"); }}>Mở trứng</Button> : null}
                     <Button variant="outlined" size="small" onClick={() => { close(); onOpenShop(); }}>{alive ? "Chăm PET" : "Xem trứng"}</Button>
                     <Button variant="text" size="small" onClick={() => { hideToday(accountId); close(); setHidden(true); }}>Ẩn hôm nay</Button>
                   </>
@@ -202,7 +206,7 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
           }}
           sx={{ position: "absolute", top: headTop, left: "22%", right: "22%", height: size - headTop, borderRadius: `${tokens.radius.card}px`, cursor: "grab", pointerEvents: "auto" }}
         />
-        {hungry || unchosen || !data.hatched ? (
+        {hungry || openable || unchosen || !data.hatched ? (
           <Box
             component="span"
             sx={{
@@ -218,11 +222,11 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
               whiteSpace: "nowrap",
             }}
           >
-            {unchosen ? "Chọn thú" : data.hatched ? `Đói · no ${data.fullness}%` : warmthText(data)}
+            {unchosen ? "Chọn thú" : openable ? "Có trứng mở được" : data.hatched ? `Đói · no ${data.fullness}%` : warmthText(data)}
           </Box>
         ) : null}
       </Box> : null}
-      {floating ? buddies.map((p, i) => <PetBuddy key={p.id} accountId={accountId} pet={p} side={onScreen || i > 0 ? "left" : "right"} mobile={mobile} onOpenShop={onOpenShop} />) : null}
+      {floating ? buddies.map((p, i) => <PetBuddy key={p.id} accountId={accountId} pet={p} side={onScreen || i > 0 ? "left" : "right"} mobile={mobile} onOpenShop={() => onOpenShop()} />) : null}
       {left ? <PetLeftDialog pet={data} left={left} onClose={closeLeft} onDoAssignments={() => { closeLeft(); doAssignments(); }} /> : null}
       {!left && unchosen && data.firstPick ? (
         <PetChooseDialog
@@ -235,14 +239,14 @@ export default function PetGate({ accountId, studentName, mobile, floating, assi
       ) : null}
       {gift && !left ? (
         <ErgDialog open onClose={closeGift} maxWidth="xs" fullWidth title="Mừng bạn quay lại!" description="Bạn được tặng 1 trứng ngẫu nhiên vì đã nộp bài trở lại sau nhiều ngày nghỉ. Trứng nằm ở Cửa hàng, kệ Trứng."
-          actions={<ErgButton onClick={() => { closeGift(); close(); onOpenShop(); }}>Xem trứng</ErgButton>}>
+          actions={<ErgButton onClick={() => { closeGift(); close(); onOpenShop("eggs"); }}>Xem trứng</ErgButton>}>
           <Box sx={{ display: "flex", justifyContent: "center" }}><PetFigure hatched={false} species={null} stage={1} size={96} /></Box>
         </ErgDialog>
       ) : null}
       {climbed ? (
         <ErgDialog open onClose={closeClimb} maxWidth="xs" fullWidth title={`Trứng phát sáng, lên hạng ${TIER_LABELS[eggTier(climbed.rarity)]}!`}
           description={eggReady(climbed) ? "Trứng đã đủ ấm. Vào Cửa hàng, kệ Trứng để mở nhé." : climbed.rarity === "S" ? `Trong trứng là một thú Huyền thoại. Ấm đủ ${climbed.need}° là nở.` : `Chắc chắn nở ra thú ${TIER_LABELS[eggTier(climbed.rarity)]} hoặc hiếm hơn. Ấm đủ ${climbed.need}° là nở hoặc lên hạng tiếp.`}
-          actions={<ErgButton onClick={() => { closeClimb(); close(); onOpenShop(); }}>Xem trứng</ErgButton>}>
+          actions={<ErgButton onClick={() => { closeClimb(); close(); onOpenShop("eggs"); }}>Xem trứng</ErgButton>}>
           <Box sx={{ display: "flex", justifyContent: "center" }}><BoughtEgg egg={climbed} size={150} /></Box>
         </ErgDialog>
       ) : null}

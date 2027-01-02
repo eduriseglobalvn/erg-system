@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const petApi = vi.hoisted(() => ({ feedPet: vi.fn(), raisePet: vi.fn(), showPet: vi.fn() }));
@@ -81,5 +81,18 @@ describe("PetShopPage", () => {
     await show({ hatched: false, species: null, warmth: 12 });
     expect(screen.queryByRole("button", { name: /10 xu/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Làm bài để ấp trứng" })).toBeInTheDocument();
+  });
+
+  it("opens on the shelf it was asked for", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><PetShopPage accountId="s1" pet={pet} mobile firstShelf="pets" onDoAssignments={vi.fn()} /></QueryClientProvider>);
+    expect(await screen.findByRole("tab", { name: "Bộ sưu tập", selected: true })).toBeInTheDocument();
+  });
+
+  it("offers food for coins to a starving PET without seeds, and warns before a feeding that is partly lost", async () => {
+    await show({ fullness: 0, hungryDays: 1 });
+    expect(screen.getByRole("alert")).toHaveTextContent("Mua thức ăn 10 xu ngay bên dưới");
+    cleanup();
+    await show({ fullness: 90 });
+    expect(screen.getByText(/chỉ thêm 10%, không đủ 25%/)).toBeInTheDocument();
   });
 });

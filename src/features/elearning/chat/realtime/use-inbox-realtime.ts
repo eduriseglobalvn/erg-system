@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useRealtimeTopic } from "@/lib/realtime/use-realtime-topic";
 
@@ -9,6 +9,7 @@ import { refreshSoon } from "./refresh-query";
 
 const CONVERSATIONS = ["chat", "conversations"]; // every `kind`
 const SUPPORT_QUEUES = ["chat", "support"]; // every filter
+const LOCK_SPREAD_MS = 2_000;
 
 /**
  * Topic `inbox:me`: while it is followed the user counts as online. Mount it once per tab (the socket keeps one
@@ -16,6 +17,7 @@ const SUPPORT_QUEUES = ["chat", "support"]; // every filter
  */
 export function useInboxRealtime(enabled: boolean): void {
   const queryClient = useQueryClient();
+  const lockTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useRealtimeTopic(enabled ? "inbox:me" : null, ({ type, data }) => {
     if (type === "snapshot") {
@@ -35,9 +37,14 @@ export function useInboxRealtime(enabled: boolean): void {
       else queryClient.setQueryData<number>(chatKeys.unread, count + unreadDelta);
       refreshSoon(queryClient, CONVERSATIONS);
       refreshSoon(queryClient, SUPPORT_QUEUES);
+    } else if (type === "locks") {
+      // Chat between students was locked or opened. Every online student hears it at once, so they ask the server spread out.
+      clearTimeout(lockTimer.current);
+      lockTimer.current = setTimeout(() => refreshSoon(queryClient, CONVERSATIONS), Math.random() * LOCK_SPREAD_MS);
     }
   });
 
   // Signed out or left the chat shell: what we knew about presence goes stale.
   useEffect(() => (enabled ? () => void resetPresence() : undefined), [enabled]);
+  useEffect(() => () => clearTimeout(lockTimer.current), []);
 }
