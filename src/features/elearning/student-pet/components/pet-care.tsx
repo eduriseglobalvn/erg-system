@@ -40,7 +40,8 @@ type Props = {
 /** A row of the egg's "Gần đây" list (rows written under older rules keep their numbers). */
 function eventText(e: PetEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
-  if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25%"];
+  if (e.kind === "FEED") return [`${day} · Cho ăn 1 hạt`, "+25% no bụng"];
+  if (e.kind === "HUNGER") return [`${day} · Hết ngày còn bài chưa nộp`, "−20% no bụng"];
   if (e.kind === "STREAK") return [`${day} · Giữ chuỗi ngày thứ ${e.streak ?? ""}`, e.warmthDelta !== 0 ? signed(e.warmthDelta, "°") : "Chuỗi"];
   if (e.kind === "GIFT") return [`${day} · Quà mừng bạn quay lại`, "+1 trứng"];
   if (e.kind === "LEFT") return [`${day} · PET rời đi, nhận trứng mới`, "Trứng mới"];
@@ -49,7 +50,7 @@ function eventText(e: PetEvent): [string, string] {
   const what = `${day} · ${e.assignmentTitle ?? "Bài tập"}${e.kind === "MISSED" ? " · bỏ bài" : ""}`;
   if (e.warmthDelta !== 0) return [what, signed(e.warmthDelta, "°")];
   if (e.growthDelta !== 0) return [what, signed(e.growthDelta, " EXP")];
-  return [what, e.kind === "MISSED" ? "Không trừ" : "0°"];
+  return [what, e.kind === "MISSED" ? "PET buồn" : "0°"];
 }
 
 /** One card a day while fullness sits at 0%; from day 3 the PET sleeps until the next hand-in (owner 24/12/2026: it no longer leaves). */
@@ -147,6 +148,7 @@ export function PetCare({ pet, foodAction, busy, feeding, onFeed, onBuyFood, onD
               <Chip>{MOOD_LABELS[mood]}</Chip>
               <Chip good={pet.bonusPct > 0}>{pet.bonusPct > 0 ? `Thưởng +${pet.bonusPct}% XP` : "Chưa thưởng XP"}</Chip>
             </Stack>
+            <Typography variant="body2" color="text.secondary">Hết ngày mà còn bài chưa nộp thì no bụng giảm 20%, kể cả hôm đó đã cho ăn. Nộp hết bài thì không giảm.</Typography>
             {pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
             <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
               <Stack spacing={0.5}>
@@ -235,7 +237,8 @@ export function PetCare({ pet, foodAction, busy, feeding, onFeed, onBuyFood, onD
         <HowItWorks title="Nuôi PET thế nào?">
           <Row left="Mỗi bài nộp đúng hạn tặng" right="1 đến 3 hạt" strong />
           <Row left="Cho ăn 1 hạt (không cộng EXP)" right="+25% no bụng" strong />
-          <Row left="Mỗi ngày còn bài chưa nộp" right="−20% no bụng" strong />
+          <Row left="Hết ngày còn bài chưa nộp, dù 1 hay nhiều bài" right="−20% no bụng" strong />
+          <Row left="Bỏ bài quá hạn" right="PET buồn, tắt thưởng XP" strong />
           <Row left={`Đói 0% suốt ${SLEEP_AFTER_DAYS} ngày: ${name} ngủ đông, nộp 1 bài là thức`} right="Không mất PET" strong />
           <Row left="Mỗi bài nộp lần đầu: điểm hệ 10 × 2" right={`Tối đa +${HAND_IN_EXP_MAX} EXP`} strong />
           <Row left="Tự ôn: mỗi câu đúng +1" right={`Tối đa +${PRACTICE_EXP_PER_DAY} EXP mỗi ngày`} strong />

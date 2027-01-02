@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "PET của học sinh: mỗi ngày còn bài chưa nộp chỉ trừ 20% no bụng một lần (trước đây ngày có bài quá hạn bị trừ 40% hoặc hơn). Cho ăn xong, độ no không còn tụt ngay vì ngày hôm trước chưa trừ. Mục «Gần đây» trong Cửa hàng ghi rõ ngày nào bị trừ.",
+      note: "Nói với học sinh: «Cho ăn được thêm 25%, nhưng hết ngày còn bài chưa nộp thì PET giảm 20%. Nộp hết bài thì PET không đói.»",
+    },
+    {
       text: "Chấm công: ngày đi muộn có đơn giải trình đã duyệt không còn tính vào số lần và số phút «Đi muộn» ở «Công của tôi» và bảng công. Ngày đó ghi «Muộn, đã duyệt», giờ chấm thật vẫn giữ nguyên. Áp dụng cho cả những đơn đã duyệt trước đây.",
     },
     {
