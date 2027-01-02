@@ -18,7 +18,7 @@ const LABELS = {
   attendance: "Điểm danh|Công của tôi|Bảng công",
   classlog: "Sổ đầu bài",
   game: "Trò chơi",
-  mail: "Hộp thư",
+  mail: "Hộp thư|Tin bị báo cáo",
   send: "Gửi thông báo",
   report: "Báo cáo lớp|Giám sát đào tạo",
   xp: "Chi tiết XP|Sự kiện",

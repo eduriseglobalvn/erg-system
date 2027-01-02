@@ -3,6 +3,9 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { formatDateTimeVi } from "@/domain/formatters/format-date";
+import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { chatKeys, loadReport, resolveReport } from "../api/chat-api";
@@ -10,12 +13,12 @@ import { refreshQuery } from "../realtime/refresh-query";
 import { reportPersonLine } from "./admin-report-person";
 import { AdminSupportMessage } from "./admin-support-message";
 
-/** A reported message with the 10 before and after it: all that staff may read of a private thread. */
-export function AdminReportDetail({ reportId, onResolved }: { reportId: string; onResolved: () => void }) {
+/** A reported message with the 10 before and after it: all that IT and homeroom teachers may read of a private thread. */
+export function AdminReportDetail({ portal, reportId, onResolved }: { portal: GraphQlPortal; reportId: string; onResolved: () => void }) {
   const queryClient = useQueryClient();
-  const detail = useQuery({ queryKey: [...chatKeys.reports, reportId], queryFn: ({ signal }) => loadReport("lcms", reportId, signal) });
+  const detail = useQuery({ queryKey: [...chatKeys.reports, reportId], queryFn: ({ signal }) => loadReport(portal, reportId, signal) });
   const resolve = useMutation({
-    mutationFn: () => resolveReport("lcms", reportId),
+    mutationFn: () => resolveReport(portal, reportId),
     onSuccess: () => {
       onResolved();
       refreshQuery(queryClient, chatKeys.reports);
@@ -36,7 +39,11 @@ export function AdminReportDetail({ reportId, onResolved }: { reportId: string; 
           <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }} variant="body2">{`Người báo cáo: ${reportPersonLine(report.reporter)}`}</Typography>
           <Typography color="text.secondary" sx={{ overflowWrap: "anywhere" }} variant="body2">{`Lý do: ${report.reason}`}</Typography>
         </Box>
-        <Button disabled={resolve.isPending} onClick={() => resolve.mutate()} variant="contained">Đã xử lý</Button>
+        {report.resolvedAt ? (
+          <ErgStatusChip label={`Đã xử lý ${formatDateTimeVi(report.resolvedAt)}`} tone="success" />
+        ) : (
+          <Button disabled={resolve.isPending} onClick={() => resolve.mutate()} variant="contained">Đã xử lý</Button>
+        )}
       </Box>
       <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 1, minHeight: 0, overflowY: "auto", px: 2, py: 1.5 }}>
         {context.map((message) => (

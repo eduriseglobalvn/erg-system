@@ -6,13 +6,14 @@ import { useLmsTeacherNavigation } from "@/features/lms/components/use-lms-teach
 const preview = vi.hoisted(() => ({ on: true }));
 vi.mock("@/platform/auth/hooks/use-student-preview", () => ({ useIsStudentPreview: () => preview.on }));
 
-function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1", unread = 0, unreadMessages = 0 } = {}) {
+function navigation({ permissions = ["*"], denied = [] as string[], previewClassId = "c1", unread = 0, unreadMessages = 0, reports = undefined as number | undefined } = {}) {
   const { result } = renderHook(() => useLmsTeacherNavigation({
     bootstrapPermissions: { grantedPermissions: permissions, deniedPermissions: denied },
     previewClassId,
     session: null,
     unreadMessageCount: unreadMessages,
     unreadNotificationCount: unread,
+    reportCount: reports,
   }));
   const menu = result.current.filteredMenuGroups.flatMap((group) => group.items);
   const daily = result.current.mobileMoreItems.filter((item) => item.group === "Hằng ngày");
@@ -64,5 +65,34 @@ describe("«Xem như học sinh» in the teacher navigation", () => {
     const { entry, tile } = navigation();
     expect(entry).toBeUndefined();
     expect(tile).toBeUndefined();
+  });
+});
+
+describe("«Tin bị báo cáo» in the teacher navigation", () => {
+  const path = "/teacher/reported-messages";
+  const find = (options?: Parameters<typeof navigation>[0]) => {
+    const { menu, more, dock } = navigation(options);
+    return { entry: menu.find((item) => item.path === path), tile: more.find((item) => item.path === path), all: dock.find((item) => item.id === "all")?.badgeCount };
+  };
+
+  it("is absent until the server says the teacher may read reports", () => {
+    const { entry, tile } = find();
+    expect([entry, tile]).toEqual([undefined, undefined]);
+  });
+
+  it("shows after Hộp thư without a number when nothing waits", () => {
+    const { menu } = navigation({ reports: 0 });
+    expect(menu[menu.findIndex((item) => item.id === "notifications-inbox") + 1]?.path).toBe(path);
+    expect(find({ reports: 0 }).entry?.badge).toBeUndefined();
+  });
+
+  it("carries the count on the menu, the tile and Tất cả", () => {
+    const { entry, tile, all } = find({ reports: 3, unreadMessages: 2 });
+    expect([entry?.badge, tile?.badge, all]).toEqual(["3", 3, 5]);
+  });
+
+  it("says 99+ at the server's limit of 100", () => {
+    const { entry, tile } = find({ reports: 100 });
+    expect([entry?.badge, tile?.badge]).toEqual(["99+", "99+"]);
   });
 });

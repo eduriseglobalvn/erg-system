@@ -51,6 +51,10 @@ const messagesPage = lazyRouteComponent(
   () => import("@/features/elearning/chat/components/teacher-messages-page"),
   "TeacherMessagesPage",
 );
+const reportedMessagesPage = lazyRouteComponent(
+  () => import("@/features/elearning/chat/components/teacher-reports-page"),
+  "TeacherReportsPage",
+);
 const leaderboardPage = lazyRouteComponent(
   () => import("@/features/elearning/class-leaderboard/components/class-leaderboard-page"),
   "TeacherClassLeaderboardRoute",
@@ -82,6 +86,7 @@ const TEACHER_PAGES: Record<LmsPath, ReturnType<typeof page>> = {
   reports: page("TeacherReportsRoute"),
   discussion: discussionPage,
   messages: messagesPage,
+  "reported-messages": reportedMessagesPage,
   leaderboard: leaderboardPage,
   // Now a tab of Thi đua; old links keep working.
   "xp-detail": () => <Navigate to={`${teacherPath("/leaderboard")}?view=detail` as string} replace />,
