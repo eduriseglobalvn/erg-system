@@ -47,7 +47,7 @@ export function ChipChoice<T extends string>({ label, options, value, onChange, 
                 key={option.value}
                 onClick={() => onChange(option.value)}
                 role="radio"
-                sx={{ bgcolor: selected ? "background.paper" : "transparent", borderRadius: `${radius.sm}px`, boxShadow: selected ? shadow.xs : "none", color: selected ? "text.primary" : "text.secondary", flex: 1, height: 36, px: 1.25, typography: "subtitle2" }}
+                sx={{ bgcolor: selected ? "background.paper" : "transparent", borderRadius: `${radius.sm}px`, boxShadow: selected ? shadow.xs : "none", color: selected ? "text.primary" : "text.secondary", flex: "1 0 auto", height: 36, px: { xs: 0.75, sm: 1.25 }, typography: "subtitle2", whiteSpace: "nowrap" }}
               >
                 {option.label}
               </ButtonBase>

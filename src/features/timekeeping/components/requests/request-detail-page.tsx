@@ -1,4 +1,3 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -6,7 +5,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
@@ -15,6 +14,7 @@ import { useCancelRequest, useRemindRequest, useRequest } from "../../api/timeke
 import type { RequestView } from "../../api/timekeeping-types";
 import { unitsVi } from "../my-timesheet/timesheet-summary";
 import { IconTile, PunchCard } from "../punch/punch-card";
+import { TimekeepingBackBar } from "../timekeeping-page";
 import { ApprovalTimeline } from "./approval-timeline";
 import { LeaveFormDownload } from "./leave-form-file";
 import { REQUEST_ICON } from "./request-list-item";
@@ -95,12 +95,7 @@ function RequestActions({ request }: { request: RequestView }) {
 export function RequestDetailPage({ id }: { id: string }) {
   const nav = useRequestsNav();
   const { data, isLoading, isError, refetch } = useRequest(id);
-  const back = (
-    <Box sx={{ alignItems: "center", display: "flex", gap: 1, mx: -1 }}>
-      <ErgIconButton label="Quay lại" onClick={() => nav.toList()}><ArrowBackIcon /></ErgIconButton>
-      <Typography component="h1" sx={{ flex: 1, minWidth: 0 }} variant="h4">Chi tiết đơn</Typography>
-    </Box>
-  );
+  const back = <TimekeepingBackBar onBack={() => nav.toList()} title="Chi tiết đơn" />;
   const frame = { display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 720, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 } as const;
 
   if (isError) {
@@ -126,13 +121,13 @@ export function RequestDetailPage({ id }: { id: string }) {
       {back}
       <PunchCard sx={{ display: "grid", gap: 1.5 }}>
         <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
-          <IconTile><Icon /></IconTile>
-          <Box sx={{ minWidth: 0 }}>
+          <IconTile tone="neutral"><Icon /></IconTile>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography component="h2" variant="h6">{requestTitle(data)}</Typography>
             <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="caption">{[data.code ? `#${data.code}` : "", sent].filter(Boolean).join(" · ")}</Typography>
           </Box>
+          <ErgStatusChip label={chip} tone={STATUS_CHIP[status].tone} />
         </Box>
-        <ErgStatusChip label={chip} sx={{ justifySelf: "start" }} tone={STATUS_CHIP[status].tone} />
         <Box sx={{ borderTop: 1, borderColor: "divider", display: "grid", gap: 1.25, gridTemplateColumns: "1fr 1fr", pt: 1.5 }}>
           <Line label="Thời gian" value={requestTimeText(data)} />
           {deducts ? <Line label="Trừ quỹ phép" value={deducts} /> : null}

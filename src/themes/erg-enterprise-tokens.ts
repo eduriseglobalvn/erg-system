@@ -23,6 +23,8 @@ export const ergEnterpriseTokens = {
   petCape: { red: "#E11D2E", blue: "#1D4ED8", gold: "#FFC22E" },
   // Type roles without a theme variant: tier name on "Bậc của bạn" (34/700), big rank number in the position ring (30/700).
   type: {
+    // Running clock of the punch screen.
+    clock: { fontSize: 48, fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.03em" },
     display: { fontSize: 34, fontWeight: 700, lineHeight: 1.1 },
     ringRank: { fontSize: 30, fontWeight: 700, lineHeight: 1 },
     pageTitle: { fontSize: 28, fontWeight: 600, lineHeight: 1.25, letterSpacing: "-0.01em" },

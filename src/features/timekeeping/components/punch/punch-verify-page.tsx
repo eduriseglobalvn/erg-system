@@ -1,4 +1,3 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -8,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { timekeepingKeys, useTimekeepingToday } from "../../api/timekeeping-query";
@@ -17,6 +16,7 @@ import { useGeolocation } from "../../hooks/use-geolocation";
 import { useOnline } from "../../hooks/use-online";
 import { useServerClock } from "../../hooks/use-server-clock";
 import { useServerNow } from "../../hooks/use-server-now";
+import { TimekeepingBackBar } from "../timekeeping-page";
 import { useRequestsNav } from "../requests/use-requests-nav";
 import { forgetTap, rememberTap } from "../../api/lost-punches";
 import { newIdempotencyKey } from "../../api/timekeeping-api";
@@ -121,11 +121,9 @@ export function PunchVerifyPage() {
 
   return (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 480, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, ml: -1 }}>
-        <ErgIconButton label="Quay lại" onClick={goHome}><ArrowBackIcon /></ErgIconButton>
-        <Typography component="h1" sx={{ flex: 1, minWidth: 0 }} variant="h4">{needsGps || needsFace ? `Xác thực chấm ${verb}` : `Xác nhận chấm ${verb}`}</Typography>
+      <TimekeepingBackBar onBack={goHome} title={needsGps || needsFace ? `Xác thực chấm ${verb}` : `Xác nhận chấm ${verb}`}>
         <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="caption">{clock.ready ? hms(serverNow).slice(0, 5) : ""}</Typography>
-      </Box>
+      </TimekeepingBackBar>
       {needsFace ? <PunchCameraFrame {...evidence.frameProps} /> : null}
       <PunchChecksList rows={rows} />
       {geo.error === "timeout" || geo.error === "unavailable" ? (
