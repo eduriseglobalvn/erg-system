@@ -32,7 +32,8 @@ export function AdminReportDetail({ portal, reportId, onResolved }: { portal: Gr
 
   return (
     <Box component="section" aria-label="Chi tiết tin bị báo cáo" sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}>
-      <Box sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", display: "flex", gap: 1.5, px: 2, py: 1.5 }}>
+      {/* The teacher screen stacks the button under the names on a phone. */}
+      <Box sx={{ alignItems: portal === "lms" ? { xs: "stretch", sm: "center" } : "center", borderBottom: 1, borderColor: "divider", display: "flex", flexDirection: portal === "lms" ? { xs: "column", sm: "row" } : "row", gap: 1.5, px: 2, py: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" variant="h6">Tin bị báo cáo</Typography>
           <Typography sx={{ overflowWrap: "anywhere" }} variant="body2">{`Người bị báo cáo: ${reportPersonLine(report.sender)}`}</Typography>
