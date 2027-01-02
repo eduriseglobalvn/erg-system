@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DayDetailView } from "../../api/timekeeping-types";
-import { DayDetailPage } from "./day-detail-page";
+import { DayDetailPanel } from "./day-detail-page";
 
 const api = vi.hoisted(() => ({ month: vi.fn(), day: vi.fn(), myRequests: vi.fn() }));
 vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: api }));
@@ -27,12 +27,12 @@ function renderPage(day: DayDetailView = DAY, locked = false, pending: object[] 
   api.myRequests.mockResolvedValue({ items: pending });
   api.month.mockResolvedValue({ locked });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><DayDetailPage date="2026-10-14" /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><DayDetailPanel date="2026-10-14" /></QueryClientProvider>);
 }
 
 afterEach(() => vi.clearAllMocks());
 
-describe("DayDetailPage (G05)", () => {
+describe("DayDetailPanel (G05)", () => {
   it("shows purged photo text without an img, no Sổ đầu bài, one contained button", async () => {
     const { container } = renderPage();
     expect(await screen.findByText("Ảnh đã xoá theo hạn lưu")).toBeInTheDocument();

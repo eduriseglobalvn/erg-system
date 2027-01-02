@@ -1,10 +1,10 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { FormEvent, ReactNode } from "react";
 
-import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { TimekeepingBackBar } from "../timekeeping-page";
 
 const EDIT_PENDING_NOTICE = "Khi gửi, đơn mới thay cho đơn đang chờ: đơn có mã mới và người duyệt phải xem lại. Đơn cũ vẫn chờ duyệt cho tới khi đơn mới gửi xong.";
 
@@ -35,12 +35,10 @@ export function RequestFormFrame({ title, description, badge, submitLabel, pendi
   };
   return (
     <Box component="form" noValidate onSubmit={submit} sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 720, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, mx: -1 }}>
-        <ErgIconButton label="Quay lại" onClick={onBack}><ArrowBackIcon /></ErgIconButton>
-        <Typography component="h1" sx={{ flex: 1, minWidth: 0 }} variant="h4">{title}</Typography>
+      <TimekeepingBackBar onBack={onBack} title={title}>
         {badge}
         {onSaveDraft ? <ErgButton disabled={pending} onClick={onSaveDraft} size="small" variant="text">Lưu nháp</ErgButton> : null}
-      </Box>
+      </TimekeepingBackBar>
       {description ? <Typography color="text.secondary" sx={{ mt: -1 }} variant="body2">{description}</Typography> : null}
       {editingPending ? <Alert severity="info">{EDIT_PENDING_NOTICE}</Alert> : null}
       {children}

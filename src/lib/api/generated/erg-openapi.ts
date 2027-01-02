@@ -13596,8 +13596,14 @@ export interface components {
             /** @enum {string} */
             readonly excuse?: "LATE" | "EARLY" | "BOTH";
             readonly flags?: readonly string[];
+            /** Format: date-time */
+            readonly inTime?: string;
             /** @enum {string} */
             readonly leaveKind?: "ANNUAL" | "SICK" | "PAID_PERSONAL" | "UNPAID";
+            /** Format: date-time */
+            readonly outTime?: string;
+            /** Format: int32 */
+            readonly periodCount?: number;
             /** @enum {string} */
             readonly status?: "FULL" | "LATE_EARLY" | "HALF" | "LEAVE" | "SICK" | "BUSINESS" | "MISSING_PUNCH" | "ABSENT_UNPAID" | "HOLIDAY" | "UNPAID_OFF" | "OFF";
             readonly units?: number;
