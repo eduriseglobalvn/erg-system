@@ -46,7 +46,6 @@ type MobilePlayerShellProps = {
   onNext: () => void;
   onPrev: () => void;
   onRequestSubmit: () => void;
-  onReview?: () => void;
   onStart: () => void;
   onSubmitCurrentQuestion: () => void;
   onToggleBookmark: () => void;
@@ -162,7 +161,7 @@ export function MobilePlayerShell(props: MobilePlayerShellProps) {
           currentQuestionSubmitted={props.currentQuestionSubmitted} isFirstQuestion={props.isFirstQuestion}
           isLastQuestion={props.isLastQuestion} isTrainingMode={isTrainingMode} total={questions.length}
           reviewingSubmittedAttempt={reviewingSubmittedAttempt} submitFailed={props.submitFailed} submitting={props.submitting}
-          onNext={props.onNext} onOpenList={() => setListOpen(true)} onPrev={props.onPrev} onRequestSubmit={onRequestSubmit} onReview={props.onReview}
+          onNext={props.onNext} onOpenList={() => setListOpen(true)} onPrev={props.onPrev} onRequestSubmit={onRequestSubmit}
           onSubmitCurrentQuestion={props.onSubmitCurrentQuestion}
         />
       </Box>

@@ -46,7 +46,6 @@ function mobile(overrides: Record<string, unknown> = {}) {
         onNext: noop,
         onPrev: noop,
         onRequestSubmit: noop,
-        onReview: noop,
         onStart: noop,
         onSubmitCurrentQuestion: noop,
         onToggleBookmark: noop,
@@ -121,17 +120,9 @@ describe("result screen", () => {
     expect(contained[0].textContent).toBe("Về danh sách");
   });
 
-  it("mobile has no review button when review is unavailable (no answer keys)", () => {
-    render(mobile({ attemptCompleted: true, onReview: undefined }));
-    // The whole footer (and its review button) is gone, not just an empty fixed bar.
-    expect(screen.queryByTestId("mobile-player-footer")).toBeNull();
-  });
-
-  it("mobile footer review button is not a filled button", () => {
+  it("mobile drops the fixed footer on the result screen, which has its own buttons", () => {
     render(mobile({ attemptCompleted: true }));
-    expect(screen.getByTestId("mobile-player-footer")).toBeTruthy();
-    const footerReview = screen.getAllByRole("button", { name: "Xem lại bài làm" }).at(-1) as HTMLElement;
-    expect(footerReview.className).toContain("MuiButton-outlined");
+    expect(screen.queryByTestId("mobile-player-footer")).toBeNull();
   });
 });
 

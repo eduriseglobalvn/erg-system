@@ -28,7 +28,7 @@ function subjectTone(label = ""): Tone {
 }
 
 /** Subject tile (canvas H10): tinted square with the subject icon; tests use the quiz icon. */
-export function SubjectIcon({ assignment, size = 32 }: { assignment: StudentDashboardAssignment; size?: number }) {
+export function SubjectIcon({ assignment, size = 32 }: { assignment: Pick<StudentDashboardAssignment, "kind" | "subjectLabel">; size?: number }) {
   const tone = subjectTone(assignment.subjectLabel);
   const Icon = assignment.kind === "TEST" ? QuizRoundedIcon : tone.Icon;
   return (

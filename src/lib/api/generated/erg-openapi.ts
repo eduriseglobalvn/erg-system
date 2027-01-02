@@ -13995,7 +13995,9 @@ export interface components {
             readonly className?: string;
             /** Format: date-time */
             readonly end?: string;
+            readonly levelName?: string;
             readonly room?: string;
+            readonly schoolName?: string;
             /** Format: date-time */
             readonly start?: string;
             readonly subject?: string;
