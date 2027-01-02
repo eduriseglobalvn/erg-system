@@ -45,6 +45,9 @@ type NavItem = {
   icon: ElementType;
 };
 
+/** Homeroom teachers only: the navigation hook drops it for everyone else. */
+export const REPORTED_MESSAGES_PATH = teacherPath("/reported-messages");
+
 export const lmsNavItems: NavItem[] = [
   { id: "home", label: "Hôm nay", path: teacherPath("/home"), icon: TodayRoundedIcon },
   { id: "homework", label: "Bài tập", path: teacherPath("/homework"), icon: AssignmentRoundedIcon },
@@ -58,12 +61,9 @@ export const lmsNavItems: NavItem[] = [
   { id: "reports", label: "Báo cáo lớp", path: teacherPath("/reports"), icon: FileText },
   { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard"), icon: LeaderboardRoundedIcon },
   { id: "timekeeping", label: "Chấm công", path: teacherPath("/timekeeping"), icon: FingerprintRoundedIcon },
-  { id: "reportedMessages", label: "Tin bị báo cáo", path: teacherPath("/reported-messages"), icon: FlagRoundedIcon },
+  { id: "reportedMessages", label: "Tin bị báo cáo", path: REPORTED_MESSAGES_PATH, icon: FlagRoundedIcon },
   { id: "help", label: "Hướng dẫn", path: teacherPath("/help"), icon: HelpOutlineRoundedIcon },
 ];
-
-/** Homeroom teachers only: the navigation hook drops it for everyone else. */
-export const REPORTED_MESSAGES_PATH = teacherPath("/reported-messages");
 
 /** "Xem như học sinh". The navigation hook shows it to preview sessions only and adds the class of the header. */
 export const STUDENT_PREVIEW_PATH = studentPath("/");
@@ -84,7 +84,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       { id: "class-log", label: "Sổ đầu bài", tone: "blue", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
       { id: "notifications-inbox", label: "Hộp thư", tone: "blue", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
-      { id: "reported-messages", label: "Tin bị báo cáo", tone: "blue", icon: <FlagRoundedIcon />, path: teacherPath("/reported-messages") },
+      { id: "reported-messages", label: "Tin bị báo cáo", tone: "blue", icon: <FlagRoundedIcon />, path: REPORTED_MESSAGES_PATH },
       { id: "student-preview", label: "Xem như học sinh", tone: "blue", icon: <VisibilityRoundedIcon />, path: STUDENT_PREVIEW_PATH },
     ],
   },
@@ -178,7 +178,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Hằng ngày", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
   { group: "Hằng ngày", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet") },
   { group: "Hằng ngày", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
-  { group: "Hằng ngày", icon: <FlagRoundedIcon />, label: "Tin bị báo cáo", path: teacherPath("/reported-messages") },
+  { group: "Hằng ngày", icon: <FlagRoundedIcon />, label: "Tin bị báo cáo", path: REPORTED_MESSAGES_PATH },
   { group: "Hằng ngày", icon: <VisibilityRoundedIcon />, label: "Xem như học sinh", path: STUDENT_PREVIEW_PATH },
   { group: "Bài tập", icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign") },
   { group: "Bài tập", icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },

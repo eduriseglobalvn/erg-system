@@ -25,7 +25,7 @@ const rowExtra = (report: ChatReport) => (
 /** Teacher portal «Tin bị báo cáo»: what students of the homeroom class reported. */
 export function TeacherReportsPage() {
   const [tab, setTab] = useState<"open" | "done">("open");
-  const open = useTeacherReports(true);
+  const open = useTeacherReports(true, false);
   // shortcut: the server has no "handled only" list, so it is cut from the newest 100.
   const done = useQuery({
     enabled: tab === "done" && Array.isArray(open.data),

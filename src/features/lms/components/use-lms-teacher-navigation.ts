@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import {
   LMS_MENU_GROUPS,
@@ -22,8 +22,8 @@ function withPreview<Item extends { path?: string }>(item: Item, previewPath: st
   return previewPath ? [{ ...item, path: previewPath }] : [];
 }
 
-/** 100 is the most the server lists. */
-const reportBadge = (count: number) => (count > 99 ? "99+" : count);
+/** The tile badge, capped like the sidebar one. */
+const capBadge = (count: number) => (count > 99 ? "99+" : count);
 
 /** What the signed-in teacher can open: sidebar (also searched by Ctrl K), phone dock and "Tất cả" tiles. */
 export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, session, unreadMessageCount, unreadNotificationCount, reportCount }: {
@@ -47,15 +47,18 @@ export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, 
   // The entry needs the permission (filter below) and a session that only previews: a real student would land on their own portal.
   const canPreview = useIsStudentPreview();
   const previewPath = canPreview ? studentPreviewHref(previewClassId ?? "") : undefined;
+  // «Tin bị báo cáo» waits for the server's yes; a primitive, so the memos below stay cheap.
+  const reportsHidden = reportCount === undefined;
+  const allowed = useCallback((item: { path?: string }) => !reportsHidden || item.path !== REPORTED_MESSAGES_PATH, [reportsHidden]);
   const filteredMenuGroups = useMemo(
     () => filterLmsNavigation(LMS_MENU_GROUPS, grantedPermissions, deniedPermissions, access).map((group) => ({
       ...group,
       // Same unread counts as the bell and the mobile dock.
       items: withUnreadBadges(group.items, { "notifications-inbox": unreadNotificationCount, messages: unreadMessageCount, "reported-messages": reportCount ?? 0 })
-        .filter((item) => reportCount !== undefined || item.path !== REPORTED_MESSAGES_PATH)
+        .filter(allowed)
         .flatMap((item) => withPreview(item, previewPath)),
     })),
-    [access, deniedPermissions, grantedPermissions, previewPath, reportCount, unreadMessageCount, unreadNotificationCount],
+    [access, allowed, deniedPermissions, grantedPermissions, previewPath, reportCount, unreadMessageCount, unreadNotificationCount],
   );
   const mobileDockItems = useMemo(
     () =>
@@ -67,11 +70,11 @@ export function useLmsTeacherNavigation({ bootstrapPermissions, previewClassId, 
   const mobileMoreItems = useMemo(
     () => lmsMobileMoreItems
       .filter((item) => canNavigateToLmsPath(item.path, grantedPermissions, deniedPermissions, access))
-      .filter((item) => reportCount !== undefined || item.path !== REPORTED_MESSAGES_PATH)
-      .map((item) => (item.path === teacherPath("/messages") && unreadMessageCount > 0 ? { ...item, badge: unreadMessageCount > 99 ? "99+" : unreadMessageCount } : item))
-      .map((item) => (item.path === REPORTED_MESSAGES_PATH && reportCount ? { ...item, badge: reportBadge(reportCount) } : item))
+      .filter(allowed)
+      .map((item) => (item.path === teacherPath("/messages") && unreadMessageCount > 0 ? { ...item, badge: capBadge(unreadMessageCount) } : item))
+      .map((item) => (item.path === REPORTED_MESSAGES_PATH && reportCount ? { ...item, badge: capBadge(reportCount) } : item))
       .flatMap((item) => withPreview(item, previewPath)),
-    [access, deniedPermissions, grantedPermissions, previewPath, reportCount, unreadMessageCount],
+    [access, allowed, deniedPermissions, grantedPermissions, previewPath, reportCount, unreadMessageCount],
   );
 
   return { access, grantedPermissions, deniedPermissions, filteredMenuGroups, mobileDockItems, mobileMoreItems };

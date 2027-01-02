@@ -19,7 +19,7 @@ function isForbidden(error: unknown) {
  * The open reports a homeroom teacher may read, for the menu badge and the screen. `null` means the server refused:
  * not a homeroom teacher. That answer is final for the session, silent, and never asked again.
  */
-export function useTeacherReports(enabled: boolean) {
+export function useTeacherReports(enabled: boolean, poll = true) {
   return useQuery({
     enabled,
     queryKey: [...chatKeys.reports, "teacher", getAuthScope().accountId],
@@ -34,7 +34,8 @@ export function useTeacherReports(enabled: boolean) {
     meta: { silent: true },
     gcTime: Infinity,
     staleTime: (query) => (query.state.data === null ? Infinity : QUERY_POLICIES.transactional.staleTime),
-    refetchInterval: (query) => (query.state.data === null ? false : POLL_MS),
+    // Each observer has its own timer: only the menu badge polls, the screen reads the same cache.
+    refetchInterval: (query) => (!poll || query.state.data === null ? false : POLL_MS),
     refetchOnReconnect: (query) => query.state.data !== null,
   });
 }

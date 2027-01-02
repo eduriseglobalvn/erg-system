@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import type { GraphQlPortal } from "@/lib/graphql-client";
+import { prefersReducedMotion } from "@/lib/platform";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
 
 import { chatKeys, loadReport, resolveReport } from "../api/chat-api";
@@ -42,7 +43,7 @@ export function AdminReportDetail({ portal, reportId, onResolved }: { portal: Gr
     scrolled.current = true;
     const { top, height } = target.getBoundingClientRect();
     box.scrollTo?.({
-      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
       top: box.scrollTop + top - box.getBoundingClientRect().top - (box.clientHeight - height) / 2,
     });
   }, [detail.data]);
