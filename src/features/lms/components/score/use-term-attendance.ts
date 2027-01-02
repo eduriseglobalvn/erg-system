@@ -26,7 +26,10 @@ export function useTermAttendance(classId: string | undefined, students: readonl
     marksOf: (studentId: string) => marks.get(studentId) ?? sheet.columns.map(() => "" as const),
     pending: year.isLoading,
     taught: sheet.columns.filter((column) => column.period.happened).length,
-    weeks: sheet.weeks.map((week) => ({ label: yearFrom ? `Tuần ${schoolWeekNo(yearFrom, week.weekStart)}` : "Tuần", size: week.columns.length, weekStart: week.weekStart })),
+    weeks: sheet.weeks.map((week) => {
+      const no = yearFrom ? schoolWeekNo(yearFrom, week.weekStart) : 0;
+      return { label: no > 0 ? `Tuần ${no}` : "Tuần", size: week.columns.length, weekStart: week.weekStart };
+    }),
   };
 }
 
