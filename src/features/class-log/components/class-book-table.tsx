@@ -18,6 +18,8 @@ const dotted = `1px dotted ${t.color.border}`;
 const th = { border: line, bgcolor: t.color.surfaceMuted, ...t.type.label, px: "2px", py: 0.75, textAlign: "center" } as const;
 const numberRow = { ...th, bgcolor: "background.paper", color: t.color.textMuted, fontStyle: "italic", fontWeight: t.type.small.fontWeight } as const;
 const td = { border: line, fontSize: t.type.label.fontSize, px: 0.75, py: 0.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+/** Room for the 980px table and the week summary side by side; below that the summary goes under the table. */
+const WIDE = "@media (min-width: 1600px)";
 const noScore = "—";
 
 /** The paper log of a class (board SoDauBaiLop): every subject, one row per period. Scores and the weekly rank are display only. */
@@ -25,7 +27,7 @@ export function ClassBookTable({ week }: { week: ClassLogWeek }) {
   const summary = summarizeClassWeek(week);
   const days = week.days.filter((d) => d.periods.length > 0);
   return (
-    <Box sx={{ bgcolor: "background.paper", border: line, borderRadius: `${t.radius.card}px`, display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
+    <Box sx={{ bgcolor: "background.paper", border: line, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", [WIDE]: { flexDirection: "row" }, overflow: "hidden" }}>
       <Box sx={{ flex: 1, minWidth: 0, overflow: "auto" }}>
         <ErgTable aria-label="Sổ đầu bài lớp" sx={{ minWidth: 980, tableLayout: "fixed" }}>
           <TableHead>
@@ -93,11 +95,11 @@ function WeekSummary({ absence, unsigned, unsignedCount }: { absence: string; un
   ];
   const title = { borderBottom: line, borderTop: line, fontSize: t.type.small.fontSize, fontWeight: "fontWeightBold", py: 1, textAlign: "center" } as const;
   return (
-    <Box component="aside" sx={{ borderLeft: line, display: "flex", flexDirection: "column", flex: "none", fontSize: t.type.label.fontSize, overflow: "auto", width: 260 }}>
+    <Box component="aside" sx={{ borderTop: line, display: "flex", flexDirection: "column", flex: "none", fontSize: t.type.label.fontSize, overflow: "auto", [WIDE]: { borderLeft: line, borderTop: 0, width: 260 } }}>
       <Box sx={{ ...title, bgcolor: t.color.surfaceMuted, borderTop: 0, fontWeight: "fontWeightBold", py: "10px", typography: "body2" }}>TỔNG KẾT TUẦN</Box>
-      <Box sx={{ pb: "10px", pt: "6px", px: 2 }}>
+      <Box sx={{ columnGap: 4, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(228px, 1fr))", pb: "10px", pt: "6px", px: 2 }}>
         {rows.map(([label, value, alert]) => (
-          <Box key={label} sx={{ borderBottom: dotted, display: "flex", gap: 1, justifyContent: "space-between", mt: label === "Điểm cuối tuần:" ? 1 : 0, py: "5px" }}>
+          <Box key={label} sx={{ borderBottom: dotted, display: "flex", gap: 1, justifyContent: "space-between", py: "5px" }}>
             <Box component="span" sx={{ color: t.color.textMuted }}>{label}</Box>
             <Box component="span" sx={{ color: alert ? t.color.brandRedHover : undefined, fontWeight: t.type.label.fontWeight, textAlign: "right" }}>{value}</Box>
           </Box>

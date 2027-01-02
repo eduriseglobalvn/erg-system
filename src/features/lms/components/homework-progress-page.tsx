@@ -366,7 +366,7 @@ export function HomeworkProgressPage({
   );
 
   return (
-    <TeacherPageFrame actions={actions} description={frameDescription} title={frameTitle ?? "Tiến độ học tập"}>
+    <TeacherPageFrame actions={actions} description={selectedRun && selectedClass ? <>{`${selectedClass.className} · `}{frameDescription}</> : frameDescription} title={selectedRun?.title ?? frameTitle ?? "Tiến độ học tập"}>
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
       {grading ? (
         <ManualGradingDialog

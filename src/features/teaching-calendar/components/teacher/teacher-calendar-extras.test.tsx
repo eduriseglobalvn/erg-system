@@ -8,7 +8,7 @@ import type { TeachingCalendarEvent } from "../../api/teaching-calendar-workspac
 
 const notice: ScheduleNotice = { batchId: "b", classes: ["9A2"], fromDate: "2026-11-09", id: "n", newPeriods: 4, periodRange: "6-9", role: "MAIN", schoolName: "THCS Trương Công Định", weekdays: [3] };
 const event = (patch: Partial<TeachingCalendarEvent>) => ({
-  classId: "c", className: "9A4", date: "2026-11-16", endTime: "15:00", id: "e", myRole: "MAIN", periodStart: 7, roomName: "PM 03", schoolId: "s1", schoolName: "THCS Trương Công Định",
+  classId: "c", className: "9A4", date: "2026-11-16", endAt: "2026-11-16T15:00:00+07:00", endTime: "15:00", id: "e", myRole: "MAIN", periodStart: 7, roomName: "PM 03", schoolId: "s1", schoolName: "THCS Trương Công Định",
   startAt: "2026-11-16T14:15:00+07:00", startTime: "14:15", ...patch,
 }) as TeachingCalendarEvent;
 
@@ -36,21 +36,21 @@ it("marks the banner as seen", () => {
 });
 
 const panel = (events: TeachingCalendarEvent[], leave = new Map<string, "FULL" | "AM" | "PM">()) =>
-  render(<TeacherSidePanel events={events} leave={leave} now={new Date("2026-11-15T00:00:00+07:00")} today="2026-11-15" weekTitle="Tuần này" />);
+  render(<TeacherSidePanel events={events} leave={leave} newBatchIds={new Set()} now={new Date("2026-11-15T00:00:00+07:00")} today="2026-11-15" weekTitle="Tuần này" />);
 
-it("lists the next period, the total and one row per school with the role", () => {
+it("shows the next period, the total and one row per class with its school and role", () => {
   panel([event({}), event({ id: "f", myRole: "ASSISTANT", schoolId: "s2", schoolName: "THCS Kết Đoàn" })]);
   expect(screen.getByText("9A4 · Tiết 7")).toBeInTheDocument();
-  expect(screen.getByText("Tổng")).toBeInTheDocument();
-  expect(screen.getByText("Trương Công Định · dạy chính")).toBeInTheDocument();
-  expect(screen.getByText("Kết Đoàn · trợ giảng")).toBeInTheDocument();
-  expect(screen.getByText("Tiết trợ giảng tính vào tải tuần.")).toBeInTheDocument();
+  expect(screen.getByText("Tổng cộng")).toBeInTheDocument();
+  expect(screen.getByText("Lớp 9A4 · Trương Công Định · dạy chính")).toBeInTheDocument();
+  expect(screen.getByText("Lớp 9A4 · Kết Đoàn · trợ giảng")).toBeInTheDocument();
+  expect(screen.getByText(/Ô nét đứt là tiết trợ giảng/)).toBeInTheDocument();
 });
 
 it("shows approved leave days from real requests and always offers the leave link", () => {
   panel([event({})], new Map([["2026-11-10", "FULL" as const]]));
   expect(screen.getByText("Thứ 3, 10/11 · Nghỉ phép")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Xin nghỉ phép →" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Xin nghỉ phép" })).toBeInTheDocument();
 });
 
 it("hides the leave heading when there is no leave", () => {

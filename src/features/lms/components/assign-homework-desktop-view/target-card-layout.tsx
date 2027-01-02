@@ -2,28 +2,12 @@ import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-export function TargetCardShell({ children, clip = false }: { children: ReactNode; clip?: boolean }) {
+/** List of people inside the «Người nhận» part; it scrolls by itself so the parts below stay near. */
+export function TargetCardShell({ children }: { children: ReactNode }) {
   return (
-    <Box
-      component="section"
-      sx={{
-        position: clip ? undefined : "relative",
-        display: "flex",
-        // Keep the list usable on short screens; the page scrolls instead of squeezing it.
-        // 320 left room for only 3 student rows on desktop; 560 shows about 9.
-        minHeight: { xs: 320, md: 560 },
-        flex: 1,
-        flexDirection: "column",
-        overflow: clip ? "hidden" : "visible",
-        borderRadius: 1,
-        border: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
-        boxShadow: 1,
-      }}
-    >
+    <Box sx={{ border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.control}px`, display: "flex", flexDirection: "column", maxHeight: 480, overflow: "hidden", position: "relative" }}>
       {children}
     </Box>
   );
@@ -31,15 +15,10 @@ export function TargetCardShell({ children, clip = false }: { children: ReactNod
 
 export function TargetCardHeader({ aside, select, selectedLabel }: { aside: ReactNode; select: ReactNode; selectedLabel: string }) {
   return (
-    <Box sx={{ px: 3, py: 1.75, borderBottom: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, flexShrink: 0 }}>
-      <Box sx={{ display: "flex", minWidth: 0, flexWrap: "wrap", alignItems: "flex-end", gap: 1.5 }}>
-        {select}
-        <Box sx={{ borderRadius: 1, border: 1, borderColor: "primary.main", bgcolor: ergEnterpriseTokens.color.primarySofter, px: 1.5, py: 1, color: "primary.main" }}>
-          <Typography variant="body2" sx={{ fontWeight: "fontWeightBold" }}>Đã chọn</Typography>
-          <Typography variant="body2" sx={{ mt: 0.25, fontWeight: "fontWeightMedium" }}>{selectedLabel}</Typography>
-        </Box>
-      </Box>
-      {aside}
+    <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, display: "flex", flexShrink: 0, flexWrap: "wrap", gap: 1.5, px: 2, py: 1.5 }}>
+      {select}
+      <Typography component="span" sx={{ bgcolor: t.color.primarySofter, borderRadius: `${t.radius.chip}px`, color: t.statusTint.info.color, fontWeight: "fontWeightBold", px: 1.25, py: 0.5 }} variant="caption">Đã chọn {selectedLabel}</Typography>
+      <Box sx={{ flex: "1 1 240px" }}>{aside}</Box>
     </Box>
   );
 }
@@ -72,9 +51,8 @@ export function TargetPreviewPanel({
         transform: "translate(-50%, -50%)",
         flexDirection: "column",
         overflow: "hidden",
-        borderRadius: 1,
-        border: 1,
-        borderColor: "divider",
+        borderRadius: `${t.radius.card}px`,
+        border: `1px solid ${t.color.border}`,
       }}
     >
       <Box sx={{ flexShrink: 0, px: 2.5, py: 1.5 }}>

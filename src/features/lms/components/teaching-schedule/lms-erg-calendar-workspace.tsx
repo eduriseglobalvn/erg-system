@@ -5,7 +5,10 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 
+import { ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { formatDateVi, todayInput } from "@/domain/formatters/format-date";
 import type { ClassroomSnapshot } from "@/domain/school/classroom-types";
@@ -14,7 +17,7 @@ import { loadLmsMyTeachingCalendar, teachingCalendarQueryKeys } from "@/features
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-workspace-types";
 import { t } from "@/features/teaching-calendar/components/teacher/teacher-board-styles";
 import { ScheduleNoticeBanner, TeacherRoleToggle } from "@/features/teaching-calendar/components/teacher/teacher-calendar-extras";
-import { TeacherCalendarHeader } from "@/features/teaching-calendar/components/teacher/teacher-calendar-header";
+import { stepSx, TeacherCalendarHeader } from "@/features/teaching-calendar/components/teacher/teacher-calendar-header";
 import { TeacherEventPopover } from "@/features/teaching-calendar/components/teacher/teacher-event-popover";
 import { exportTeacherIcs } from "@/features/teaching-calendar/components/teacher/teacher-ics-export";
 import { TeacherMobileDay } from "@/features/teaching-calendar/components/teacher/teacher-mobile-day";
@@ -25,7 +28,7 @@ import { useScheduleNotice } from "@/features/teaching-calendar/components/teach
 import { useSchoolWeekNo } from "@/features/class-log";
 import { weekRangeLabel, weekStartOf, withWeekNo } from "@/features/teaching-calendar/domain/schedule-copy";
 import { filterByRole, parseRoleFilter, roleCounts, type TeacherRoleFilter } from "@/features/teaching-calendar/domain/teacher-events";
-import { createTeacherCalendarInput, leaveDays, monthWeeks, schoolOrderOf, shiftAnchor, visibleDays, weekSchoolOf, type TeacherView } from "@/features/teaching-calendar/domain/teacher-week-model";
+import { createTeacherCalendarInput, leaveDays, monthWeeks, shiftAnchor, visibleDays, weekSchoolOf, type TeacherView } from "@/features/teaching-calendar/domain/teacher-week-model";
 import { useLmsMobileBreakpoint } from "@/features/lms/mobile";
 import { useMyRequests } from "@/features/timekeeping/api/timekeeping-request-query";
 import { useAuthSession } from "@/platform/auth/hooks/use-auth-session";
@@ -42,6 +45,7 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   const [view, setView] = useState<TeacherView>("week");
   const [anchor, setAnchor] = useState(today);
   const [picked, setPicked] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [popup, setPopup] = useState<{ anchor: HTMLElement; event: TeachingCalendarEvent } | null>(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -84,21 +88,21 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   const shift = (direction: 1 | -1) => { setPicked(null); setAnchor((current) => shiftAnchor(mode, current, direction)); };
   const newIds = notice.newBatchIds;
   const open = (event: TeachingCalendarEvent, el: HTMLElement) => setPopup({ anchor: el, event });
-  const popover = <TeacherEventPopover anchor={popup?.anchor ?? null} event={popup?.event ?? null} isNew={Boolean(popup?.event.batchId && newIds.has(popup.event.batchId))} onClose={() => setPopup(null)} />;
+  const popover = <TeacherEventPopover anchor={popup?.anchor ?? null} event={popup?.event ?? null} isNew={Boolean(popup?.event.batchId && newIds.has(popup.event.batchId))} now={now} onClose={() => setPopup(null)} today={today} />;
   const error = query.error instanceof Error ? query.error.message : "";
   const loading = isBootstrapLoading || query.isLoading;
   const banner = <ScheduleNoticeBanner compact={isMobile} notice={notice.latest} onSeen={notice.markSeen} others={notice.others} />;
 
   if (isMobile) {
-    const arrow = { color: t.color.textSecondary, height: 44, width: 44 } as const;
+    const dayCount = events.filter((event) => event.date === selectedDay && event.status !== "CANCELLED").length;
     return (
       <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <Box component="header" sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", pb: "6px", pt: 2, px: 2 }}>
+        <Box component="header" sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", pb: 1, pt: 2, px: 2 }}>
           <div>
-            <Typography sx={{ color: t.color.textMuted, typography: "caption" }}>{formatDateVi(selectedDay)}</Typography>
-            <Typography component="h1" sx={{ typography: "h2" }}>Lịch dạy</Typography>
+            <Typography component="h1" variant="h2">Lịch dạy</Typography>
+            <Typography color="text.secondary" sx={t.type.small}>{formatDateVi(selectedDay)}{dayCount ? ` · ${dayCount} tiết` : ""}</Typography>
           </div>
-          <Stack direction="row"><ButtonBase aria-label="Tuần trước" onClick={() => shift(-1)} sx={arrow}>‹</ButtonBase><ButtonBase aria-label="Tuần sau" onClick={() => shift(1)} sx={arrow}>›</ButtonBase></Stack>
+          <Stack direction="row" spacing={1}><ErgIconButton label="Tuần trước" onClick={() => shift(-1)} sx={stepSx}><ChevronLeftIcon /></ErgIconButton><ErgIconButton label="Tuần sau" onClick={() => shift(1)} sx={stepSx}><ChevronRightIcon /></ErgIconButton></Stack>
         </Box>
         {error ? <Typography role="alert" sx={{ color: "error.main", px: 2, typography: "body2" }}>{error}</Typography> : null}
         <TeacherMobileDay counts={counts} days={days} events={events} leave={leave} newBatchIds={newIds} notice={banner} now={now} onOpen={open} onRole={setRole} onSelect={setPicked} role={role} selected={selectedDay} />
@@ -109,21 +113,20 @@ export function LmsErgCalendarWorkspace({ isBootstrapLoading = false }: { isBoot
   const live = events.filter((event) => event.status !== "CANCELLED");
   const title = mode === "week" ? (days.includes(today) ? "Tuần này" : "Tuần đang xem") : mode === "day" ? "Trong ngày" : "Tháng này";
   return (
-    <Stack spacing={1.5}>
-      <TeacherCalendarHeader label={rangeTitle(mode, anchor, weekNo)} onExport={() => void exportTeacherIcs(tenantId)} onShift={shift} onToday={() => { setPicked(null); setAnchor(today); }} onView={setView} view={mode}>
+    <Stack spacing={2}>
+      <TeacherCalendarHeader label={[rangeTitle(mode, anchor, weekNo), live.length ? `${live.length} tiết` : "", live.length ? `${new Set(live.map((event) => event.classId)).size} lớp` : ""].filter(Boolean).join(" · ")} onExport={() => void exportTeacherIcs(tenantId)} onShift={shift} onToday={() => { setPicked(null); setAnchor(today); }} onView={setView} view={mode}>
         <TeacherRoleToggle counts={counts} onChange={setRole} value={role} />
       </TeacherCalendarHeader>
       {banner}
       {error ? <Typography role="alert" sx={{ color: "error.main", typography: "body2" }}>{error} <ButtonBase onClick={() => void query.refetch()} sx={{ color: "primary.main", typography: "subtitle2" }}>Thử lại</ButtonBase></Typography> : null}
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start" }}>
         {loading ? <ErgSkeleton height={680} sx={{ flex: 1 }} variant="rounded" /> : mode === "month" ? (
           <TeacherMonthGrid events={events} leave={leave} month={anchor.slice(0, 7)} onPickDay={(day) => { setView("day"); setAnchor(day); }} today={today} weeks={weeks} />
         ) : (
-          <TeacherWeekGrid days={days} events={events} hasAssistant={counts.assistant > 0} leave={leave} newBatchIds={newIds} now={now} onPick={open} schoolOrder={schoolOrderOf(live)} today={today} />
+          <TeacherWeekGrid days={days} events={events} leave={leave} newBatchIds={newIds} now={now} onPick={(event) => setSelectedId(event.id)} selectedId={selectedId ?? undefined} today={today} />
         )}
-        <TeacherSidePanel events={events} leave={leave} now={now} today={today} weekTitle={title} />
+        <TeacherSidePanel events={events} leave={leave} newBatchIds={newIds} now={now} selected={events.find((event) => event.id === selectedId)} today={today} weekTitle={title} />
       </Stack>
-      {popover}
     </Stack>
   );
 }

@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { AppTile, ExamPage, fileSize, InstructionText, saveBlob } from "./exam-parts";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgPersonAvatar, ErgStatCards } from "@/components/erg-mui/erg-card-parts";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
@@ -64,12 +65,14 @@ export function ExamResults({ examId, onBack, selectedClassId }: { examId: strin
           <TableBody>
             {progress.data?.students.map((item) => (
               <TableRow hover key={item.studentId}>
-                <TableCell component="th" scope="row">{item.studentName}</TableCell>
+                <TableCell component="th" scope="row">
+                  <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}><ErgPersonAvatar name={item.studentName} size={32} />{item.studentName}</Box>
+                </TableCell>
                 <TableCell>
                   {item.attemptCount === 0 ? <ErgStatusChip label="Chưa nộp" tone="neutral" /> : <ErgStatusChip label={item.passed ? "Đạt" : "Chưa đạt"} tone={item.passed ? "success" : "error"} />}
                   {item.late ? <Typography component="div" sx={{ color: "text.secondary", mt: 0.5 }} variant="caption">Nộp trễ</Typography> : null}
                 </TableCell>
-                <TableCell align="right">{item.countedScore ?? "–"}</TableCell>
+                <TableCell align="right" sx={{ color: item.passed === false ? "error.main" : undefined, fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold" }}>{item.countedScore ?? "–"}</TableCell>
                 <TableCell align="right">{item.attemptCount}</TableCell>
                 <TableCell>{item.lastSubmittedAt ? formatDateTimeVi(item.lastSubmittedAt) : "–"}</TableCell>
                 <TableCell align="right">{item.attemptCount > 0 ? <ErgButton aria-label={`Xem bài của ${item.studentName}`} onClick={() => setStudent(item)} size="small" variant="text">Xem bài</ErgButton> : null}</TableCell>
@@ -85,7 +88,7 @@ export function ExamResults({ examId, onBack, selectedClassId }: { examId: strin
     <ExamPage
       actions={<ErgButton onClick={() => void refresh()} startIcon={<RefreshRoundedIcon />} variant="outlined">Làm mới</ErgButton>}
       back={back}
-      description={assignment ? `${KIND[assignment.kind]} · ${assignment.submittedCount}/${assignment.studentCount} học sinh đã nộp · ${assignment.passedCount} đạt · điểm đạt ${assignment.passScore}/1000 · ${assignment.dueAt ? `hạn ${formatDateTimeVi(assignment.dueAt)}` : "không có hạn"}` : undefined}
+      description={assignment ? `${assignment.className} · ${KIND[assignment.kind]} · ${assignment.dueAt ? `hạn ${formatDateTimeVi(assignment.dueAt)}` : "không có hạn"}` : undefined}
       title={exam ? <><AppTile app={exam.app} size={36} />Kết quả: {exam.title}</> : "Kết quả"}
     >
       {assignments.length > 1 ? (
@@ -95,6 +98,15 @@ export function ExamResults({ examId, onBack, selectedClassId }: { examId: strin
           options={assignments.map((item) => ({ value: item.id, label: `${item.className} · ${KIND[item.kind]} · giao ${formatDateTimeVi(item.createdAt)}` }))}
           sx={{ maxWidth: 420 }}
           value={assignment?.id ?? ""}
+        />
+      ) : null}
+      {assignment && !failed ? (
+        <ErgStatCards
+          items={[
+            { hint: `trên ${assignment.studentCount} học sinh`, label: "Đã nộp", value: assignment.submittedCount },
+            { hint: `điểm đạt từ ${assignment.passScore}/1000`, label: "Đạt", value: assignment.passedCount },
+            { hint: "đã nộp nhưng chưa đủ điểm", label: "Chưa đạt", tone: "danger", value: assignment.submittedCount - assignment.passedCount },
+          ]}
         />
       ) : null}
       {body}

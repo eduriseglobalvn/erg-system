@@ -11,6 +11,7 @@ import Typography from "@mui/material/Typography";
 
 import { AppSelect } from "@/components/erg-mui/app-select";
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgRing } from "@/components/erg-mui/erg-card-parts";
 import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
@@ -18,10 +19,10 @@ import { ergMobileDockAnchor } from "@/components/portal/erg-mobile-dock";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import type { AssignmentRun } from "@/domain/school/classroom-types";
 import { runLabel } from "@/features/lms/components/assignment-run-label";
-import { ProgressRing } from "@/features/lms/components/assignment-progress-mobile/progress-ring";
 import { type ProgressMobileRow, ProgressStudentRow } from "@/features/lms/components/assignment-progress-mobile/progress-student-row";
 import type { LiveRemind } from "@/features/lms/components/live-progress/use-live-remind";
 import { ContentPendingSkeleton } from "@/routes/route-feedback";
+import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 /** Footer bar: 12px + 52px button + 12px, plus one caption line for the reason it is disabled. */
 const FOOTER_RESERVE = 112;
@@ -86,13 +87,14 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
       <>
         <Paper sx={{ display: "flex", flexDirection: "column", gap: 1.5, p: 2 }} variant="outlined">
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: "fontWeightBold" }} variant="body1">{run.title}</Typography>
             <Typography color="text.secondary" variant="caption" component="p">{[classLabel, run.dueLabel].filter(Boolean).join(" · ")}</Typography>
             {updatedLabel ? <Typography color="text.secondary" variant="caption" component="p">{updatedLabel}</Typography> : null}
           </Box>
           {liveBadge ? <Box>{liveBadge}</Box> : null}
           <Box sx={{ alignItems: "center", display: "flex", gap: 2 }}>
-            <ProgressRing percent={percent} />
+            <ErgRing label={`Đã nộp ${percent}%`} percent={percent} size={84} stroke={8}>
+              <Typography aria-hidden component="span" sx={{ fontVariantNumeric: "tabular-nums" }} variant="subtitle1">{percent}%</Typography>
+            </ErgRing>
             <Box sx={{ display: "grid", flex: 1, gap: 1, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
               <Stat label="Đã nộp" value={`${counts.completed} / ${counts.total}`} />
               <Stat label="Đang làm" value={counts.inProgress} />
@@ -100,7 +102,7 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
               <Stat label="Cần chấm" tone={counts.needsReview ? "error.main" : undefined} value={counts.needsReview} />
             </Box>
           </Box>
-          {actions ? <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>{actions}</Box> : null}
+          {actions ? <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, "& > *": { flex: "1 1 auto" } }}>{actions}</Box> : null}
         </Paper>
 
         {questionsView ? (
@@ -143,7 +145,7 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
     <Box sx={{ bgcolor: "background.default", color: "text.primary", minWidth: 0, overflowX: "hidden" }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1, minHeight: 60, pb: 1, pt: 1.5, px: 1 }}>
         <ErgIconButton label="Quay lại" onClick={onBack}><ArrowBackIcon /></ErgIconButton>
-        <Typography component="h1" noWrap sx={{ flex: 1, minWidth: 0 }} variant="h4">Tiến độ học tập</Typography>
+        <Typography component="h1" noWrap sx={{ flex: 1, minWidth: 0 }} variant="h4">{run?.title ?? "Tiến độ học tập"}</Typography>
         {onRefresh ? <ErgIconButton label="Làm mới" onClick={refreshing ? undefined : onRefresh}><RefreshIcon /></ErgIconButton> : null}
       </Box>
 
@@ -161,8 +163,7 @@ export function AssignmentProgressMobile({ actions, classLabel, counts, gradeAct
         <Box
           sx={{
             bgcolor: "background.paper",
-            borderColor: "divider",
-            borderTop: 1,
+            borderTop: `1px solid ${ergEnterpriseTokens.color.border}`,
             bottom: ergMobileDockAnchor(8),
             left: 0,
             position: "fixed",

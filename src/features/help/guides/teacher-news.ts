@@ -10,6 +10,9 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Cổng giáo viên có giao diện mới trên cả điện thoại và máy tính, đủ mọi chức năng như trước. «Hôm nay» đưa tiết đang dạy lên đầu, có sẵn nút Điểm danh và Sổ đầu bài. «Bài đã giao» xếp Kiểm tra trước Luyện tập. «Theo dõi học sinh» đổi tên thành «Học sinh». «PET của lớp» hiện mỗi em một thẻ có hình PET và độ ấm của trứng. «Thảo luận» lọc được câu chưa trả lời. Trên máy tính, «Hộp thư» đọc thư ngay cạnh danh sách. Cách tính điểm và XP không đổi.",
+    },
+    {
       text: "«Tin bị báo cáo»: giáo viên chủ nhiệm xử lý được học sinh nhắn tin không phù hợp: nhắc nhở, hoặc khoá chat 1, 3, 7 ngày. Tin đó bị ẩn với cả lớp, học sinh nhận thông báo và không biết ai đã báo cáo. Em bị khoá không nhắn được trong phòng lớp và nhóm nhưng vẫn nhắn riêng được cho thầy cô và IT, hết hạn tự mở. Tin có từ tục thì học sinh không gửi được.",
       note: "Nói với học sinh: «Nhắn tục hoặc xúc phạm bạn thì tin bị ẩn và em có thể bị khoá chat. Thấy tin xấu, em bấm lá cờ cạnh tin để báo cáo, bạn kia không biết ai báo.»",
     },

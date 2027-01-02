@@ -35,9 +35,11 @@ type InboxListProps = {
   title?: string;
   /** Shows the primary send action ("Soạn thông báo"). Pass it only when the session may send. */
   onCompose?: () => void;
+  /** The message open beside the list. */
+  selectedId?: string | null;
 };
 
-export function InboxList({ portal, workspace, onOpen, title, onCompose }: InboxListProps) {
+export function InboxList({ portal, workspace, onOpen, title, onCompose, selectedId }: InboxListProps) {
   const filters = inboxFiltersFor(workspace);
   const [filter, setFilter] = useState<InboxFilter>("ALL");
   // Unread comes from the server (status=unread), so it is right past the first page; SCHOOL/SYSTEM split the newest page.
@@ -89,7 +91,7 @@ export function InboxList({ portal, workspace, onOpen, title, onCompose }: Inbox
           disablePadding
           sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, bgcolor: "background.paper", overflow: "hidden" }}
         >
-          {items.map((item) => <InboxItem key={item.id} item={item} onOpen={onOpen} />)}
+          {items.map((item) => <InboxItem key={item.id} item={item} onOpen={onOpen} selected={item.id === selectedId} />)}
         </List>
       ) : (
         EMPTY_LABEL[filter]

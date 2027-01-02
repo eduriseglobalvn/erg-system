@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createTeacherCalendarInput, eventBox, eventTone, hourRange, leaveDays, monthWeeks, queryRange, shiftAnchor, visibleDays, weekSchoolOf } from "./teacher-week-model";
+import { classTonesOf, createTeacherCalendarInput, currentOrNext, eventBox, hourRange, leaveDays, monthWeeks, queryRange, shiftAnchor, visibleDays, weekSchoolOf } from "./teacher-week-model";
 
 describe("teacher week model", () => {
   it("numbers the week by the school of its first period still on", () => {
@@ -40,12 +40,17 @@ describe("teacher week model", () => {
     expect([...days.keys()]).toEqual(["2026-11-10"]);
   });
 
-  it("tones: assistant dashed, first school blue unless there is an assistant", () => {
-    const main = { myRole: "MAIN" as const, schoolId: "a" };
-    expect(eventTone(main, ["a", "b"], false)).toBe("primary");
-    expect(eventTone({ ...main, schoolId: "b" }, ["a", "b"], false)).toBe("neutral");
-    expect(eventTone(main, ["a"], true)).toBe("neutral");
-    expect(eventTone({ ...main, myRole: "ASSISTANT" }, ["a"], true)).toBe("assistant");
+  it("gives each class one colour in name order, whatever order its lessons come in", () => {
+    const tones = classTonesOf([{ classId: "c", className: "10/1" }, { classId: "b", className: "6/4" }, { classId: "a", className: "6/1" }, { classId: "b", className: "6/4" }]);
+    expect([...tones]).toEqual([["a", "blue"], ["b", "green"], ["c", "orange"]]);
+  });
+
+  it("picks the running lesson, else the next one, and skips cancelled ones", () => {
+    const at = (id: string, startAt: string, endAt: string, status = "PUBLISHED") => ({ endAt, id, startAt, status }) as never as { endAt: string; id: string; startAt: string; status: "PUBLISHED" };
+    const list = [at("later", "2026-11-09T03:00:00Z", "2026-11-09T04:00:00Z"), at("off", "2026-11-09T00:30:00Z", "2026-11-09T02:30:00Z", "CANCELLED"), at("now", "2026-11-09T01:00:00Z", "2026-11-09T02:00:00Z")];
+    expect(currentOrNext(list, new Date("2026-11-09T01:30:00Z"))?.id).toBe("now");
+    expect(currentOrNext(list, new Date("2026-11-09T02:10:00Z"))?.id).toBe("later");
+    expect(currentOrNext(list, new Date("2026-11-09T05:00:00Z"))).toBeUndefined();
   });
 
   it("also asks for cancelled periods so leave/holiday periods are drawn struck through", () => {

@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
 import { splitStudentName } from "@/domain/school/student-name-order";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
@@ -30,29 +31,14 @@ export const MARK_TINT: Record<AttendanceMark, { bg: string; color: string; edge
   present: classLog.present,
 };
 
-/** One line per pupil from 768px; below that the buttons go under the name. Fixed-size buttons, so spare width becomes space between them. */
+/** Two columns of pupils when there is room, one line each; on a phone the buttons go under the name. */
 const WIDE = "@media (min-width: 768px)";
-const rowSx = {
-  alignItems: "center",
-  borderTop: `1px solid ${color.divider}`,
-  columnGap: 1,
-  display: "grid",
-  gridTemplateColumns: "28px minmax(0, 1fr) 88px",
-  px: { md: 2, xs: 1.5 },
-  rowGap: 0.75,
-  [WIDE]: { columnGap: 2, gridTemplateColumns: "32px minmax(150px, 2.2fr) minmax(70px, 1fr) minmax(352px, 5fr)" },
-} as const;
-const headings = [["STT", "right"], ["Họ và tên đệm", "left"], ["Tên", "left"], ["Trạng thái", "center"]] as const;
+const TWO = "@media (min-width: 1280px)";
 
 export function StudentAttendanceList({ activeStudentId, disabled = false, marks, onActive, onKeyDown, onMark, roster, students }: Props) {
   return (
     // tabIndex makes the list focusable so keys 1-4 work without a mouse.
-    <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ outline: "none" }} tabIndex={0}>
-      <Box sx={{ ...rowSx, bgcolor: color.surfaceMuted, py: 1 }}>
-        {headings.map(([label, textAlign], index) => (
-          <Typography color="text.secondary" component="span" key={label} noWrap sx={{ fontWeight: "fontWeightBold", textAlign, ...(index === 3 ? { display: "none", [WIDE]: { display: "block" } } : {}) }} variant="caption">{label}</Typography>
-        ))}
-      </Box>
+    <Box aria-label="Danh sách học sinh" onKeyDown={onKeyDown} role="group" sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", outline: "none", overflow: "hidden", [TWO]: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } }} tabIndex={0}>
       {students.map((student) => {
         const current = marks[student.id] ?? "present";
         const name = splitStudentName(student.name);
@@ -61,16 +47,26 @@ export function StudentAttendanceList({ activeStudentId, disabled = false, marks
             key={student.id}
             onClick={() => onActive(student.id)}
             sx={{
-              ...rowSx,
-              bgcolor: student.id === activeStudentId ? color.primarySofter : current === "absentUnexcused" ? classLog.rowAbsent : undefined,
-              py: { md: 0.5, xs: 1 },
+              alignItems: "center",
+              bgcolor: student.id === activeStudentId ? color.primarySofter : current === "present" ? undefined : MARK_TINT[current].bg,
+              borderTop: `1px solid ${color.divider}`,
+              columnGap: 1.25,
+              display: "grid",
+              gridTemplateColumns: "20px 36px minmax(0, 1fr)",
+              px: { md: 2, xs: 1.5 },
+              py: { md: 1, xs: 1.25 },
+              rowGap: 1,
+              [WIDE]: { gridTemplateColumns: "24px 36px minmax(0, 1fr) auto" },
+              [TWO]: { "&:nth-of-type(odd)": { borderRight: `1px solid ${color.divider}` } },
               "@media (hover: hover)": { "&:hover": { bgcolor: color.primarySofter } },
             }}
           >
             <Typography color="text.secondary" component="span" sx={{ textAlign: "right" }} variant="caption">{roster.indexOf(student) + 1}</Typography>
-            <Typography component="span" sx={{ overflowWrap: "anywhere" }} variant="body2">{name.family}</Typography>
-            <Typography component="strong" sx={{ fontWeight: "fontWeightBold", overflowWrap: "anywhere" }} variant="body2">{name.given}</Typography>
-            <Box aria-label={student.name} role="radiogroup" sx={{ bgcolor: color.surfaceMuted, borderRadius: `${radius.control}px`, display: "flex", gridColumn: "1 / -1", justifyContent: "space-between", [WIDE]: { bgcolor: "transparent", gridColumn: "auto" } }}>
+            <ErgPersonAvatar name={student.name} />
+            <Typography component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }} variant="body2">
+              <span>{name.family}</span> <Box component="strong" sx={{ fontWeight: "fontWeightBold" }}>{name.given}</Box>
+            </Typography>
+            <Box aria-label={student.name} role="radiogroup" sx={{ display: "flex", gap: 0.75, gridColumn: "1 / -1", [WIDE]: { gridColumn: "auto" } }}>
               {ATTENDANCE_MARKS.map((mark) => {
                 const on = current === mark;
                 const tint = MARK_TINT[mark];
@@ -83,14 +79,15 @@ export function StudentAttendanceList({ activeStudentId, disabled = false, marks
                     onClick={() => onMark(student.id, mark)}
                     role="radio"
                     sx={{
-                      bgcolor: on ? tint.bg : "transparent",
-                      border: `1px solid ${on ? tint.edge : "transparent"}`,
+                      bgcolor: on ? tint.color : color.surface,
+                      border: `1px solid ${on ? tint.color : color.border}`,
                       borderRadius: `${radius.control}px`,
-                      color: on ? tint.color : color.textMuted,
+                      color: on ? color.onPrimary : color.textMuted,
                       flex: "1 1 0",
                       height: { md: 34, xs: 44 },
                       minWidth: 0,
-                      [WIDE]: { flex: "0 0 88px" },
+                      "&.Mui-disabled": { opacity: on ? 0.7 : 0.5 },
+                      [WIDE]: { flex: "0 0 62px" },
                     }}
                   >
                     <Typography component="span" noWrap sx={{ fontWeight: on ? "fontWeightBold" : undefined }} variant="caption">{markLabels[mark]}</Typography>

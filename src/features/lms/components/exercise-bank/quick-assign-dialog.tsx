@@ -9,7 +9,7 @@ import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useCreateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { createAssignFormNonce, createAssignmentIdempotencyKey } from "@/features/lms/components/assign-homework-recipient";
 import { type AssignmentKind, DURATION_HINT, packageAssignmentKind } from "@/features/lms/components/assignment-kind";
-import { AssignmentKindField } from "@/features/lms/components/assignment-kind-field";
+import { AssignmentKindCards } from "@/features/lms/components/assignment-kind-field";
 import { loadLmsDashboardBootstrap } from "@/features/lms/infrastructure/lms-dashboard-api";
 import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -128,7 +128,7 @@ export function QuickAssignDialog({
         type="date"
         value={due}
       />
-      <AssignmentKindField kind={kind} onChange={setKind} />
+      <AssignmentKindCards kind={kind} onChange={setKind} />
       {kind === "testing" ? (
       <ErgTextField
         error={!minutesValid}

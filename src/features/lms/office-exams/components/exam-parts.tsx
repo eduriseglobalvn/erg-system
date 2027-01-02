@@ -16,7 +16,7 @@ export function AppTile({ app, size = 32 }: { app: OfficeApp; size?: number }) {
     <Box
       aria-hidden
       component="span"
-      sx={{ alignItems: "center", bgcolor: t.office[app], borderRadius: `${t.radius.sm}px`, color: "common.white", display: "inline-flex", flex: "none", height: size, justifyContent: "center", typography: "subtitle1", width: size }}
+      sx={{ alignItems: "center", bgcolor: t.office[app], borderRadius: `${t.radius.control}px`, color: "common.white", display: "inline-flex", flex: "none", height: size, justifyContent: "center", typography: "subtitle1", width: size }}
     >
       {APP_META[app].letter}
     </Box>
@@ -32,10 +32,10 @@ export function ExamPage({ actions, back, children, description, title }: { acti
         {back}
         <Box sx={{ alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between" }}>
           <Box sx={{ flex: "1 1 320px", minWidth: 0 }}>
-            <Typography component="h1" sx={{ alignItems: "center", display: "flex", gap: 1.25, overflowWrap: "anywhere", "& > *": { flex: "none" } }} variant="h4">
+            <Typography component="h1" sx={{ alignItems: "center", display: "flex", gap: 1.25, overflowWrap: "anywhere", ...t.type.pageTitle, "& > *": { flex: "none" } }}>
               {title}
             </Typography>
-            {description ? <Typography sx={{ color: "text.secondary", mt: 0.5 }} variant="body2">{description}</Typography> : null}
+            {description ? <Typography component="div" sx={{ color: "text.secondary", ...t.type.pageLead, mt: 0.25 }}>{description}</Typography> : null}
           </Box>
           {actions ? <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>{actions}</Stack> : null}
         </Box>

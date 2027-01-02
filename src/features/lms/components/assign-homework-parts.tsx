@@ -198,53 +198,6 @@ export function StudentSelectionTable({
   );
 }
 
-export function MobileAssignProgress({
-  selectedCount,
-  step,
-  targetType,
-}: {
-  selectedCount: number;
-  step: number;
-  targetType: "grade" | "class" | "group";
-}) {
-  const targetLabel = targetType === "grade" ? "Khối" : targetType === "group" ? "Nhóm" : "Lớp";
-  const steps = [
-    { id: 1, label: "Thiết lập" },
-    { id: 2, label: "Học liệu" },
-  ];
-
-  return (
-    <Box component="section" sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", px: 1.5, py: 1, display: { md: "none" } }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
-        <Typography noWrap variant="body2" sx={{ minWidth: 0, fontWeight: "fontWeightBold" }}>
-          Giao bài · {targetLabel} · {selectedCount} đã chọn
-        </Typography>
-        <Typography
-          component="span"
-          variant="caption"
-          sx={{ flexShrink: 0, borderRadius: 999, border: 1, borderColor: "primary.main", bgcolor: ergEnterpriseTokens.color.primarySofter, px: 1.25, py: 0.5, fontWeight: "fontWeightBold", color: "primary.main" }}
-        >
-          Bước {step}/2
-        </Typography>
-      </Box>
-      <Box sx={{ mt: 1, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
-        {steps.map((item) => (
-          <Box key={item.id} sx={{ minWidth: 0 }}>
-            <Box sx={{ height: 4, borderRadius: 999, bgcolor: step >= item.id ? "primary.main" : "divider" }} />
-            <Typography
-              noWrap
-              variant="caption"
-              sx={{ display: "block", mt: 0.5, fontWeight: "fontWeightBold", color: step === item.id ? "primary.main" : "text.secondary" }}
-            >
-              {item.label}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-    </Box>
-  );
-}
-
 export function MobileStudentSelectionList({
   allSelected,
   isLoading = false,

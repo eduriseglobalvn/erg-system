@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TeachingCalendarEvent } from "@/features/teaching-calendar/api/teaching-calendar-api";
-import { focusLessonId, periodLabel } from "./lms-home-mobile";
+import { focusLessonId, periodLabel } from "./lms-home-today-lessons";
 
 const lesson = (id: string, startTime: string, endTime: string) => ({ id, startTime, endTime }) as TeachingCalendarEvent;
 

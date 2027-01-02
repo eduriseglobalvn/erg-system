@@ -3,16 +3,16 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import Typography from "@mui/material/Typography";
-import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 
 import { NoelKpiStrip } from "@/components/seasonal/noel-kpi-strip";
 import { NewYearStaffSlot } from "@/features/seasonal/components/new-year-staff-slot";
 import { NoelScene } from "@/components/seasonal/noel-scene";
 import { useNoelPhase } from "@/themes/use-noel-phase";
-import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
-import { ErgMetricStrip, type ErgMetricItem } from "@/components/erg-mui/erg-metric-card";
 import type { AssignmentRun, ClassroomSnapshot } from "@/domain/school/classroom-types";
+import { HomeOpenRunsCard, HomeTodoCard } from "@/features/lms/components/lms-home-cards";
+import { hasEnded } from "@/features/lms/components/run-status";
 import { TodayLessonsPanel } from "@/features/lms/components/lms-home-today-lessons";
 import { TeacherActivityCharts } from "@/features/lms/home-activity/home-activity-panels";
 import { knownStudentCount } from "@/features/lms/components/lms-teacher-shell-utils";
@@ -20,9 +20,6 @@ import { LmsHomeMobile } from "@/features/lms/components/lms-home-mobile";
 import { summarizeRuns } from "@/features/lms/components/reports-panel-data";
 import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { weekdayDateVi } from "@/features/timekeeping/components/punch/punch-format";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
-
-const { radius } = ergEnterpriseTokens;
 
 export function LmsHomeDashboard({
   canPunch = false,
@@ -37,7 +34,6 @@ export function LmsHomeDashboard({
   onAssign,
   onClassChange,
   onNavigate,
-  onOpenClassLog,
   onOpenHomework,
   onOpenNotifications,
   onOpenProgress,
@@ -58,7 +54,6 @@ export function LmsHomeDashboard({
   onAssign: () => void;
   onClassChange?: (classId: string) => void;
   onNavigate?: (href: string) => void;
-  onOpenClassLog?: () => void;
   onOpenHomework: () => void;
   onOpenNotifications?: () => void;
   onOpenProgress?: () => void;
@@ -66,30 +61,29 @@ export function LmsHomeDashboard({
   onOpenTimekeeping?: () => void;
 }) {
   const [classMenuAnchor, setClassMenuAnchor] = useState<HTMLElement | null>(null);
-  const activeRuns = runs.slice(0, 3);
-  // Every open run, not just the three listed below; same helper as the report, so both pages show one number.
-  const completionAverage = summarizeRuns(runs).average;
   const today = weekdayDateVi(new Date());
   const noelNow = useNoelPhase();
-  const metricItems: ErgMetricItem[] = [
-    { label: "Bài đang mở", onClick: onOpenHomework, value: runs.length },
-    { label: "Hoàn thành trung bình", onClick: onOpenProgress ?? onOpenHomework, value: completionAverage === null ? null : `${completionAverage}%` },
-    { label: "Học sinh cần hỗ trợ", onClick: onOpenProgress ?? onOpenHomework, value: supportCount },
-    { label: "Tin chưa đọc", onClick: onOpenNotifications, value: unreadNotificationCount },
-  ];
+  const openProgress = onOpenProgress ?? onOpenHomework;
+  const openRuns = runs.filter((run) => !hasEnded(run));
+  // Every run, not just the open ones; same helper as the report, so both pages show one number.
+  const completionAverage = summarizeRuns(runs).average;
 
   if (mobile && onNavigate) {
     return (
       <LmsHomeMobile
         canPunch={canPunch}
-        runsOpen={runs.length}
-        supportCount={supportCount ?? 0}
+        runs={openRuns}
+        supportCount={supportCount}
+        unreadCount={unreadNotificationCount}
+        average={completionAverage}
+        classLabel={selectedClass?.className}
+        noSchool={!selectedSchoolName}
+        onOpenNotifications={onOpenNotifications}
         teacherName={teacherName}
         onAssign={onAssign}
         onNavigate={onNavigate}
-        onOpenClassLog={onOpenClassLog ?? onOpenSchedule}
         onOpenHomework={onOpenHomework}
-        onOpenProgress={onOpenProgress ?? onOpenHomework}
+        onOpenProgress={openProgress}
         onOpenSchedule={onOpenSchedule}
         onOpenTimekeeping={onOpenTimekeeping ?? onOpenSchedule}
       />
@@ -124,52 +118,33 @@ export function LmsHomeDashboard({
               </Menu>
             </>
           ) : null}
-          <Button onClick={onOpenSchedule} variant="outlined">Xem lịch dạy</Button>
-          <Button onClick={onAssign} variant="contained">Giao bài</Button>
+          <Button onClick={onOpenSchedule} startIcon={<CalendarMonthRoundedIcon />} variant="outlined">Xem lịch dạy</Button>
+          <Button onClick={onAssign} startIcon={<AddRoundedIcon />} variant="outlined">Giao bài</Button>
         </>
       }
       description={scope}
-      title={classLabel ? `Hôm nay của lớp ${classLabel}` : "Hôm nay"}
+      title="Hôm nay"
     >
       {noelNow ? <NoelScene phase={noelNow} /> : <NewYearStaffSlot portal="lms" />}
-      <TodayLessonsPanel noSchool={!selectedSchoolName} onOpenSchedule={onOpenSchedule} />
-
-      {noelNow ? <NoelKpiStrip items={metricItems} /> : <ErgMetricStrip items={metricItems} />}
-
-      <TeacherActivityCharts />
-
-      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, minWidth: 0 }}>
-        <Box sx={{ alignItems: "center", display: "flex", justifyContent: "space-between", px: 2.5, py: 1.5 }}>
-          <Typography component="h2" variant="subtitle1">Bài đang mở</Typography>
-          <Button onClick={onOpenHomework} size="small" variant="text">Xem tất cả</Button>
+      {noelNow ? (
+        <NoelKpiStrip
+          items={[
+            { label: "Bài đang mở", onClick: onOpenHomework, value: openRuns.length },
+            { label: "Hoàn thành trung bình", onClick: openProgress, value: completionAverage === null ? null : `${completionAverage}%` },
+            { label: "Học sinh cần hỗ trợ", onClick: openProgress, value: supportCount },
+            { label: "Tin chưa đọc", onClick: onOpenNotifications, value: unreadNotificationCount },
+          ]}
+        />
+      ) : null}
+      <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 360px" } }}>
+        <Box sx={{ display: "grid", gap: 2, minWidth: 0 }}>
+          <TodayLessonsPanel noSchool={!selectedSchoolName} onOpenSchedule={onOpenSchedule} />
+          <TeacherActivityCharts />
         </Box>
-        {activeRuns.length === 0 ? (
-          <Box sx={{ pb: 2.5, px: 2.5 }}>
-            <ErgEmptyState
-              action={<Button onClick={onAssign} variant="outlined">Giao bài</Button>}
-              description="Giao bài cho lớp để theo dõi tiến độ nộp bài tại đây."
-              icon={<AssignmentRoundedIcon />}
-              title={classLabel ? `Lớp ${classLabel} chưa có bài đang mở` : "Chưa có bài đang mở"}
-            />
-          </Box>
-        ) : (
-          activeRuns.map((run) => (
-            <Box key={run.id} sx={{ alignItems: "center", borderTop: 1, borderTopColor: "divider", display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr) 160px 48px", px: 2.5, py: 1.5 }}>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap variant="subtitle2">{run.title}</Typography>
-                <Typography color="text.secondary" component="div" noWrap variant="caption">
-                  {[run.subjectLabel, run.dueLabel, run.needsReviewCount ? `${run.needsReviewCount} cần xem` : ""].filter(Boolean).join(" · ")}
-                </Typography>
-              </Box>
-              <Box aria-hidden sx={{ bgcolor: "action.hover", borderRadius: 4, height: 6, overflow: "hidden" }}>
-                <Box sx={{ bgcolor: run.completionRate >= 100 ? "success.main" : "primary.main", height: "100%", width: `${run.completionRate}%` }} />
-              </Box>
-              <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", textAlign: "right" }} variant="caption">
-                {run.completionRate}%
-              </Typography>
-            </Box>
-          ))
-        )}
+        <Box sx={{ display: "grid", gap: 2, minWidth: 0 }}>
+          <HomeTodoCard onOpenHomework={onOpenHomework} onOpenNotifications={onOpenNotifications} onOpenSupport={openProgress} runs={openRuns} supportCount={supportCount} unreadCount={unreadNotificationCount} />
+          <HomeOpenRunsCard average={completionAverage} classLabel={classLabel} onAssign={onAssign} onOpenHomework={onOpenHomework} onOpenRun={onNavigate} runs={openRuns} />
+        </Box>
       </Box>
     </TeacherPageFrame>
   );

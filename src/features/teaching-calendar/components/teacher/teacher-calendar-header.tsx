@@ -1,39 +1,41 @@
 import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
+import Button from "@mui/material/Button";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
 
-import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import type { TeacherView } from "../../domain/teacher-week-model";
-import { MEDIUM, SEMIBOLD, SIZE, t } from "./teacher-board-styles";
+import { t } from "./teacher-board-styles";
 
 const VIEWS: [TeacherView, string][] = [["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]];
-const arrowSx = { borderRadius: `${t.radius.chip}px`, color: t.color.textSecondary, height: 36, width: 36 } as const;
+/** Square outlined step button, used by the computer and the phone header. */
+export const stepSx = { bgcolor: "background.paper", border: `1px solid ${t.color.borderStrong}`, borderRadius: `${t.radius.control}px`, color: "text.primary", height: 40, width: 40, "@media (pointer: coarse)": { height: 44, width: 44 } } as const;
 
 type Props = { children?: React.ReactNode; label: string; onExport: () => void; onShift: (direction: 1 | -1) => void; onToday: () => void; onView: (view: TeacherView) => void; view: TeacherView };
 
-/** Hang tieu de desktop (board): tieu de 24/600, «Hôm nay», mui ten, nhan khoang ngay 18/500, [vai tro], Ngay/Tuan/Thang, nut chinh. */
+/** Hàng tiêu đề máy tính: tên màn và khoảng ngày bên trái; lùi, «Hôm nay», tới, Ngày/Tuần/Tháng, lịch điện thoại bên phải. */
 export function TeacherCalendarHeader({ children, label, onExport, onShift, onToday, onView, view }: Props) {
   const unit = view === "day" ? "ngày" : view === "week" ? "tuần" : "tháng";
   return (
-    <Box component="header" sx={{ alignItems: "center", display: "flex", gap: "10px" }}>
-      <Typography component="h1" sx={{ mr: 1, typography: "h1" }}>Lịch dạy</Typography>
-      <ErgButton onClick={onToday} sx={{ bgcolor: t.color.surface, borderColor: t.color.border, color: t.color.text, fontWeight: "fontWeightRegular", height: 36, minHeight: 36, px: "14px" }} variant="outlined">Hôm nay</ErgButton>
-      <ButtonBase aria-label={`Trước (${unit})`} onClick={() => onShift(-1)} sx={arrowSx}><ChevronLeftIcon /></ButtonBase>
-      <ButtonBase aria-label={`Sau (${unit})`} onClick={() => onShift(1)} sx={arrowSx}><ChevronRightIcon /></ButtonBase>
-      <Typography sx={{ fontSize: SIZE.day, fontWeight: MEDIUM }}>{label}</Typography>
-      {children}
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, ml: "auto" }}>
-        <Box role="tablist" sx={{ bgcolor: t.color.surface, border: `1px solid ${t.color.border}`, borderRadius: `${t.radius.control}px`, display: "flex", p: "3px" }}>
-          {VIEWS.map(([key, text]) => (
-            <ButtonBase
-              aria-selected={view === key} key={key} onClick={() => onView(key)} role="tab"
-              sx={{ bgcolor: view === key ? t.color.primarySofter : "transparent", borderRadius: "7px", color: view === key ? t.schedule.published.text : t.color.textSecondary, fontSize: SIZE.panel, fontWeight: view === key ? SEMIBOLD : "inherit", height: 28, px: 1.5 }}
-            >{text}</ButtonBase>
-          ))}
-        </Box>
-        <ErgButton onClick={onExport} sx={{ height: 36, minHeight: 36, px: 2 }} variant="outlined">Thêm vào lịch điện thoại</ErgButton>
+    <Box component="header" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between" }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography component="h1" sx={t.type.pageTitle}>Lịch dạy</Typography>
+        <Typography color="text.secondary" sx={t.type.pageLead}>{label}</Typography>
+      </Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+        {children}
+        <ErgIconButton label={`Trước (${unit})`} onClick={() => onShift(-1)} sx={stepSx}><ChevronLeftIcon /></ErgIconButton>
+        <Button onClick={onToday} variant="outlined">Hôm nay</Button>
+        <ErgIconButton label={`Sau (${unit})`} onClick={() => onShift(1)} sx={stepSx}><ChevronRightIcon /></ErgIconButton>
+        <Tabs aria-label="Khoảng xem" onChange={(_, next: TeacherView) => onView(next)} sx={ergSegmentedTabsSx} value={view}>
+          {VIEWS.map(([key, text]) => <Tab key={key} label={text} value={key} />)}
+        </Tabs>
+        <Button onClick={onExport} startIcon={<EventAvailableRoundedIcon />} variant="outlined">Thêm vào lịch điện thoại</Button>
       </Box>
     </Box>
   );

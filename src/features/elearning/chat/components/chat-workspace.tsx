@@ -44,9 +44,11 @@ type Props = {
   classId?: string;
   /** Extra control beside the header buttons. */
   filter?: ReactNode;
+  /** Staff page: title and buttons go to the page heading, and the panes join into one card. */
+  frame?: (parts: { body: ReactNode; onCreateGroup?: () => void; onNewMessage?: () => void; onReport: () => void; unread: number }) => ReactNode;
 };
 
-export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
+export function ChatWorkspace({ role, onShowNotices, classId, filter, frame }: Props) {
   const mobile = useIsMobile();
   // Only the chat with IT: no people, groups or rooms.
   const supportOnly = !CHAT_MESSAGING_ENABLED;
@@ -97,7 +99,9 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const loadError = conversations.isError ? (
     <Alert action={<Button color="inherit" onClick={() => void conversations.refetch()} size="small" variant="text">Thử lại</Button>} severity="error" sx={{ mb: 2 }}>Không thể tải tin nhắn.</Alert>
   ) : null;
-  const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, overflow: "hidden" };
+  const cardSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px`, overflow: "hidden" };
+  const paneSx = frame ? { overflow: "hidden" } : cardSx;
+  const joinedSx = frame ? { borderLeft: `1px solid ${t.color.divider}` } : {};
   const ROLE_NOTE: Record<string, string> = { STAFF: "Bộ phận IT của ERG", STUDENT: "Học sinh", TEACHER: "Giáo viên" };
   const groupInfo = selected && isGroupChat(selected) ? (
     <ChatGroupInfo conversation={selected} me={me} onAdd={() => setGrouping("add")} onLeft={() => { setMembersOpen(false); select(null); }} portal={portal} />
@@ -105,7 +109,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
   const profileNote = selected ? [ROLE_NOTE[counterpart(selected, me).role], contacts.find((c) => c.userId === counterpart(selected, me).userId)?.classLabel].filter(Boolean).join(" · ") : "";
   const roundSx = { bgcolor: t.color.surfaceMuted };
   // Messenger keeps the title and the two actions on top of the list; phones have their own header.
-  const listHeader = (
+  const listHeader = frame ? (filter && !supportOnly ? <Box sx={{ p: 1.5 }}>{filter}</Box> : undefined) : (
     <Box sx={{ p: 1.5, pb: 1.25 }}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
         <Typography component="h1" sx={{ flex: 1 }} variant="h5">{CHAT_ENTRY_LABEL}</Typography>
@@ -150,20 +154,20 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
     );
   }
 
-  return (
+  const body = (
     <Box>
       {loadError}
       {conversations.isLoading ? <ContentPendingSkeleton /> : (
         <Box sx={{
-          display: "grid", gap: 1.5,
+          ...(frame ? cardSx : {}), display: "grid", gap: frame ? 0 : 1.5,
           gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "340px minmax(0, 1fr)", lg: infoOpen && !supportOnly ? "300px minmax(0, 1fr) 260px" : "360px minmax(0, 1fr)", xl: infoOpen && !supportOnly ? "360px minmax(0, 1fr) 300px" : "360px minmax(0, 1fr)" },
-          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: "calc(100vh - 168px)" }, minHeight: 420,
+          gridTemplateRows: "minmax(0, 1fr)", height: { xs: "75vh", md: `calc(100vh - ${frame ? 190 : 168}px)` }, minHeight: 420,
         }}>
           {/* Phones show the list; the thread opens over the page. */}
           <Box sx={{ ...paneSx, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             {list(true)}
           </Box>
-          <Box sx={{ ...paneSx, display: { xs: "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
+          <Box sx={{ ...paneSx, ...joinedSx, display: { xs: "none", md: "grid" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, minWidth: 0 }}>
             {thread && !mobile ? (
               <ChatThread key={thread.conversation.id} {...thread} />
             ) : (
@@ -175,7 +179,7 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
               </Box>
             )}
           </Box>
-          <Box sx={{ ...paneSx, display: { xs: "none", lg: infoOpen && !supportOnly ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
+          <Box sx={{ ...paneSx, ...joinedSx, display: { xs: "none", lg: infoOpen && !supportOnly ? "grid" : "none" }, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>
             <ChatOnlinePanel
               contacts={rail} onOpen={openPerson}
               profile={groupInfo ?? (selected ? <ChatProfileCard name={selected.title} note={profileNote} role={counterpart(selected, me).role} userId={counterpart(selected, me).userId} /> : null)}
@@ -187,4 +191,11 @@ export function ChatWorkspace({ role, onShowNotices, classId, filter }: Props) {
       {dialogs}
     </Box>
   );
+  return frame ? frame({
+    body,
+    onCreateGroup: supportOnly || role !== "TEACHER" ? undefined : () => setGrouping("create"),
+    onNewMessage: supportOnly ? undefined : () => setComposing(true),
+    onReport: () => setReporting(true),
+    unread: listed.reduce((sum, item) => sum + item.unreadCount, 0),
+  }) : body;
 }

@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
 import { formatTimeVi } from "@/domain/formatters/format-date";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 import { QuestionMarksStrip } from "@/features/lms/components/assignment-progress-marks";
@@ -23,7 +24,7 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const TILE_LIMIT = 18;
 const cardSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` } as const;
-const rowSx = { alignItems: "center", borderBottom: 1, borderColor: t.color.divider, display: "grid", gap: 1.5, gridTemplateColumns: { lg: "200px 150px minmax(0, 1fr) 92px", xs: "minmax(0, 1fr) auto" }, px: 1.75, py: 1.25, "&:last-of-type": { borderBottom: 0 } } as const;
+const rowSx = { alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, display: "grid", gap: 1.5, gridTemplateColumns: { lg: "230px 150px minmax(0, 1fr) 92px", xs: "minmax(0, 1fr) auto" }, px: 1.75, py: 1.25, "&:last-of-type": { borderBottom: 0 } } as const;
 const metaSx = { color: "text.secondary", ...t.type.note } as const;
 
 type Props = {
@@ -50,15 +51,15 @@ export function LiveClassOverview({ dueLine, feed, onAllQuestions, onOpen, quest
           {doing.map((row) => <DoingRow key={row.id} onOpen={onOpen} remind={remind} row={row} />)}
           {doing.length ? null : <Empty text="Không có em nào đang làm." />}
         </Group>
-        <Group count={`${notOpened.length} em`} title="Chưa mở bài">
+        <Group count={[`${notOpened.length} em`, notOpened.length ? `${dueLine} Mỗi em nhắc lại được sau 10 phút.`.trim() : ""].filter(Boolean).join(" · ")} title="Chưa mở bài">
           {notOpened.map((row) => (
             <Box key={row.id} sx={rowSx}>
-              <Typography noWrap sx={{ fontWeight: "fontWeightBold" }} variant="body2">{row.name}</Typography>
+              <Person name={row.name} />
               <Box>
                 <Chip tone="neutral">Chưa mở</Chip>
                 {remind.remindedLabel(row.id) ? <Typography sx={{ ...metaSx, mt: 0.5 }}>{remind.remindedLabel(row.id)}</Typography> : null}
               </Box>
-              <Typography sx={{ ...metaSx, display: { lg: "block", xs: "none" } }}>{dueLine} Mỗi em nhắc lại được sau 10 phút.</Typography>
+              <Box sx={{ display: { lg: "block", xs: "none" } }} />
               <RowAction label="Nhắc em" onClick={() => remind.remindOne(row.id)} pending={remind.isPending} />
             </Box>
           ))}
@@ -69,7 +70,7 @@ export function LiveClassOverview({ dueLine, feed, onAllQuestions, onOpen, quest
             {handedIn.slice(0, TILE_LIMIT).map((row) => <ScoreTile key={row.id} onOpen={onOpen} row={row} />)}
           </Box>
           {handedIn.length ? null : <Empty text="Chưa em nào nộp bài." />}
-          <Typography sx={{ ...metaSx, borderColor: t.color.divider, borderTop: 1, px: 1.75, py: 1.125 }}>
+          <Typography sx={{ ...metaSx, borderTop: `1px solid ${t.color.divider}`, px: 1.75, py: 1.125 }}>
             {handedIn.length > TILE_LIMIT ? `Hiện ${TILE_LIMIT} / ${handedIn.length} em, còn lại xem ở "Theo học sinh" · ` : ""}
             đỏ: dưới 50% · vàng: 50% đến dưới 80% · xanh: từ 80% · bấm vào một em để xem em chọn đáp án gì và các lần làm
           </Typography>
@@ -78,9 +79,9 @@ export function LiveClassOverview({ dueLine, feed, onAllQuestions, onOpen, quest
 
       <Box component="aside" sx={{ display: "grid", alignContent: "start", gap: 1.5, minWidth: 0 }}>
         <Box sx={{ ...cardSx, px: 1.75, py: 1.5 }}>
-          <Typography component="h3" sx={{ mb: 1, ...t.type.smallStrong }}>Câu cả lớp sai nhiều</Typography>
+          <Typography component="h3" sx={{ mb: 1 }} variant="h5">Câu cả lớp sai nhiều</Typography>
           {hardest.map((q) => (
-            <Box key={q.questionId} sx={{ borderBottom: 1, borderColor: t.color.divider, py: 1, ...t.type.small, "&:last-of-type": { borderBottom: 0 } }}>
+            <Box key={q.questionId} sx={{ borderBottom: `1px solid ${t.color.divider}`, py: 1, ...t.type.small, "&:last-of-type": { borderBottom: 0 } }}>
               <Box sx={{ display: "flex", gap: 1, justifyContent: "space-between" }}>
                 <span><Box component="b" sx={{ fontWeight: "fontWeightBold" }}>Câu {q.number}</Box> · {q.kindLabel}</span>
                 <Box component="span" sx={{ color: "error.dark", flexShrink: 0, fontWeight: "fontWeightBold" }}>{q.wrong} / {q.answered} em sai</Box>
@@ -97,7 +98,7 @@ export function LiveClassOverview({ dueLine, feed, onAllQuestions, onOpen, quest
           {questions.length ? <Button onClick={onAllQuestions} size="small" sx={{ mt: 1 }} variant="outlined">Xem cả {questions.length} câu</Button> : null}
         </Box>
         <Box sx={{ ...cardSx, px: 1.75, py: 1.5 }}>
-          <Typography component="h3" sx={{ mb: 0.5, ...t.type.smallStrong }}>Vừa xảy ra</Typography>
+          <Typography component="h3" sx={{ mb: 0.5 }} variant="h5">Vừa xảy ra</Typography>
           <Box aria-live="polite" component="ol" sx={{ listStyle: "none", m: 0, p: 0 }}>
             {feed.map((event) => (
               <Box component="li" key={event.key} sx={{ display: "flex", gap: 1, py: 0.625, ...t.type.small }}>
@@ -125,10 +126,7 @@ function DoingRow({ onOpen, remind, row }: { onOpen: (id: string) => void; remin
   const nudge = presence !== "active";
   return (
     <Box sx={rowSx}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: "fontWeightBold" }} variant="body2">{row.name}</Typography>
-        {sub ? <Typography sx={metaSx}>{sub}</Typography> : null}
-      </Box>
+      <Person name={row.name} note={sub} />
       <Box>
         <Chip tone={chip.tone}>{chip.label}</Chip>
         {position ? <Typography sx={{ ...metaSx, mt: 0.5 }}>{position.replace("Câu", "Đang ở câu").replace("/", " / ")}</Typography> : null}
@@ -140,6 +138,18 @@ function DoingRow({ onOpen, remind, row }: { onOpen: (id: string) => void; remin
       {nudge
         ? <RowAction label="Nhắc em" onClick={() => remind.remindOne(row.id)} pending={remind.isPending} />
         : <RowAction label="Xem bài" onClick={() => onOpen(row.id)} />}
+    </Box>
+  );
+}
+
+function Person({ name, note }: { name: string; note?: string }) {
+  return (
+    <Box sx={{ alignItems: "center", display: "flex", gap: 1.25, minWidth: 0 }}>
+      <ErgPersonAvatar name={name} size={32} />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography noWrap sx={{ fontWeight: "fontWeightBold" }} variant="body2">{name}</Typography>
+        {note ? <Typography sx={metaSx}>{note}</Typography> : null}
+      </Box>
     </Box>
   );
 }

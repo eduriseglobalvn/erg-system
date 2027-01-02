@@ -3,83 +3,78 @@ import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 
+import { ErgCard } from "@/components/erg-mui/erg-card-parts";
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import type { TeachingCalendarEvent } from "../../api/teaching-calendar-workspace-types";
 import { dayLabel, schoolPlainName } from "../../domain/schedule-copy";
-import { eventTone, schoolOrderOf } from "../../domain/teacher-week-model";
-import { CARD, LEAVE, SEMIBOLD, SIZE, t } from "./teacher-board-styles";
+import { classTonesOf, currentOrNext } from "../../domain/teacher-week-model";
+import { LEAVE, t } from "./teacher-board-styles";
+import { TeacherEventDetail } from "./teacher-event-detail";
 
 type Props = {
   events: readonly TeachingCalendarEvent[];
   leave: ReadonlyMap<string, "FULL" | "AM" | "PM">;
+  newBatchIds: ReadonlySet<string>;
   now: Date;
+  /** The lesson pressed in the grid; without one the card follows the lesson of the moment, and the last one once the week is over. */
+  selected?: TeachingCalendarEvent;
   today: string;
   weekTitle: string;
 };
 
-const Row = ({ label, value }: { label: string; value: string }) => (
-  <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}><span>{label}</span><strong style={{ fontWeight: SEMIBOLD }}>{value}</strong></Box>
-);
-const linkSx = { color: t.color.primary, fontWeight: SEMIBOLD, textDecoration: "none", "&:hover": { color: t.color.primaryHover } } as const;
-const cardSx = { ...CARD, display: "flex", flexDirection: "column", p: 2 } as const;
-
-/** Cot phai (board 280 px): «Tiết tiếp theo», «Tuần này» (kem vai tro khi co tro giang) va «Ngày nghỉ» tu don nghi phep da duyet. */
-export function TeacherSidePanel({ events, leave, now, today, weekTitle }: Props) {
+/** Cột phải: chi tiết một tiết, số tiết theo lớp (kèm trường, vai trò khi có nhiều hơn một), ngày nghỉ và lối xin nghỉ. */
+export function TeacherSidePanel({ events, leave, newBatchIds, now, selected, today, weekTitle }: Props) {
   const live = useMemo(() => events.filter((event) => event.status !== "CANCELLED"), [events]);
-  const next = useMemo(() => [...live].filter((event) => new Date(event.startAt) > now).sort((a, b) => a.startAt.localeCompare(b.startAt))[0], [live, now]);
+  const tones = useMemo(() => classTonesOf(events), [events]);
   const hasAssistant = live.some((event) => event.myRole === "ASSISTANT");
-  const order = useMemo(() => schoolOrderOf(live), [live]);
   const rows = useMemo(() => {
-    const byKey = new Map<string, { count: number; label: string; tone: string }>();
+    const manySchools = new Set(live.map((event) => event.schoolId)).size > 1;
+    const byKey = new Map<string, { classId: string; count: number; label: string; assistant: boolean }>();
     for (const event of live) {
-      const role = event.myRole === "ASSISTANT" ? "trợ giảng" : "dạy chính";
-      const key = hasAssistant ? `${event.schoolId}|${role}` : event.schoolId;
-      const entry = byKey.get(key) ?? { count: 0, label: hasAssistant ? `${schoolPlainName(event.schoolName)} · ${role}` : event.schoolName, tone: eventTone(event, order, hasAssistant) };
-      byKey.set(key, { ...entry, count: entry.count + 1 });
+      const assistant = event.myRole === "ASSISTANT";
+      const key = `${event.classId}|${assistant}`;
+      const label = [`Lớp ${event.className}`, manySchools ? schoolPlainName(event.schoolName) : "", hasAssistant ? (assistant ? "trợ giảng" : "dạy chính") : ""].filter(Boolean).join(" · ");
+      byKey.set(key, { assistant, classId: event.classId, count: (byKey.get(key)?.count ?? 0) + 1, label });
     }
-    return [...byKey.values()];
-  }, [hasAssistant, live, order]);
+    return [...byKey.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "vi", { numeric: true }));
+  }, [hasAssistant, live]);
   const leaveRows = [...leave.keys()].sort();
-  const open = next ? `${teacherPath("/attendance")}?classId=${next.classId}&date=${next.date}&scheduleId=${next.id}` : "";
+  const shown = selected ?? currentOrNext(events, now) ?? [...live].sort((a, b) => b.startAt.localeCompare(a.startAt))[0];
   return (
-    <Box aria-label="Tóm tắt lịch" component="aside" sx={{ display: "flex", flex: "0 0 280px", flexDirection: "column", gap: 1.5, width: 280 }}>
-      {next ? (
-        <Box sx={{ ...cardSx, gap: "6px" }}>
-          <Typography sx={{ color: t.color.textMuted, typography: "caption" }}>Tiết tiếp theo · {next.date === today ? "hôm nay" : dayLabel(next.date)}</Typography>
-          <Typography sx={{ typography: "h3" }}>{next.className} · Tiết {next.periodStart}</Typography>
-          <Typography sx={{ color: t.color.textSecondary, typography: "body2" }}>{next.startTime} – {next.endTime}{next.roomName ? ` · ${next.roomName}` : ""}<br />{next.schoolName}</Typography>
-          <Link href={open} sx={{ ...linkSx, pt: "4px", typography: "subtitle2" }} underline="none">Mở lớp học →</Link>
-        </Box>
-      ) : null}
+    <Box aria-label="Tóm tắt lịch" component="aside" sx={{ display: "flex", flex: "0 0 320px", flexDirection: "column", gap: 2, width: 320 }}>
+      {shown ? <ErgCard><TeacherEventDetail event={shown} isNew={Boolean(shown.batchId && newBatchIds.has(shown.batchId))} now={now} today={today} /></ErgCard> : null}
       {live.length ? (
-        <Box sx={{ ...cardSx, fontSize: SIZE.panel, gap: 1 }}>
-          <Typography component="h2" sx={{ typography: "subtitle2" }}>{weekTitle}</Typography>
-          {hasAssistant ? <Row label="Tổng" value={`${live.length} tiết`} /> : null}
-          {rows.map((row) => <Row key={row.label} label={row.label} value={`${row.count} tiết`} />)}
-          {/* One school needs no colour key: the row above already names it. */}
-          {hasAssistant || order.length > 1 ? <Box sx={{ borderTop: `1px solid ${t.color.divider}`, color: t.color.textMuted, display: "flex", flexDirection: hasAssistant ? "column" : "row", fontSize: SIZE.title, gap: hasAssistant ? "4px" : 1.5, flexWrap: "wrap", pt: 1 }}>
-            {hasAssistant ? (
-              <>
-                <span><Box component="span" sx={{ bgcolor: t.color.textSoft, borderRadius: "3px", display: "inline-block", height: 10, mr: 0.5, verticalAlign: "middle", width: 10 }} /> Dạy chính</span>
-                <span><Box component="span" sx={{ border: `1px dashed ${t.color.primary}`, borderRadius: "3px", boxSizing: "border-box", display: "inline-block", height: 10, mr: 0.5, verticalAlign: "middle", width: 10 }} /> Trợ giảng (nét đứt, ghi tên người dạy chính)</span>
-                <span>Tiết trợ giảng tính vào tải tuần.</span>
-              </>
-            ) : order.map((id, index) => (
-              <span key={id}><Box component="span" sx={{ bgcolor: index === 0 ? t.color.primary : t.color.textSoft, borderRadius: "3px", display: "inline-block", height: 10, mr: 0.5, verticalAlign: "middle", width: 10 }} /> {schoolPlainName(live.find((event) => event.schoolId === id)?.schoolName ?? "")}</span>
-            ))}
-          </Box> : null}
-        </Box>
+        <ErgCard title={weekTitle}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, typography: "body2" }}>
+            {rows.map((row) => {
+              const tone = t.schedule.tones[tones.get(row.classId) ?? "blue"];
+              return (
+                <Box key={`${row.classId}|${row.assistant}`} sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
+                  <Box aria-hidden sx={{ bgcolor: row.assistant ? "background.paper" : tone.border, border: `1px ${row.assistant ? "dashed" : "solid"} ${tone.border}`, borderRadius: "3px", flexShrink: 0, height: 10, width: 10 }} />
+                  <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{row.label}</Box>
+                  <Typography component="strong" variant="subtitle2">{row.count} tiết</Typography>
+                </Box>
+              );
+            })}
+            <Box sx={{ borderTop: `1px solid ${t.color.divider}`, display: "flex", justifyContent: "space-between", pt: 1.25 }}>
+              <Box component="span" sx={{ color: "text.secondary" }}>Tổng cộng</Box><Typography component="strong" variant="subtitle2">{live.length} tiết</Typography>
+            </Box>
+            {hasAssistant ? <Typography color="text.secondary" variant="caption">Ô nét đứt là tiết trợ giảng, tính vào tải tuần.</Typography> : null}
+          </Box>
+        </ErgCard>
       ) : null}
-      <Box aria-label="Ngày nghỉ" component="section" sx={{ ...cardSx, fontSize: SIZE.panel, gap: "10px" }}>
-        {leaveRows.length ? <Typography component="h2" sx={{ typography: "subtitle2" }}>Ngày nghỉ</Typography> : null}
+      <ErgCard aria-label="Ngày nghỉ" title={leaveRows.length ? "Ngày nghỉ" : undefined}>
         {leaveRows.map((day) => (
-          <Box key={day} sx={{ display: "flex", gap: 1 }}>
+          <Box key={day} sx={{ display: "flex", gap: 1.25, mb: 1.5 }}>
             <Box component="span" sx={{ bgcolor: LEAVE.bar, borderRadius: `${t.radius.chip}px`, flex: "none", width: 4 }} />
-            <div><strong style={{ fontWeight: SEMIBOLD }}>{dayLabel(day)} · Nghỉ phép</strong><br /><span style={{ color: t.color.textMuted }}>Đơn đã duyệt · tiết hôm đó tự huỷ, trường đã được báo</span></div>
+            <div><Typography component="strong" variant="subtitle2">{dayLabel(day)} · Nghỉ phép</Typography><Typography color="text.secondary" component="p" variant="caption">Đơn đã duyệt · tiết hôm đó tự huỷ, trường đã được báo</Typography></div>
           </Box>
         ))}
-        <Link href={teacherPath("/timekeeping/requests")} sx={{ ...linkSx, borderTop: leaveRows.length ? `1px solid ${t.color.divider}` : 0, pt: leaveRows.length ? 1 : 0 }} underline="none">Xin nghỉ phép →</Link>
-      </Box>
+        <Box sx={{ alignItems: "center", display: "flex", gap: 1, justifyContent: "space-between" }}>
+          <div><Typography variant="subtitle2">Cần nghỉ dạy?</Typography><Typography color="text.secondary" component="p" variant="caption">Gửi đơn để được duyệt</Typography></div>
+          <Link href={teacherPath("/timekeeping/requests")} sx={{ color: t.color.primaryHover, typography: "subtitle2" }} underline="hover">Xin nghỉ phép</Link>
+        </Box>
+      </ErgCard>
     </Box>
   );
 }

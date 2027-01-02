@@ -1,5 +1,4 @@
 import { foldSearchText } from "@/domain/formatters/search-text";
-import type { ChipProps } from "@mui/material/Chip";
 
 export type ExerciseStatus = "published" | "draft" | "archived";
 export type ExerciseDifficulty = "easy" | "medium" | "hard";
@@ -62,30 +61,6 @@ export const typeLabels: Record<ExerciseType, string> = {
   project: "Dự án",
   exam: "Đề kiểm tra",
 };
-
-export const statusTones: Record<ExerciseStatus, "success" | "warning" | "outline"> = {
-  published: "success",
-  draft: "warning",
-  archived: "outline",
-};
-
-export const difficultyTones: Record<ExerciseDifficulty, "secondary" | "warning" | "danger"> = {
-  easy: "secondary",
-  medium: "warning",
-  hard: "danger",
-};
-
-export type BadgeTone = "success" | "warning" | "danger" | "secondary" | "primary" | "default" | "info" | "outline";
-
-export function chipPropsForTone(tone: BadgeTone): Pick<ChipProps, "color" | "variant"> {
-  if (tone === "success") return { color: "success" };
-  if (tone === "warning") return { color: "warning" };
-  if (tone === "danger") return { color: "error" };
-  if (tone === "secondary") return { color: "secondary" };
-  if (tone === "info") return { color: "info" };
-  if (tone === "outline") return { variant: "outlined" };
-  return { color: "primary" };
-}
 
 export function uniqueExerciseValues(items: Exercise[], key: "subject" | "level") {
   return Array.from(new Set(items.map((exercise) => exercise[key]))).sort();

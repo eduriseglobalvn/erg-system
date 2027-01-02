@@ -210,6 +210,7 @@ export default function ErgPortalLayout({
           portalPlan={portalInfo?.plan}
           portalName={portalInfo?.name}
           notificationCount={notificationCount}
+          plain={contentMode === "flush"}
           scrolled={headerScrolled}
           userName={portalInfo?.userName}
           userEmail={portalInfo?.userEmail}
@@ -232,7 +233,7 @@ export default function ErgPortalLayout({
             // Keep the last row clear of the floating dock . Responsive like `p`, or p's xs media rule wins.
             ...(dock ? { pb: { xs: ergMobileDockClearance(), [dockAt]: contentMode === "flush" ? 0 : 3 } } : {}),
             width: "100%",
-            bgcolor: '#FFFFFF',
+            bgcolor: contentMode === "flush" ? "background.default" : "#FFFFFF",
           }}
         >
           {children}

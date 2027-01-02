@@ -13,7 +13,7 @@ import { inboxSourceLabel, isSchoolMessage, needsAck, priorityLabel, type InboxI
 
 const clamp2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as const;
 
-export function InboxItem({ item, onOpen }: { item: InboxItemData; onOpen: (item: InboxItemData) => void }) {
+export function InboxItem({ item, onOpen, selected = false }: { item: InboxItemData; onOpen: (item: InboxItemData) => void; selected?: boolean }) {
   const priority = priorityLabel(item);
   const ack = needsAck(item);
   const time = formatListTimeVi(item.createdAt);
@@ -27,10 +27,10 @@ export function InboxItem({ item, onOpen }: { item: InboxItemData; onOpen: (item
 
   return (
     <ListItem disablePadding divider>
-      <ListItemButton aria-label={label} onClick={() => onOpen(item)} sx={{ alignItems: "flex-start", gap: 1.5, px: 2, py: 1.5, minHeight: 64 }}>
+      <ListItemButton aria-label={label} onClick={() => onOpen(item)} selected={selected} sx={{ alignItems: "flex-start", gap: 1.5, px: 2, py: 1.5, minHeight: 64 }}>
         <Box
           aria-hidden
-          sx={{ display: "grid", placeItems: "center", width: 32, height: 32, flexShrink: 0, borderRadius: `${t.radius.sm}px`, bgcolor: tint.bg, color: tint.dot }}
+          sx={{ display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: "50%", bgcolor: tint.bg, color: tint.dot }}
         >
           <Icon fontSize="small" />
         </Box>
@@ -39,7 +39,7 @@ export function InboxItem({ item, onOpen }: { item: InboxItemData; onOpen: (item
             <Typography variant="caption" noWrap sx={{ flex: 1, minWidth: 0, color: "text.secondary", fontWeight: "fontWeightMedium" }}>{source}</Typography>
             <Typography variant="caption" sx={{ flexShrink: 0, color: "text.secondary" }}>{time}</Typography>
           </Box>
-          <Typography variant="subtitle2" sx={{ ...clamp2, mt: 0.25 }}>{item.title}</Typography>
+          <Typography variant="subtitle2" sx={{ ...clamp2, fontWeight: item.unread ? "fontWeightBold" : "fontWeightMedium", mt: 0.25 }}>{item.title}</Typography>
           {item.bodyPreview && item.bodyPreview !== item.title ? (
             <Typography variant="body2" sx={{ ...clamp2, color: "text.secondary" }}>{item.bodyPreview}</Typography>
           ) : null}

@@ -1,61 +1,40 @@
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
-import FormControl from "@mui/material/FormControl";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import FormLabel from "@mui/material/FormLabel";
-import Radio from "@mui/material/Radio";
-import RadioGroup from "@mui/material/RadioGroup";
-import ToggleButton from "@mui/material/ToggleButton";
-import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import ButtonBase from "@mui/material/ButtonBase";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import { ASSIGNMENT_KIND_OPTIONS, type AssignmentKind, type ReassignPreview, reassignNotice } from "@/features/lms/components/assignment-kind";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-/** "Loại bài": Luyện tập / Kiểm tra, each with its one-line rule so the teacher knows what students get. */
-export function AssignmentKindField({ kind, onChange }: { kind: AssignmentKind; onChange: (kind: AssignmentKind) => void }) {
+const KIND_ICON = { testing: <FactCheckRoundedIcon />, training: <MenuBookRoundedIcon /> } as const;
+
+/** "Loại bài" as two cards, each with its rule in full so the teacher knows what students get. */
+export function AssignmentKindCards({ kind, onChange }: { kind: AssignmentKind; onChange: (kind: AssignmentKind) => void }) {
   return (
-    <FormControl component="fieldset" sx={{ gridColumn: "1 / -1" }}>
-      <FormLabel component="legend" sx={{ mb: 0.5 }}>Loại bài</FormLabel>
-      <RadioGroup onChange={(event) => onChange(event.target.value as AssignmentKind)} value={kind}>
-        {ASSIGNMENT_KIND_OPTIONS.map((option) => (
-          <FormControlLabel
-            control={<Radio size="small" />}
+    <Box aria-label="Loại bài" role="radiogroup" sx={{ display: "grid", gap: 1.25, gridTemplateColumns: { sm: "repeat(2, minmax(0, 1fr))", xs: "minmax(0, 1fr)" } }}>
+      {ASSIGNMENT_KIND_OPTIONS.map((option) => {
+        const on = option.value === kind;
+        return (
+          <ButtonBase
+            aria-checked={on}
+            aria-label={option.label}
             key={option.value}
-            label={
-              <Box sx={{ py: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{option.label}</Typography>
-                <Typography color="text.secondary" variant="caption">{option.description}</Typography>
-              </Box>
-            }
-            sx={{ alignItems: "flex-start", mr: 0, "& .MuiRadio-root": { pt: 0.75 } }}
-            value={option.value}
-          />
-        ))}
-      </RadioGroup>
-    </FormControl>
-  );
-}
-
-/** Compact "Luyện tập | Kiểm tra" for the desktop setup row; each kind's rule stays in the info tooltip. */
-export function AssignmentKindToggle({ kind, onChange }: { kind: AssignmentKind; onChange: (kind: AssignmentKind) => void }) {
-  return (
-    <Box sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
-      <ToggleButtonGroup
-        aria-label="Loại bài"
-        color="primary"
-        exclusive
-        fullWidth
-        onChange={(_, next: AssignmentKind | null) => next && onChange(next)}
-        size="small"
-        value={kind}
-      >
-        {ASSIGNMENT_KIND_OPTIONS.map((option) => (
-          <ToggleButton key={option.value} sx={{ whiteSpace: "nowrap" }} value={option.value}>{option.label}</ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-      <InfoTip text={ASSIGNMENT_KIND_OPTIONS.map((option) => `${option.label}: ${option.description}`).join("\n\n")} />
+            onClick={() => onChange(option.value)}
+            role="radio"
+            sx={{ alignItems: "flex-start", bgcolor: on ? t.color.primarySofter : "background.paper", border: `1px solid ${on ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.control}px`, boxShadow: on ? `inset 0 0 0 1px ${t.color.primary}` : "none", gap: 1.5, justifyContent: "flex-start", p: 1.75, textAlign: "left" }}
+          >
+            <Box aria-hidden sx={{ color: on ? "primary.main" : "text.secondary", display: "flex" }}>{KIND_ICON[option.value]}</Box>
+            <Box component="span">
+              <Typography component="span" sx={{ display: "block" }} variant="subtitle2">{option.label}</Typography>
+              <Typography color="text.secondary" component="span" sx={{ display: "block", mt: 0.25 }} variant="caption">{option.description}</Typography>
+            </Box>
+          </ButtonBase>
+        );
+      })}
     </Box>
   );
 }

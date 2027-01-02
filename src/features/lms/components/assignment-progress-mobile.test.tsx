@@ -148,7 +148,7 @@ describe("AssignmentProgressMobile (N10)", () => {
         <HomeworkProgressPage onBack={vi.fn()} runs={[run]} students={[]} />
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Tiến độ học tập" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: run.title })).toBeTruthy();
     // API-backed in tests: the page's own queries are loading, shown as the in-shell skeleton.
     expect(screen.getByRole("status", { name: "Đang tải nội dung" })).toBeTruthy();
   });

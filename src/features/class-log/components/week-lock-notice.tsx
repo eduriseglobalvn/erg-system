@@ -26,7 +26,7 @@ export function WeekLockNotice({ week }: { week: ClassLogWeek }) {
         const approved = latestApproval(a);
         const last = a.events.at(-1);
         return (
-          <Box key={a.schoolId} role="status" sx={{ ...t.type.small, alignItems: "center", bgcolor: a.locked ? t.classLog.present.bg : t.classLog.late.bg, color: a.locked ? t.classLog.present.color : t.classLog.late.color, display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1 }}>
+          <Box key={a.schoolId} role="status" sx={{ ...t.type.small, alignItems: "center", bgcolor: a.locked ? t.classLog.present.bg : t.classLog.late.bg, color: a.locked ? t.classLog.present.color : t.classLog.late.color, borderRadius: `${t.radius.card}px`, display: "flex", flexWrap: "wrap", gap: 1, px: 2, py: 1 }}>
             {a.locked ? <LockOutlinedIcon fontSize="small" /> : null}
             <Box sx={{ flex: "1 1 240px" }}>
               {a.locked && approved ? `${approvedText(approved, { schoolName: a.schoolName, week: approvalWeekLabel(week.weekStart, lastDate) })}. Sổ đã khoá.` : `Sổ tại trường ${a.schoolName} đã được mở lại. Sửa xong, Phòng đào tạo sẽ xác nhận lại.`}

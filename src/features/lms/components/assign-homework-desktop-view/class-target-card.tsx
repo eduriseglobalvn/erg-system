@@ -1,80 +1,52 @@
+import { useState } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import Box from "@mui/material/Box";
-import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
-import {
-  MobileStudentSelectionList,
-  StudentSelectionTable,
-} from "@/features/lms/components/assign-homework-parts";
-import { TargetCardHeader, TargetCardShell } from "@/features/lms/components/assign-homework-desktop-view/target-card-layout";
-import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
+import ButtonBase from "@mui/material/ButtonBase";
+import Typography from "@mui/material/Typography";
 
-export function ClassTargetCard({ model }: { model: AssignHomeworkController }) {
-  const {
-    classes,
-    handleAssignmentClassChange,
-    selectedStudentIds,
-    setSelectedStudentIds,
-    searchQuery,
-    setSearchQuery,
-    isClassLoading,
-    assignmentClass,
-    students,
-    filteredStudents,
-    allSelected,
-    toggleSelectAll,
-    toggleStudent,
-  } = model;
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgSearchField } from "@/components/erg-mui/erg-form";
+import { MobileStudentSelectionList, StudentSelectionTable } from "@/features/lms/components/assign-homework-parts";
+import { TargetCardShell } from "@/features/lms/components/assign-homework-desktop-view/target-card-layout";
+import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+
+/** The class as tiles; the student list opens only to leave someone out. */
+export function ClassTargetCard({ model: m }: { model: AssignHomeworkController }) {
+  const [picking, setPicking] = useState(false);
   return (
-    <TargetCardShell clip>
-      <TargetCardHeader
-        select={
-          <ErgSelect
-            label="Chọn lớp giao bài"
-            size="small"
-            value={assignmentClass?.id ?? ""}
-            onChange={(event) => handleAssignmentClassChange(event.target.value)}
-            options={classes.map((classroom) => ({ label: classroom.className, value: classroom.id }))}
-            sx={{ minWidth: 260, width: "auto" }}
-          />
-        }
-        selectedLabel={`${selectedStudentIds.size}/${students.length} học sinh`}
-        aside={
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
-            <ErgSearchField
-              placeholder="Tìm học sinh..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              sx={{ width: 208 }}
-            />
-            <ErgButton
-              variant="outlined"
-              size="small"
-              startIcon={<RefreshIcon fontSize="small" />}
-              onClick={() => { setSearchQuery(""); setSelectedStudentIds(new Set(students.map((s) => s.id))); }}
+    <>
+      <Box aria-label="Lớp" role="radiogroup" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+        {m.classes.map((classroom) => {
+          const on = classroom.id === m.assignmentClass?.id;
+          return (
+            <ButtonBase
+              aria-checked={on}
+              key={classroom.id}
+              onClick={() => m.handleAssignmentClassChange(classroom.id)}
+              role="radio"
+              sx={{ bgcolor: on ? t.color.primarySofter : "background.paper", border: `1px solid ${on ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.control}px`, boxShadow: on ? `inset 0 0 0 1px ${t.color.primary}` : "none", gap: 0.75, minHeight: 44, px: 1.75 }}
             >
-              Đặt lại
-            </ErgButton>
+              <Typography component="span" variant="subtitle2">{classroom.className}</Typography>
+              {classroom.studentCount ? <Typography color="text.secondary" component="span" variant="caption">{classroom.studentCount} em</Typography> : null}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
+        <Typography color="text.secondary" variant="body2">{`Đang chọn ${m.selectedStudentIds.size}/${m.students.length} em.`}</Typography>
+        <ErgButton aria-expanded={picking} onClick={() => setPicking(!picking)} size="small" sx={{ color: "primary.main" }} variant="text">{picking ? "Ẩn danh sách" : "Chọn từng học sinh"}</ErgButton>
+      </Box>
+      {picking ? (
+        <TargetCardShell>
+          <Box sx={{ alignItems: "center", borderBottom: `1px solid ${t.color.divider}`, display: "flex", gap: 1, px: 2, py: 1.25 }}>
+            <ErgSearchField onChange={(e) => m.setSearchQuery(e.target.value)} placeholder="Tìm học sinh..." sx={{ flex: 1 }} value={m.searchQuery} />
+            <ErgButton onClick={() => { m.setSearchQuery(""); m.setSelectedStudentIds(new Set(m.students.map((s) => s.id))); }} size="small" startIcon={<RefreshIcon fontSize="small" />} variant="outlined">Đặt lại</ErgButton>
           </Box>
-        }
-      />
-      <MobileStudentSelectionList
-        allSelected={allSelected}
-        isLoading={isClassLoading}
-        onToggleAll={toggleSelectAll}
-        onToggleStudent={toggleStudent}
-        selectedIds={selectedStudentIds}
-        students={filteredStudents}
-      />
-      <StudentSelectionTable
-        allSelected={allSelected}
-        sx={{ display: { xs: "none", md: "block" } }}
-        isLoading={isClassLoading}
-        onToggleAll={toggleSelectAll}
-        onToggleStudent={toggleStudent}
-        selectedIds={selectedStudentIds}
-        students={filteredStudents}
-      />
-    </TargetCardShell>
+          <MobileStudentSelectionList allSelected={m.allSelected} isLoading={m.isClassLoading} onToggleAll={m.toggleSelectAll} onToggleStudent={m.toggleStudent} selectedIds={m.selectedStudentIds} students={m.filteredStudents} />
+          <StudentSelectionTable allSelected={m.allSelected} isLoading={m.isClassLoading} onToggleAll={m.toggleSelectAll} onToggleStudent={m.toggleStudent} selectedIds={m.selectedStudentIds} students={m.filteredStudents} sx={{ display: { xs: "none", md: "block" } }} />
+        </TargetCardShell>
+      ) : null}
+    </>
   );
 }

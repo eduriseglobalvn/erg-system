@@ -13,7 +13,8 @@ describe("Teacher PWA calendar and action-button policy", () => {
   });
 
   it("keeps the quick-assign action on themed MUI buttons", () => {
-    const source = readFileSync(resolve("src/features/lms/components/exercise-bank/mobile-exercise-bank-view.tsx"), "utf8");
+    const view = readFileSync(resolve("src/features/lms/components/exercise-bank/exercise-bank-view.tsx"), "utf8");
+    const source = view + readFileSync(resolve("src/features/lms/components/exercise-bank/exercise-card.tsx"), "utf8");
 
     expect(source).toContain("onAssign(exercise.title)");
     expect(source).toContain('variant="contained"');

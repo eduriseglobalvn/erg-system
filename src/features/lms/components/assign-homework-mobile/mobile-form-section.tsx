@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -16,18 +15,6 @@ export const mobileRowSx = {
   px: 2,
   py: 1.5,
 } as const;
-
-/** Canvas `.fld` with its `N · Tiêu đề` label (N8). */
-export function MobileFormSection({ children, hint, number, title }: { children: ReactNode; hint?: string; number: number; title: string }) {
-  const id = `assign-section-${number}`;
-  return (
-    <Box aria-labelledby={id} component="section" sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
-      <Typography color="text.secondary" component="h2" id={id} variant="subtitle2">{`${number} · ${title}`}</Typography>
-      {children}
-      {hint ? <Typography color="text.secondary" variant="caption">{hint}</Typography> : null}
-    </Box>
-  );
-}
 
 export function MobileRowText({ meta, title }: { meta?: string; title: string }) {
   return (

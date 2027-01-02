@@ -9,12 +9,12 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { classLogText } from "../domain/class-log-copy";
 
 /**
- * Status pill of a period: green once confirmed ("muộn" when it was after the day), blue while waiting, grey before it
+ * Status pill of a period: green once confirmed ("muộn" when it was after the day), amber while waiting, grey before it
  * was taught (the server counts only taught periods as waiting, so the week summary and the pills agree).
  */
 export function ConfirmPill({ backfilled = false, confirmed, happened = true, late }: { backfilled?: boolean; confirmed: boolean; happened?: boolean; late: boolean }) {
   const waiting = !confirmed && happened && !backfilled;
-  const tone = confirmed ? t.classLog.present : waiting ? t.classLog.absentP : t.classLog.neutral;
+  const tone = confirmed ? t.classLog.present : waiting ? t.classLog.late : t.classLog.neutral;
   return (
     <Box
       component="span"
@@ -35,7 +35,7 @@ export function LagNote({ text }: { text: string }) {
 
 /** The table header cell look of the boards: grey caps-free label on the muted fill. */
 export const headCellSx = { bgcolor: t.color.surfaceMuted, borderBottom: `1px solid ${t.color.border}`, color: t.color.textMuted, ...t.type.label, py: 1.25, px: 1.5 } as const;
-export const bodyCellSx = { fontSize: t.type.small.fontSize, height: 44, py: 0, px: 1.5, borderBottom: `1px solid ${t.color.divider}` } as const;
+export const bodyCellSx = { fontSize: t.type.small.fontSize, height: 52, py: 0, px: 1.5, borderBottom: `1px solid ${t.color.divider}` } as const;
 
 type PanelStateProps = { isPending: boolean; isError: boolean; onRetry: () => void; children: ReactNode };
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import CheckIcon from "@mui/icons-material/Check";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import FileDownloadIcon from "@mui/icons-material/FileDownloadOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -9,6 +10,7 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ergCardSx } from "@/components/erg-mui/erg-card-parts";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField } from "@/components/erg-mui/erg-form";
@@ -19,25 +21,26 @@ import { AttendanceDateField } from "@/features/lms/components/attendance/attend
 import { teacherPath } from "@/platform/workspaces/workspace-paths";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-import { attendanceCopy, countLabel, markLabels, savedLabel, unsentReason } from "../attendance-copy";
+import { attendanceCopy, markLabels, savedLabel, unsentReason } from "../attendance-copy";
 import { ATTENDANCE_MARKS, type LessonLogPeriod, type RailGroup } from "../attendance-model";
 import type { UnsentAttendance } from "../attendance-outbox";
 import { usePeriodAttendance, type PeriodAttendanceController } from "../use-period-attendance";
 import { AttendanceSheet } from "./attendance-sheet";
+import { weekdayVi } from "../../domain/class-log-week";
 import { PeriodRail } from "./period-rail";
 import { MARK_TINT, StudentAttendanceList } from "./student-attendance-list";
 
-const { color, radius, size } = ergEnterpriseTokens;
-const cardSx = { bgcolor: color.surface, border: `1px solid ${color.border}`, borderRadius: `${radius.card}px` } as const;
+const { color, radius, size, type } = ergEnterpriseTokens;
 type M = { m: PeriodAttendanceController };
 
 function Counts({ m }: M) {
   return (
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-      {ATTENDANCE_MARKS.filter((mark) => mark === "present" || m.counts[mark] > 0).map((mark) => (
-        <Typography component="span" key={mark} sx={{ bgcolor: MARK_TINT[mark].bg, borderRadius: `${radius.chip}px`, color: MARK_TINT[mark].color, px: 1.25, py: 0.5 }} variant="caption">
-          <strong>{m.counts[mark]}</strong> {countLabel(markLabels[mark])}
-        </Typography>
+    <Box sx={{ columnGap: { md: 3, xs: 2.5 }, display: "flex", flexWrap: "wrap" }}>
+      {ATTENDANCE_MARKS.map((mark) => (
+        <Box key={mark} sx={{ alignItems: { md: "baseline", xs: "center" }, display: "flex", flexDirection: { md: "row", xs: "column" }, gap: { md: 0.75, xs: 0 } }}>
+          <Box component="strong" sx={{ ...type.stat, color: m.counts[mark] ? MARK_TINT[mark].color : color.textSoft, fontVariantNumeric: "tabular-nums" }}>{m.counts[mark]}</Box>
+          <Typography color="text.secondary" component="span" sx={type.small}>{markLabels[mark]}</Typography>
+        </Box>
       ))}
     </Box>
   );
@@ -56,7 +59,7 @@ function SaveStatus({ m }: M) {
   }
   if (m.saveState === "saved") {
     return (
-      <Typography component="span" sx={{ alignItems: "center", color: MARK_TINT.present.color, display: "inline-flex", fontWeight: "fontWeightBold", gap: 0.5 }} variant="body2">
+      <Typography component="span" sx={{ alignItems: "center", bgcolor: MARK_TINT.present.bg, borderRadius: `${radius.chip}px`, color: MARK_TINT.present.color, display: "inline-flex", fontWeight: "fontWeightBold", gap: 0.5, px: 1.25, py: 0.5 }} variant="caption">
         <CheckIcon sx={{ fontSize: size.iconSm }} />{savedLabel(m.savedPeriods)}
       </Typography>
     );
@@ -66,6 +69,7 @@ function SaveStatus({ m }: M) {
 }
 
 function PeriodView({ group, m, period }: M & { group: RailGroup; period: LessonLogPeriod }) {
+  const navigate = useNavigate();
   const notice = m.locked ? attendanceCopy.locked : m.started ? "" : attendanceCopy.notStarted;
   let roster = (
     <StudentAttendanceList
@@ -82,32 +86,33 @@ function PeriodView({ group, m, period }: M & { group: RailGroup; period: Lesson
   if (m.rosterQuery.isError) roster = <LoadError onRetry={() => void m.rosterQuery.refetch()} />;
   else if (m.rosterQuery.isPending) roster = <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box>;
   return (
-    <Box sx={{ ...cardSx, overflow: "hidden" }}>
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: { md: 2, xs: 1.5 }, py: 1.25 }}>
-        <Box role="status" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-          <Typography color="text.secondary" component="span" variant="body2">{group.subjectName} · {m.students.length} học sinh</Typography>
-          <SaveStatus m={m} />
-        </Box>
+    <>
+      <Box sx={{ ...ergCardSx, alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, justifyContent: "space-between", px: { md: 2.5, xs: 2 }, py: 1.5 }}>
         <Counts m={m} />
+        <Box sx={{ alignItems: "center", display: "flex", flex: { md: "none", xs: "1 1 100%" }, flexWrap: "wrap", gap: 1 }}>
+          <Box role="status" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}><SaveStatus m={m} /></Box>
+          <Box sx={{ flex: 1, minWidth: { md: 220, xs: "100%" } }}>
+            <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm tên hoặc số thứ tự…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh theo tên hoặc số thứ tự" } }} value={m.search} />
+          </Box>
+        </Box>
       </Box>
       {group.periods.length > 1 ? (
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
           <Tabs aria-label="Chọn tiết" onChange={(_, value: number) => m.selectPeriod(value)} sx={ergSegmentedTabsSx} value={period.periodNo}>
             {group.periods.map((item) => <Tab key={item.periodNo} label={`Tiết ${item.periodNo}`} value={item.periodNo} />)}
           </Tabs>
           {m.nextPeriod && m.editable ? <ErgButton onClick={m.applyToNext} variant="text">Áp dụng cho tiết {m.nextPeriod.periodNo}</ErgButton> : null}
         </Box>
       ) : null}
-      <Box sx={{ alignItems: "center", display: "flex", gap: 1, pb: 1.25, px: { md: 2, xs: 1.5 } }}>
-        <ErgSearchField onChange={(event) => m.setSearch(event.target.value)} placeholder="Tìm tên hoặc số thứ tự…" slotProps={{ htmlInput: { "aria-label": "Tìm học sinh theo tên hoặc số thứ tự" } }} value={m.search} />
-        <ErgIconButton label="Xuất Excel" onClick={m.exportExcel} sx={{ height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
-      </Box>
-      {notice ? <Alert severity="info" sx={{ borderRadius: 0 }}>{notice}</Alert> : null}
-      {roster}
-      <Typography color="text.secondary" component="p" sx={{ borderTop: `1px solid ${color.divider}`, px: { md: 2, xs: 1.5 }, py: 1 }} variant="caption">
+      {notice ? <Alert severity="info">{notice}</Alert> : null}
+      <Box sx={{ ...ergCardSx, overflow: "hidden" }}>{roster}</Box>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}>
+      <Typography color="text.secondary" component="p" sx={{ flex: "1 1 240px" }} variant="caption">
         {attendanceCopy.hint}<Box component="span" sx={{ display: { md: "inline", xs: "none" } }}> {attendanceCopy.shortcuts}</Box>
       </Typography>
-    </Box>
+      <ErgButton endIcon={<ChevronRightIcon />} onClick={() => void navigate({ href: teacherPath("/class-log") })} sx={{ color: "primary.main" }} variant="text">Mở sổ đầu bài</ErgButton>
+      </Box>
+    </>
   );
 }
 
@@ -118,7 +123,6 @@ const LoadError = ({ onRetry }: { onRetry: () => void }) => (
 /** /teacher/attendance: attendance by timetable period, saved together with the class-log entry. */
 export function PeriodAttendancePage() {
   const m = usePeriodAttendance();
-  const navigate = useNavigate();
   const [dropping, setDropping] = useState<UnsentAttendance | null>(null);
   const [view, setView] = useState<"period" | "sheet">("period");
 
@@ -129,7 +133,7 @@ export function PeriodAttendancePage() {
   else if (view === "period") body = <PeriodView group={m.group} m={m} period={m.period} />;
   else {
     body = (
-      <Box sx={{ ...cardSx, overflow: "hidden" }}>
+      <Box sx={{ ...ergCardSx, overflow: "hidden" }}>
         {m.rosterQuery.isError ? <LoadError onRetry={() => void m.rosterQuery.refetch()} /> : m.rosterQuery.isPending ? <Box aria-busy="true" sx={{ p: 2 }}><ErgLoadingSkeleton rows={4} /></Box> : (
           <AttendanceSheet
             className={m.group.className}
@@ -146,16 +150,24 @@ export function PeriodAttendancePage() {
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: { md: 3, xs: 2 } }}>
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: { sm: 1.5, xs: 1 } }}>
-        <Typography component="h1" sx={{ flex: "1 1 170px", order: { sm: 0, xs: -2 } }} variant="h1">{m.group ? `${attendanceCopy.title} ${m.group.className}` : attendanceCopy.title}</Typography>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: { md: 2, xs: 1.25 }, justifyContent: "space-between" }}>
+        <Box sx={{ flex: "1 1 240px", minWidth: 0 }}>
+          <Typography component="h1" sx={type.pageTitle}>{attendanceCopy.title}</Typography>
+          <Typography color="text.secondary" sx={{ fontSize: { md: type.pageLead.fontSize, xs: type.small.fontSize } }}>
+            {[`${weekdayVi(m.date)}, ${inputDateToVi(m.date)}`, m.group ? `Lớp ${m.group.className}` : "", m.group?.subjectName, m.students.length ? `${m.students.length} học sinh` : ""].filter(Boolean).join(" · ")}
+          </Typography>
+        </Box>
         {m.pendingCount > 0 ? <ErgStatusChip label={`${attendanceCopy.offlinePending} (${m.pendingCount})`} tone="warning" /> : null}
-        <Tabs aria-label="Kiểu xem" onChange={(_, value: "period" | "sheet") => setView(value)} sx={ergSegmentedTabsSx} value={view}>
-          <Tab label="Theo tiết" value="period" />
-          <Tab label="Bảng tổng" value="sheet" />
-        </Tabs>
-        <Box sx={{ width: 170 }}><AttendanceDateField onChange={m.setDate} value={m.date} /></Box>
-        <ErgButton onClick={() => void navigate({ href: teacherPath("/class-log") })} sx={{ order: { sm: 0, xs: -1 } }} variant="text">Xem cả tuần</ErgButton>
+        <Box sx={{ alignItems: "center", display: "flex", flex: { md: "none", xs: "1 1 100%" }, flexWrap: "wrap", gap: 1 }}>
+          <Tabs aria-label="Kiểu xem" onChange={(_, value: "period" | "sheet") => setView(value)} sx={{ ...ergSegmentedTabsSx, flex: { md: "none", xs: "1 1 100%" }, "& .MuiTab-root": { ...ergSegmentedTabsSx["& .MuiTab-root"], flex: { xs: 1, md: "none" } } }} value={view}>
+            <Tab label="Theo tiết" value="period" />
+            <Tab label="Bảng tổng" value="sheet" />
+          </Tabs>
+          <Box sx={{ flex: { md: "none", xs: 1 }, width: { md: 160, xs: "auto" } }}><AttendanceDateField onChange={m.setDate} value={m.date} /></Box>
+          <ErgButton disabled={view !== "period" || !m.students.length} onClick={m.exportExcel} startIcon={<FileDownloadIcon />} sx={{ display: { md: "inline-flex", xs: "none" } }} variant="outlined">Xuất Excel</ErgButton>
+          <ErgIconButton disabled={view !== "period" || !m.students.length} label="Xuất Excel" onClick={m.exportExcel} sx={{ display: { md: "none", xs: "inline-flex" }, height: 44, width: 44 }}><FileDownloadIcon /></ErgIconButton>
+        </Box>
       </Box>
       {m.unsent.map((item) => (
         <Alert

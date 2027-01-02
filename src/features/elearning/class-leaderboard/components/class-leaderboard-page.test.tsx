@@ -30,7 +30,9 @@ describe("ClassLeaderboardPage school scope", () => {
   it("opens on the class picked in the top bar (BUG-UI-004)", async () => {
     const value = { selectedSchoolId: "", selectedClass: { id: "b1" }, classes: [] } as unknown as LmsTeacherShellController;
     renderWithQuery(<LmsTeacherShellContext.Provider value={value}><ClassLeaderboardPage portal="lms" /></LmsTeacherShellContext.Provider>);
-    expect(await screen.findByText("Lớp 8B")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Thi đua · Lớp 8B" })).toBeTruthy();
+    // the top bar picks the class: no second picker on the page
+    expect(screen.queryByRole("combobox", { name: "Lớp" })).toBeNull();
     expect(api.board).toHaveBeenCalledWith("lms", "b1", "COURSE", expect.anything());
     expect(api.board).not.toHaveBeenCalledWith("lms", "a1", "COURSE", expect.anything());
   });

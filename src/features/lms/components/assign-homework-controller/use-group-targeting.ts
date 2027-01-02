@@ -18,6 +18,7 @@ export function useGroupTargeting({
   targetType,
   classes,
   fallbackStudents,
+  initialGroupId,
 }: {
   apiBacked: boolean;
   targetType: "grade" | "class" | "group";
@@ -25,9 +26,11 @@ export function useGroupTargeting({
   classes: ClassroomSnapshot[];
   /** Offline/mock roster used when the API is not available. */
   fallbackStudents: ReturnType<typeof resolveAssignHomeworkClassStudents>;
+  /** Group picked before the page opened («Giao bài» on Nhóm học sinh). */
+  initialGroupId?: string | null;
 }) {
   const [selectedGroupSource, setSelectedGroupSource] = useState(allGroupSourcesFilterValue);
-  const [selectedAssignmentGroupIds, setSelectedAssignmentGroupIds] = useState<Set<string>>(new Set());
+  const [selectedAssignmentGroupIds, setSelectedAssignmentGroupIds] = useState<Set<string>>(() => new Set(initialGroupId ? [initialGroupId] : []));
   const [previewAssignmentGroupId, setPreviewAssignmentGroupId] = useState<string | null>(null);
   const [groupStudentSearch, setGroupStudentSearch] = useState("");
   const [selectedGroupStudentIdsByGroup, setSelectedGroupStudentIdsByGroup] = useState<Record<string, string[]>>({});
@@ -71,7 +74,9 @@ export function useGroupTargeting({
     filteredPreviewAssignmentGroupStudents.length > 0 &&
     filteredPreviewAssignmentGroupStudents.every((student) => selectedGroupPopupStudentIds.has(student.id));
 
+  const groupsLoading = groupTargeting && studentGroupsQuery.isPending;
   useEffect(() => {
+    if (groupsLoading) return; // Nothing to check the picked groups against yet.
     if (selectedGroupSource !== allGroupSourcesFilterValue && !groupSourceOptions.includes(selectedGroupSource)) {
       setSelectedGroupSource(allGroupSourcesFilterValue);
     }
@@ -80,7 +85,7 @@ export function useGroupTargeting({
       const next = new Set(Array.from(current).filter((groupId) => validGroupIds.has(groupId)));
       return next.size === current.size ? current : next;
     });
-  }, [activeAssignmentGroups, groupSourceOptions, selectedGroupSource]);
+  }, [activeAssignmentGroups, groupSourceOptions, groupsLoading, selectedGroupSource]);
 
   const toggleAssignmentGroup = (groupId: string) => {
     const next = new Set(selectedAssignmentGroupIds);

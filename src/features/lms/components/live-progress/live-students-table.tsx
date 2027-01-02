@@ -6,6 +6,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTable } from "@/components/erg-mui/erg-table";
 import { letterGradeFromScore } from "@/domain/quiz/letter-grade";
@@ -67,10 +68,10 @@ export function LiveStudentsTable({ classWrong, onGrade, onOpen, reviewsOf, rows
           return (
             <TableRow key={row.id} hover>
               <TableCell>
-                <Button onClick={() => onOpen(row)} size="small" variant="text" sx={{ fontWeight: "fontWeightMedium", justifyContent: "flex-start", minWidth: 0, px: 0.5, textAlign: "left" }}>
+                <Button onClick={() => onOpen(row)} size="small" variant="text" sx={{ color: "text.primary", fontWeight: "fontWeightMedium", gap: 1.25, justifyContent: "flex-start", minWidth: 0, px: 0.5, textAlign: "left" }}>
+                  <ErgPersonAvatar name={row.name} size={32} />
                   {row.name}
                 </Button>
-                <Typography variant="caption" component="p" sx={{ color: "text.secondary", px: 0.5 }}>{row.className}</Typography>
               </TableCell>
               <TableCell>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>

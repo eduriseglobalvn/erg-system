@@ -52,10 +52,10 @@ export function useAssignHomeworkController({
   onCreateAssignment,
   onSelectClass,
 }: AssignHomeworkPageProps) {
-  const [step, setStep] = useState(1);
   const isMobile = useLmsMobileBreakpoint("(max-width: 767px)");
   const apiBacked = hasApiBase();
   // The server names each assignment after its topic; N > 1 copies become "<topic> (1)".."(N)".
+  const [initialGroupId] = useState(() => new URLSearchParams(window.location.search).get("group"));
   const [copies, setCopies] = useState(1);
   const subject = "Tiếng Anh";
   // Open from now: a fixed 08:00 locked out classes assigned before 8 a.m. (issue #132).
@@ -69,7 +69,7 @@ export function useAssignHomeworkController({
     return formatAssignDateTime(due, "23:59:59");
   });
   const [openDatePicker, setOpenDatePicker] = useState<"start" | "end" | null>(null);
-  const [targetType, setTargetType] = useState<"grade" | "class" | "group">("class");
+  const [targetType, setTargetType] = useState<"grade" | "class" | "group">(initialGroupId ? "group" : "class");
   // null until the teacher picks: the kind then follows the picked packages.
   const [pickedKind, setKind] = useState<AssignmentKind | null>(null);
   const [supplementary, setSupplementary] = useState(false);
@@ -163,7 +163,7 @@ export function useAssignHomeworkController({
     toggleGroupPreviewStudent,
     toggleAllGroupPreviewStudents,
     resetGroupPreviewStudents,
-  } = useGroupTargeting({ apiBacked, targetType, classes, fallbackStudents: classroomStudents });
+  } = useGroupTargeting({ apiBacked, targetType, classes, fallbackStudents: classroomStudents, initialGroupId });
 
   const { selectedStudentIds, setSelectedStudentIds, searchQuery, setSearchQuery, handleAssignmentClassChange } =
     useAssignmentClassSelection({
@@ -209,7 +209,7 @@ export function useAssignHomeworkController({
     }
   }, [availableSubjects, selectedSubjectId]);
 
-  // Open step 2 on the level the picked class studies; once per class, so a level the teacher picks afterwards stays.
+  // Show the level the picked class studies; once per class, so a level the teacher picks afterwards stays.
   const classLevelKey = useClassLevelIds(apiBacked ? assignmentClass?.schoolId : null, assignmentClass?.id).join("|");
   const [autoLevelClassId, setAutoLevelClassId] = useState("");
   useEffect(() => {
@@ -265,7 +265,7 @@ export function useAssignHomeworkController({
       : targetType === "grade" && selectedGradeClassIds.size === 0 ? "Vui lòng chọn ít nhất một lớp trong khối."
         : targetType === "group" && selectedAssignmentGroupIds.size === 0 ? "Vui lòng chọn ít nhất một nhóm học tập."
           : "";
-  // One-page (mobile) form: the first reason the assignment cannot be sent yet, "" when ready.
+  // The first reason the assignment cannot be sent yet, "" when ready.
   const formError = targetError || (selectedResourceIds.size === 0 ? "Vui lòng chọn ít nhất một bài tập." : "");
 
   const kind =
@@ -275,17 +275,6 @@ export function useAssignHomeworkController({
         .filter((item) => selectedResourceIds.has(item.id))
         .map((item) => item.kind),
     );
-
-  const handleNext = () => {
-    if (targetError) {
-      setValidationError(targetError);
-      return;
-    }
-    setValidationError("");
-    // The kind shown on step 1 is what the teacher agreed to: picking a test package on step 2 must not flip it unseen.
-    if (pickedKind === null) setKind(kind);
-    setStep((currentStep) => Math.min(2, currentStep + 1));
-  };
 
   const selectedSubject = availableSubjects.find((item) => item.id === selectedSubjectId) ?? availableSubjects[0];
   const selectedLevel = selectedSubject?.levels.find((item) => item.id === selectedLevelId) ?? selectedSubject?.levels[0];
@@ -373,8 +362,6 @@ export function useAssignHomeworkController({
     selectedClass,
     onBack,
     onCreateAssignment,
-    step,
-    setStep,
     copies,
     setCopies,
     startDate,
@@ -479,7 +466,6 @@ export function useAssignHomeworkController({
     toggleGroupPreviewStudent,
     toggleAllGroupPreviewStudents,
     resetGroupPreviewStudents,
-    handleNext,
     formError,
     selectedSubject,
     selectedLevel,

@@ -1,4 +1,5 @@
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
@@ -14,7 +15,8 @@ import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
+import { ErgEmptyState, ErgErrorState, ErgLoadingSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
@@ -69,11 +71,16 @@ function AllAttempts({ board }: { board: Board }) {
           <TableBody>
             {rows.map((attempt) => (
               <TableRow key={attempt.id} hover>
-                <TableCell component="th" scope="row" sx={stickySx}>{names.get(attempt.studentId) ?? "Học sinh"}</TableCell>
+                <TableCell component="th" scope="row" sx={stickySx}>
+                  <Box sx={{ alignItems: "center", display: "flex", gap: 1.25 }}>
+                    <Box sx={{ display: { sm: "block", xs: "none" } }}><ErgPersonAvatar name={names.get(attempt.studentId) ?? "Học sinh"} size={32} /></Box>
+                    {names.get(attempt.studentId) ?? "Học sinh"}
+                  </Box>
+                </TableCell>
                 <TableCell>{titleOf(attempt)}</TableCell>
-                <TableCell>{isTestingAttempt(attempt) ? "Kiểm tra" : "Luyện tập"}</TableCell>
+                <TableCell><ErgStatusChip dot={false} label={isTestingAttempt(attempt) ? "Kiểm tra" : "Luyện tập"} tone={isTestingAttempt(attempt) ? "error" : "info"} /></TableCell>
                 {showTopic ? <TableCell>{attempt.topicName || "–"}</TableCell> : null}
-                <TableCell align="right">
+                <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightMedium", whiteSpace: "nowrap" }}>
                   {scoreText(attempt.score)}{attempt.maxScore === null || attempt.maxScore === undefined ? "" : ` / ${scoreText(attempt.maxScore)}`}
                   {awaitsGrading(attempt) ? <Typography component="div" variant="caption" sx={{ color: "text.secondary" }}>Chờ chấm</Typography> : null}
                 </TableCell>

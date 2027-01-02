@@ -1,9 +1,5 @@
 import { useContext, useState } from "react";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import LocalFireDepartmentRoundedIcon from "@mui/icons-material/LocalFireDepartmentRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -22,11 +18,11 @@ import { toast } from "sonner";
 import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgLiveIndicator, useLiveRefresh } from "@/components/erg-mui/erg-live-indicator";
-import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
-import { ErgStatTile } from "@/components/erg-mui/erg-stat-tile";
+import { ErgStatCards } from "@/components/erg-mui/erg-card-parts";
 import { formatViNumber } from "@/domain/student-tier/tiers";
 import { PodiumArena } from "@/features/elearning/class-leaderboard/components/podium-arena";
 import { ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { LmsTeacherShellContext } from "@/features/lms/components/lms-teacher-shell-context";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import {
@@ -37,7 +33,7 @@ import {
 } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { ClassLeaderboardTable } from "@/features/elearning/class-leaderboard/components/class-leaderboard-table";
 import { ClassPetRoster } from "@/features/elearning/class-leaderboard/components/class-pet-roster";
-import { ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
+import { ClassRankSide, ClassRankSummary } from "@/features/elearning/class-leaderboard/components/class-rank-summary";
 import { ClassXpDetail } from "@/features/elearning/class-leaderboard/components/class-xp-detail";
 import { RankRunningEvents } from "@/features/elearning/class-leaderboard/components/rank-running-events";
 import { RankSeasonSettings } from "@/features/elearning/class-leaderboard/components/rank-season-settings";
@@ -48,6 +44,7 @@ import { useIsStudentPreview } from "@/platform/auth/hooks/use-student-preview";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const t = ergEnterpriseTokens;
+const TITLES: Record<View, string> = { xp: "Thi đua", rank: "Bậc xếp hạng", detail: "Chi tiết XP", pet: "PET của lớp", settings: "Mùa & sự kiện" };
 const groupSx = { alignItems: { sm: "center" }, display: "flex", flexDirection: { xs: "column", sm: "row" }, flexWrap: { sm: "wrap" }, gap: 2, minWidth: 0 } as const;
 // Tabs that do not fit (the phone) swipe sideways, without a scrollbar (!important beats the inline overflow MUI sets).
 const tabsFitSx = {
@@ -106,6 +103,8 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
     queryFn: ({ signal }) => loadClassLeaderboard(portal, classId, "COURSE", signal),
   });
   const enabled = classes?.find((item) => item.id === classId)?.leaderboardEnabled ?? true;
+  // The top bar already picks the class of a teacher; the pickers stay for admin and for "every class".
+  const showClassPick = !allClassesView && !shellClassId;
   const showSwitch = view !== "settings" && view !== "pet";
   const showPreview = canPreview && Boolean(classId);
 
@@ -130,26 +129,30 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
   const className = classes?.find((item) => item.id === classId)?.name;
 
   return (
-    <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader
-        primaryAction={<ErgLiveIndicator at={updatedAt} />}
-        title="Thi đua"
-        description={(
-          <Box component="span" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }}>
-            Xếp theo bậc rank của học sinh, không dùng điểm số.
-            <Tooltip title={RULE}>
-              <IconButton aria-label="Cách tính XP" size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
-            </Tooltip>
-          </Box>
-        )}
-      />
-      {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { xl: 74, md: 132, xs: 293 }, mb: 2 }} /> : null}
+    <TeacherPageFrame
+      actions={(
+        <>
+          <ErgLiveIndicator at={updatedAt} />
+          {showPreview ? <Button variant="outlined" href={studentPreviewHref(classId)} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>Xem như học sinh</Button> : null}
+        </>
+      )}
+      title={className && !allClassesView ? `${TITLES[view]} · ${className}` : TITLES[view]}
+      description={(
+        <Box component="span" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }}>
+          {view === "pet" ? "Mỗi em nuôi con gì, trứng ấm tới đâu." : "Xếp theo bậc rank của học sinh, không dùng điểm số."}
+          <Tooltip title={RULE}>
+            <IconButton aria-label="Cách tính XP" size="small"><InfoOutlinedIcon fontSize="small" /></IconButton>
+          </Tooltip>
+        </Box>
+      )}
+    >
+      {allClasses.isPending ? <ErgSkeleton sx={{ borderRadius: `${t.radius.card}px`, height: { md: 44, xs: 92 } }} /> : null}
       {classes?.length ? (
-        <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: t.color.divider, borderRadius: `${t.radius.card}px`, mb: 2, p: 2 }}>
+        <Box>
           {/* Two groups that wrap when the bar has no room for one row; the phone stacks everything. */}
           <Box sx={groupSx}>
             <Box sx={groupSx}>
-              {!allClassesView && grades.length > 1 ? (
+              {showClassPick && grades.length > 1 ? (
                 <ErgSelect
                   label="Khối"
                   onChange={(event) => setGrade(String(event.target.value))}
@@ -159,7 +162,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                   value={grades.includes(grade) ? grade : ""}
                 />
               ) : null}
-              {allClassesView ? null : (
+              {!showClassPick ? null : (
                 <ErgSelect
                   label="Lớp"
                   onChange={(event) => setPicked({ scopeKey, classId: String(event.target.value) })}
@@ -179,7 +182,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                 {portal === "lcms" ? <Tab value="settings" label="Mùa & sự kiện" /> : null}
               </Tabs>
             </Box>
-            {showSwitch || showPreview ? (
+            {showSwitch ? (
               <Box sx={[groupSx, { ml: { sm: "auto" } }]}>
                 {view === "xp" ? <Typography noWrap variant="body2" sx={{ color: "text.secondary" }}>{`Rank ${leaderboardSeasonLabel().toLowerCase()}`}</Typography> : null}
                 {showSwitch ? (
@@ -201,7 +204,6 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
                     </Tooltip>
                   </Box>
                 ) : null}
-                {showPreview ? <Button variant="outlined" href={studentPreviewHref(classId)} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>Xem như học sinh</Button> : null}
               </Box>
             ) : null}
           </Box>
@@ -226,14 +228,21 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
         <ClassRankSummary portal={portal} classId={classId} schoolId={schoolId} />
       ) : entries.length ? (
         <Stack spacing={2}>
-          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
-            <ErgStatTile icon={<BoltRoundedIcon />} label="Tổng XP lớp" value={formatViNumber(totalXp)} />
-            <ErgStatTile icon={<GroupsRoundedIcon />} label="XP trung bình / bạn" value={formatViNumber(Math.round(totalXp / entries.length))} tone="success" />
-            <ErgStatTile icon={<LocalFireDepartmentRoundedIcon />} label="Đang giữ chuỗi" value={`${onStreak} / ${entries.length}`} progress={(onStreak / entries.length) * 100} tone="warning" />
-            <ErgStatTile icon={<HourglassEmptyRoundedIcon />} label="Chưa nộp bài nào" value={notHandedIn} hint="Trong năm học này" tone={notHandedIn ? "danger" : "success"} />
-          </Box>
+          <ErgStatCards
+            items={[
+              { label: "Tổng XP lớp", value: formatViNumber(totalXp) },
+              { label: "XP trung bình mỗi em", value: formatViNumber(Math.round(totalXp / entries.length)) },
+              { label: "Đang giữ chuỗi ngày", value: `${onStreak} / ${entries.length}` },
+              { label: "Chưa nộp bài nào", value: notHandedIn, hint: "trong năm học này", tone: "danger" },
+            ]}
+          />
+          <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", "@media (min-width: 1280px)": { gridTemplateColumns: "minmax(0, 1fr) 320px" } }}>
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
           {hasPodium ? <PodiumArena entries={entries} subtitle={`Xếp theo rank · ${leaderboardSeasonLabel().toLowerCase()}`} title={className ? `Top 3 lớp ${className}` : "Top 3 của lớp"} /> : null}
           <ClassLeaderboardTable all entries={entries} skipPodium={hasPodium} total={entries.length} />
+            </Stack>
+            <Box sx={{ display: "grid", gap: 2, minWidth: 0 }}><ClassRankSide portal={portal} classId={classId} schoolId={schoolId} /></Box>
+          </Box>
           {entries.some((entry) => entry.tierKey) ? null : (
             <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có học sinh nào được xếp bậc — bậc được cập nhật ngay sau mỗi lần nộp bài.</Typography>
           )}
@@ -241,7 +250,7 @@ export function ClassLeaderboardPage({ portal }: { portal: GraphQlPortal }) {
       ) : (
         <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Lớp chưa có học sinh" description="Khi lớp có học sinh, bảng xếp hạng sẽ hiện ở đây." />
       )}
-    </Box>
+    </TeacherPageFrame>
   );
 }
 
