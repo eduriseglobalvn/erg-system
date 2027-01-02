@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
+import { toast } from "sonner";
 
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
@@ -17,11 +18,16 @@ import { AdminSupportMessage } from "./admin-support-message";
 /** A reported message with the 10 before and after it: all that IT and homeroom teachers may read of a private thread. */
 export function AdminReportDetail({ portal, reportId, onResolved }: { portal: GraphQlPortal; reportId: string; onResolved: () => void }) {
   const queryClient = useQueryClient();
-  const detail = useQuery({ queryKey: [...chatKeys.reports, reportId], queryFn: ({ signal }) => loadReport(portal, reportId, signal) });
+  // Silent, like the lists: a failed refetch after a failed resolve must not add a second toast.
+  const detail = useQuery({ meta: { silent: true }, queryKey: [...chatKeys.reports, reportId], queryFn: ({ signal }) => loadReport(portal, reportId, signal) });
   const resolve = useMutation({
     mutationFn: () => resolveReport(portal, reportId),
     onSuccess: () => {
       onResolved();
+      refreshQuery(queryClient, chatKeys.reports);
+    },
+    onError: () => {
+      toast.error("Chưa đánh dấu được «Đã xử lý». Vui lòng thử lại.");
       refreshQuery(queryClient, chatKeys.reports);
     },
   });

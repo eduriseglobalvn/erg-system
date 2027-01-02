@@ -109,6 +109,6 @@ function TicketsTab() {
 }
 
 function ReportsTab() {
-  const reports = useQuery({ queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
+  const reports = useQuery({ meta: { silent: true }, queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
   return <ReportBoard empty="Không có tin nào cần xử lý." portal="lcms" query={reports} />;
 }

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { ApiClientError, isForbiddenError } from "@/lib/api-client/errors";
+import { ApiClientError } from "@/lib/api-client/errors";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 
@@ -9,9 +9,8 @@ import { chatKeys, loadReports } from "./chat-api";
 // shortcut: nothing pushes new reports; poll until a topic exists.
 const POLL_MS = 30_000;
 
-/** A GraphQL refusal arrives with HTTP 200 and the code inside the error list. */
+/** Only the server's own refusal: HTTP 200 with the code in the error list. A transport 403 (proxy, tenant) is a failure. */
 function isForbidden(error: unknown) {
-  if (isForbiddenError(error)) return true;
   const details = error instanceof ApiClientError ? error.details : null;
   return Array.isArray(details) && details.some((item) => (item as { extensions?: { code?: unknown } })?.extensions?.code === "FORBIDDEN");
 }

@@ -21,7 +21,7 @@ export function ReportBoard({ portal, query, empty, emptyDescription, extra }: {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   return (
     <MasterDetail
-      detail={selectedId ? <AdminReportDetail key={selectedId} onResolved={() => setSelectedId(null)} portal={portal} reportId={selectedId} /> : null}
+      detail={selectedId ? <AdminReportDetail key={selectedId} onResolved={() => setSelectedId((current) => (current === selectedId ? null : current))} portal={portal} reportId={selectedId} /> : null}
       empty={empty}
       emptyDescription={emptyDescription}
       error={query.isError}

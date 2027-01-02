@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { getAuthScope } from "@/platform/auth/api/auth-storage";
 
 import { chatKeys, loadReports, type ChatReport } from "../api/chat-api";
 import { useTeacherReports } from "../api/teacher-reports-query";
@@ -28,7 +29,8 @@ export function TeacherReportsPage() {
   // shortcut: the server has no "handled only" list, so it is cut from the newest 100.
   const done = useQuery({
     enabled: tab === "done" && Array.isArray(open.data),
-    queryKey: [...chatKeys.reports, "done"],
+    queryKey: [...chatKeys.reports, "done", getAuthScope().accountId],
+    meta: { silent: true },
     queryFn: async ({ signal }) => (await loadReports("lms", false, signal)).filter((report) => report.resolvedAt),
   });
   return (
@@ -45,7 +47,7 @@ export function TeacherReportsPage() {
           {tab === "open" ? (
             <ReportBoard empty="Không có tin nào cần xử lý" emptyDescription="Khi học sinh lớp bạn chủ nhiệm báo cáo một tin nhắn, tin đó hiện ở đây." extra={rowExtra} key="open" portal="lms" query={open} />
           ) : (
-            <ReportBoard empty="Chưa có tin nào đã xử lý" extra={rowExtra} key="done" portal="lms" query={done} />
+            <ReportBoard empty="Chưa có tin nào đã xử lý" extra={rowExtra} key="done" portal="lms" query={open.data ? done : open} />
           )}
         </>
       )}

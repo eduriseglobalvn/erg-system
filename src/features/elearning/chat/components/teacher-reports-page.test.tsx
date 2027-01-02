@@ -1,4 +1,4 @@
-import { focusManager, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -29,14 +29,14 @@ beforeEach(() => {
   vi.mocked(loadReports).mockResolvedValue([report]);
   vi.mocked(loadReport).mockResolvedValue({ report, context: [message], people: [report.sender!] });
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
 
 function Badge() {
   return <output aria-label="badge">{useTeacherReports(true).data?.length ?? "hidden"}</output>;
 }
 function renderPage() {
   // The app's own caches, so a toast or a retry the app would do shows up here too.
-  const client = new QueryClient({ queryCache: new QueryCache({ onError: reportQueryError }), defaultOptions: appQueryClient.getDefaultOptions() });
+  const client = new QueryClient({ queryCache: new QueryCache({ onError: reportQueryError }), mutationCache: new MutationCache(appQueryClient.getMutationCache().config), defaultOptions: appQueryClient.getDefaultOptions() });
   render(<QueryClientProvider client={client}><Badge /><TeacherReportsPage /></QueryClientProvider>);
   return client;
 }
@@ -124,4 +124,73 @@ it.each([[false, "smooth"], [true, "auto"]] as const)("scrolls only the message 
   expect(scrollTo).toHaveBeenCalledTimes(1);
   vi.unstubAllGlobals();
   delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo;
+});
+
+it.each([["loading", () => new Promise<ChatReport[]>(() => {}), null], ["failed", async () => { throw new ApiClientError("boom", "BAD", 400); }, "Không tải được danh sách"]] as const)(
+  "does not call the handled tab empty while the open list is %s", async (_, load, shown) => {
+    vi.mocked(loadReports).mockImplementation(load);
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: "Đã xử lý" }));
+    if (shown) expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText("Chưa có tin nào đã xử lý")).not.toBeInTheDocument();
+  });
+
+it("does not take a transport 403 for a missing permission", async () => {
+  vi.mocked(loadReports).mockRejectedValue(new ApiClientError("Tenant mismatch", "FORBIDDEN", 403));
+  renderPage();
+  expect(await screen.findByText("Không tải được danh sách")).toBeInTheDocument();
+  expect(screen.queryByText(/không có quyền/)).not.toBeInTheDocument();
+});
+
+it("never asks again after a refusal, however long the page stays open", async () => {
+  vi.useFakeTimers();
+  vi.mocked(loadReports).mockRejectedValue(forbidden);
+  renderPage();
+  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+  expect(loadReports).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the report picked since, when an earlier slow one is marked handled", async () => {
+  const second = { ...report, id: "r2", reason: "Chê bạn" } as ChatReport;
+  vi.mocked(loadReports).mockResolvedValue([report, second]);
+  vi.mocked(loadReport).mockImplementation(async (_portal, id) => ({ report: id === "r2" ? second : report, context: [message], people: [] }));
+  let finish = (_: boolean) => {};
+  vi.mocked(resolveReport).mockImplementationOnce(() => new Promise<boolean>((resolve) => { finish = resolve; }));
+  renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Đã xử lý" }));
+  fireEvent.click(screen.getByRole("button", { name: /Chê bạn/ }));
+  await screen.findByText("Lý do: Chê bạn");
+  await act(async () => { finish(true); });
+  expect(screen.getByText("Lý do: Chê bạn")).toBeInTheDocument();
+});
+
+it("tells once, in Vietnamese, that marking failed and asks the server again", async () => {
+  vi.mocked(resolveReport).mockRejectedValueOnce(new ApiClientError("Failed to fetch", "NETWORK_ERROR", 0));
+  renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
+  const button = await screen.findByRole("button", { name: "Đã xử lý" });
+  vi.mocked(loadReports).mockClear().mockRejectedValue(new ApiClientError("Failed to fetch", "BAD", 400));
+  vi.mocked(loadReport).mockClear().mockRejectedValue(new ApiClientError("Failed to fetch", "BAD", 400));
+  fireEvent.click(button);
+  await waitFor(() => expect(loadReport).toHaveBeenCalled());
+  await waitFor(() => expect(loadReports).toHaveBeenCalled());
+  await act(async () => {});
+  expect(toastError).toHaveBeenCalledTimes(1);
+  expect(toastError.mock.calls[0]![0]).toBe("Chưa đánh dấu được «Đã xử lý». Vui lòng thử lại.");
+});
+
+it("does not show the last account's handled reports to the next one", async () => {
+  const done = { ...report, resolvedAt: "2026-12-23T01:00:00Z" } as ChatReport;
+  vi.mocked(loadReports).mockImplementation(async (_portal, openOnly) => (openOnly === false ? [done] : []));
+  const client = renderPage();
+  fireEvent.click(await screen.findByRole("tab", { name: "Đã xử lý" }));
+  await screen.findByRole("button", { name: /Nói tục/ });
+  cleanup();
+  account.id = "t2";
+  vi.mocked(loadReports).mockImplementation((_portal, openOnly) => (openOnly === false ? new Promise(() => {}) : Promise.resolve([])));
+  render(<QueryClientProvider client={client}><TeacherReportsPage /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("tab", { name: "Đã xử lý" }));
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: /Nói tục/ })).not.toBeInTheDocument();
 });

@@ -28,7 +28,7 @@ import {
   resolveSection,
 } from "@/features/lms/components/lms-teacher-shell-config";
 import { useLmsTeacherNavigation } from "@/features/lms/components/use-lms-teacher-navigation";
-import { useTeacherReports } from "@/features/elearning/chat/api/teacher-reports-query";
+import { useTeacherReportCount } from "@/features/lms/components/use-teacher-report-count";
 import { useLmsTeacherNotifications } from "@/features/lms/components/use-lms-teacher-notifications";
 import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -71,13 +71,7 @@ export function useLmsTeacherShellController() {
     queryFn: ({ signal }) => loadUnreadCount("lms", signal),
     enabled: apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.write_self", "elearning.discussion.moderate", "support.ticket.manage"),
   }).data ?? 0;
-  // Asked after the first paint, so the menu badge never delays the first screen.
-  const [painted, setPainted] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setPainted(true), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-  const reportCount = useTeacherReports(painted && apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.moderate", "support.ticket.manage")).data?.length;
+  const reportCount = useTeacherReportCount(apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.moderate", "support.ticket.manage"));
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
     [apiBacked, bootstrapQuery.data?.schools],
@@ -215,9 +209,7 @@ export function useLmsTeacherShellController() {
     void navigate({ replace: true, to: "/login" });
   }
 
-  function handleSchoolChange(e: { target: { value: string } }) {
-    selectSchool(e.target.value);
-  }
+  const handleSchoolChange = (e: { target: { value: string } }) => selectSchool(e.target.value);
 
   function handleClassChange(e: { target: { value: string } }) {
     const newClassId = e.target.value;
