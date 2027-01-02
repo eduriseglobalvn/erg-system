@@ -10,6 +10,10 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "«PET của lớp» có thêm cột «Trứng chưa nở»: thấy em nào đang ấp trứng, ấm bao nhiêu độ và lần cuối ấm thêm. Lịch sử ví của học sinh giờ ghi lý do khi bài nộp được 0 xu. Khoá chat của lớp có tác dụng ngay, học sinh không cần tải lại trang.",
+      note: "Nói với học sinh: «Bài được 0 xu thì mở Cửa hàng, bấm Lịch sử để xem lý do. Trứng đủ ấm thì bấm vào PET rồi chọn Mở trứng.»",
+    },
+    {
       text: "PET của học sinh: mỗi ngày còn bài chưa nộp chỉ trừ 20% no bụng một lần (trước đây ngày có bài quá hạn bị trừ 40% hoặc hơn). Cho ăn xong, độ no không còn tụt ngay vì ngày hôm trước chưa trừ. Mục «Gần đây» trong Cửa hàng ghi rõ ngày nào bị trừ.",
       note: "Nói với học sinh: «Cho ăn được thêm 25%, nhưng hết ngày còn bài chưa nộp thì PET giảm 20%. Nộp hết bài thì PET không đói.»",
     },
