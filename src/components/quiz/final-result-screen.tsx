@@ -3,7 +3,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
+import visuallyHidden from "@mui/utils/visuallyHidden";
 import type { ReactNode } from "react";
 
 import { toQuestionResults } from "@/components/quiz/review/review-model";
@@ -14,6 +16,9 @@ import type { Attempt, Question, QuizResultDisplay } from "@/domain/quiz/types";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
 const { success, error, warning, neutral } = ergEnterpriseTokens.statusTint;
+
+/** Diameter of the score ring. */
+const RING = 160;
 
 // Scores are sums of floats (820.2299999999999): show at most 2 decimals.
 const scoreFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -90,61 +95,93 @@ function ScoredResult({ attempt, questions, resultDisplay, onReview, onReviewQue
   const gradable = canGradeLocally(questions) && !attempt.resultsUnknown;
   const showReview = gradable && resultDisplay.showReviewButton;
   const letter = letterGradeFromPercent(percent);
-  const answeredCount =results.filter((r) => !r.skipped).length;
+  const answeredCount = results.filter((r) => !r.skipped).length;
   // While answers still await a teacher, "not passed" is not final: do not tell the learner to try again.
   const resultMessage = attempt.passed ? resultDisplay.passMessage : pendingCount > 0 ? "Bài làm đã được ghi nhận, còn câu đang chờ giáo viên chấm." : resultDisplay.failMessage;
 
-  return (
-    <Box sx={{ display: "grid", gap: 3, mx: "auto", maxWidth: 720, px: 2, py: 3, width: "100%" }}>
-      <Box sx={{ display: "grid", gap: 1, justifyItems: "center", textAlign: "center" }}>
-        <Typography component="h2" variant="h5">{resultMessage}</Typography>
-        <Typography data-testid="result-score" variant="h4" color="primary">
-          {scoreFormat.format(attempt.totalScore ?? 0)}/{scoreFormat.format(attempt.maxScore)}
-        </Typography>
-        <Typography color="text.secondary" variant="body2">
-          {gradable
-            ? `${Math.round(percent)}% · Đúng ${correctCount} · Sai ${wrongCount}${pendingCount ? ` · Chờ chấm ${pendingCount}` : ""} · Chưa làm ${rows.length - correctCount - wrongCount - pendingCount - surveyCount}`
-            : `${Math.round(percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}
-        </Typography>
-        {letter ? <Typography color="text.secondary" variant="body2">Xếp loại: {letter}</Typography> : null}
-      </Box>
+  const blankCount = rows.length - correctCount - wrongCount - pendingCount - surveyCount;
+  const scoreText = `${scoreFormat.format(attempt.totalScore ?? 0)}/${scoreFormat.format(attempt.maxScore)}`;
+  const tiles = [
+    { label: "Đúng", tint: success, value: correctCount },
+    { label: "Sai", tint: error, value: wrongCount },
+    ...(pendingCount ? [{ label: "Chờ chấm", tint: warning, value: pendingCount }] : []),
+    { label: "Chưa làm", tint: neutral, value: blankCount },
+  ];
 
-      {summary}
-      {banner}
+  return (
+    <Box sx={{ alignItems: "start", display: "grid", gap: 3, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: gradable ? "minmax(0, 1fr) minmax(260px, 340px)" : "minmax(0, 1fr)" }, mx: "auto", maxWidth: gradable ? 1040 : 720, px: { xs: 0, md: 2 }, py: { xs: 0, md: 2 }, width: "100%" }}>
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+        <Box sx={{ display: "grid", gap: 1, justifyItems: "center", textAlign: "center" }}>
+          <Box sx={{ display: "grid", height: RING, placeItems: "center", position: "relative", width: RING }}>
+            <CircularProgress aria-hidden size={RING} sx={{ color: ergEnterpriseTokens.color.divider, inset: 0, position: "absolute" }} thickness={4} value={100} variant="determinate" />
+            <CircularProgress aria-hidden color={attempt.passed ? "success" : "primary"} size={RING} sx={{ inset: 0, position: "absolute", "& .MuiCircularProgress-circle": { strokeLinecap: "round" } }} thickness={4} value={Math.min(100, Math.max(0, percent))} variant="determinate" />
+            <Box sx={{ px: 2 }}>
+              <Typography data-testid="result-score" variant={scoreText.length > 8 ? "h6" : "h4"}>{scoreText}</Typography>
+              {letter ? <Typography color="text.secondary" variant="caption">Xếp loại: {letter}</Typography> : null}
+            </Box>
+          </Box>
+          <Typography component="h2" variant="h5">{resultMessage}</Typography>
+          {gradable ? (
+            <>
+              <Typography sx={visuallyHidden}>{`${Math.round(percent)}% · Đúng ${correctCount} · Sai ${wrongCount}${pendingCount ? ` · Chờ chấm ${pendingCount}` : ""} · Chưa làm ${blankCount}`}</Typography>
+              <Typography aria-hidden color="text.secondary" variant="body2">{`${Math.round(percent)}% số điểm`}</Typography>
+            </>
+          ) : <Typography color="text.secondary" variant="body2">{`${Math.round(percent)}% · Đã làm ${answeredCount}/${rows.length} câu`}</Typography>}
+        </Box>
+
+        {gradable ? (
+          <Box aria-hidden sx={{ display: "grid", gap: 1, gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+            {tiles.map(({ label, tint, value }) => (
+              <Box key={label} sx={{ bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.card}px`, color: tint.color, px: 0.5, py: 1.25, textAlign: "center" }}>
+                <Typography sx={{ fontVariantNumeric: "tabular-nums" }} variant="h5">{value}</Typography>
+                <Typography component="p" variant="caption">{label}</Typography>
+              </Box>
+            ))}
+          </Box>
+        ) : null}
+
+        {summary}
+        {banner}
+
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, flexWrap: "wrap", gap: 1, justifyContent: "center", "& > .MuiButton-root": { minHeight: 44 } }}>
+          {/* One contained per page: Làm lại first, else Xem lại bài làm, else Về danh sách. */}
+          {onRetry ? <Button variant="contained" onClick={onRetry}>Làm lại</Button> : null}
+          {showReview ? (
+            // Fixed label (P3 L08): opens ReviewLayout; the old author label ("XEM LẠI BÀI") is no longer shown.
+            <Button variant={onRetry ? "outlined" : "contained"} onClick={onReview}>Xem lại bài làm</Button>
+          ) : null}
+          {extraActions}
+          <Button variant={onRetry || showReview ? "text" : "contained"} onClick={onBackToList}>Về danh sách</Button>
+        </Box>
+        <Typography color="text.secondary" sx={{ textAlign: "center" }} variant="body2">{resultDisplay.thankYouMessage}</Typography>
+      </Box>
 
       {gradable ? (
-      <Box component="ol" aria-label="Kết quả từng câu" sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))", listStyle: "none", m: 0, p: 0 }}>
-        {rows.map(({ question, index, state }) => {
-          const tint = state === "correct" ? success : state === "wrong" ? error : state === "partial" ? warning : neutral;
-          const label = state === "correct" ? "đúng" : state === "partial" ? "đúng một phần" : state === "wrong" ? "sai" : state === "pending" ? "chờ giáo viên chấm" : state === "survey" ? "đã trả lời" : "chưa làm";
-          return (
-            <li key={question.id}>
-              <ButtonBase
-                aria-label={`Câu ${index + 1}: ${label}. Xem lại`}
-                data-state={state}
-                onClick={() => onReviewQuestion(index)}
-                sx={{ alignItems: "center", bgcolor: tint.bg, borderRadius: 1, color: tint.color, display: "flex", gap: 0.5, justifyContent: "center", minHeight: 44, width: "100%" }}
-              >
-                {state === "correct" ? <CheckIcon fontSize="small" /> : state === "wrong" ? <CloseIcon fontSize="small" /> : null}
-                <Typography component="span" variant="body2">Câu {index + 1}</Typography>
-              </ButtonBase>
-            </li>
-          );
-        })}
-      </Box>
+        <Box sx={{ border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: 2 }}>
+          <Typography component="h3" variant="subtitle1">Từng câu</Typography>
+          <Typography color="text.secondary" variant="caption">Bấm vào câu để xem lại</Typography>
+          <Box component="ol" aria-label="Kết quả từng câu" sx={{ display: "grid", gap: 0.75, gridTemplateColumns: "repeat(auto-fill, minmax(52px, 1fr))", listStyle: "none", m: 0, mt: 1.5, p: 0 }}>
+            {rows.map(({ question, index, state }) => {
+              const tint = state === "correct" ? success : state === "wrong" ? error : state === "partial" ? warning : neutral;
+              const label = state === "correct" ? "đúng" : state === "partial" ? "đúng một phần" : state === "wrong" ? "sai" : state === "pending" ? "chờ giáo viên chấm" : state === "survey" ? "đã trả lời" : "chưa làm";
+              return (
+                <li key={question.id}>
+                  <ButtonBase
+                    aria-label={`Câu ${index + 1}: ${label}. Xem lại`}
+                    data-state={state}
+                    onClick={() => onReviewQuestion(index)}
+                    sx={{ alignItems: "center", bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: tint.color, display: "flex", gap: 0.25, justifyContent: "center", minHeight: 44, width: "100%" }}
+                  >
+                    {/* The mark says right or wrong without the colour. */}
+                    {state === "correct" ? <CheckIcon sx={{ fontSize: ergEnterpriseTokens.size.iconSm }} /> : state === "wrong" ? <CloseIcon sx={{ fontSize: ergEnterpriseTokens.size.iconSm }} /> : null}
+                    <Typography component="span" sx={{ fontVariantNumeric: "tabular-nums" }} variant="subtitle2">{index + 1}</Typography>
+                  </ButtonBase>
+                </li>
+              );
+            })}
+          </Box>
+        </Box>
       ) : null}
-
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "center" }}>
-        {/* One contained per page: Làm lại first, else Xem lại bài làm, else Về danh sách. */}
-        {onRetry ? <Button variant="contained" onClick={onRetry}>Làm lại</Button> : null}
-        {showReview ? (
-          // Fixed label (P3 L08): opens ReviewLayout; the old author label ("XEM LẠI BÀI") is no longer shown.
-          <Button variant={onRetry ? "outlined" : "contained"} onClick={onReview}>Xem lại bài làm</Button>
-        ) : null}
-        {extraActions}
-        <Button variant={onRetry || showReview ? "text" : "contained"} onClick={onBackToList}>Về danh sách</Button>
-      </Box>
-      <Typography color="text.secondary" sx={{ textAlign: "center" }} variant="body2">{resultDisplay.thankYouMessage}</Typography>
     </Box>
   );
 }

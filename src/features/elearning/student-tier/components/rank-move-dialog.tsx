@@ -70,7 +70,7 @@ export function RankMoveDialog({ move, studentName, open, onClose, onUseFrame, o
   const demoted = move.kind === "DEMOTED";
   // A frame unlocks on reaching a tier, so offer it for a promotion into a new tier.
   const newTier = !demoted && from !== to;
-  const title = demoted ? `Bạn xuống ${toLabel}` : newTier ? `Lên bậc ${TIER_NAMES[to]}!` : `Lên ${toLabel}!`;
+  const title = demoted ? `Bạn xuống ${toLabel}` : `Chúc mừng! Bạn đã lên ${toLabel}`;
   const lead = demoted ? "Làm thêm bài để lấy lại: làm đúng, nộp đúng hạn được cộng XP; nộp trễ hay bỏ bài bị trừ." : newTier ? `${SERIES_TIERS.includes(to) ? "Bạn thắng chuỗi thăng hạng" : "Đủ XP, bạn"} lên bậc mới. Tiếp tục nộp bài đúng hạn nhé.` : `Đủ ${divisionXp(from ?? to) ?? 100} XP, bạn lên cấp mới. Tiếp tục nộp bài đúng hạn nhé.`;
   return (
     <Dialog

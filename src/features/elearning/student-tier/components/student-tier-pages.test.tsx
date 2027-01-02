@@ -95,7 +95,7 @@ describe("RankPage (H15)", () => {
   it("shows the promotion series under the bar while it runs", async () => {
     api.loadMyRank.mockResolvedValue(IN_SERIES);
     renderWithQuery(<RankPage accountId="r9" studentName="Nguyễn Minh Anh" />);
-    expect(await screen.findByText("Chuỗi thăng hạng 3 bài, mỗi bài từ 8 điểm là thắng. Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Bạc 4. Thua thêm 2 bài là rớt chuỗi, XP về nửa thanh.")).toBeTruthy();
+    expect(await screen.findByText("Chuỗi thăng hạng 3 trận, từ 8 điểm là thắng. Đã thắng 1, thua 0. Thắng thêm 1 trận là lên Bạc 4. Thua thêm 2 trận là rớt chuỗi, XP về nửa thanh.")).toBeTruthy();
   });
 
   it("shows a top-10 Cao thủ as Thách đấu with uncapped XP", async () => {
@@ -147,7 +147,7 @@ describe("GradeRankBoardPage", () => {
 
   it("asks the server for the class or system board and names it", async () => {
     renderWithQuery(<GradeRankBoardPage accountId="g3" gradeLabel="khối 7" scope="SYSTEM" />);
-    expect(await screen.findByRole("list", { name: "Xếp hạng hệ thống khối 7" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "Toàn hệ thống khối 7" })).toBeTruthy();
     expect(api.loadGradeRankBoard).toHaveBeenLastCalledWith(50, "SYSTEM", expect.anything());
     renderWithQuery(<GradeRankBoardPage accountId="g4" scope="CLASS" />);
     expect(await screen.findByRole("list", { name: "Rank lớp" })).toBeTruthy();
@@ -166,7 +166,7 @@ describe("RankMoveDialog (H16)", () => {
 
   it("celebrates a promotion into a new tier and offers its frame", () => {
     renderWithQuery(<RankMoveDialog {...base} move={PROMOTED} />);
-    expect(screen.getByText("Lên bậc Bạc!")).toBeTruthy();
+    expect(screen.getByText("Chúc mừng! Bạn đã lên Bạc 4")).toBeTruthy();
     expect(screen.getByText("Đồng 1")).toBeTruthy();
     expect(screen.getAllByText("Bạc 4").length).toBeGreaterThan(0);
     expect(screen.getByText("Khung viền Bạc đã mở")).toBeTruthy();
@@ -176,7 +176,7 @@ describe("RankMoveDialog (H16)", () => {
 
   it("names a promotion within the tier and a demotion calmly", () => {
     const { unmount } = renderWithQuery(<RankMoveDialog {...base} move={{ ...PROMOTED, fromKey: "bac", fromDivision: 3, toDivision: 2 }} />);
-    expect(screen.getByText("Lên Bạc 2!")).toBeTruthy();
+    expect(screen.getByText("Chúc mừng! Bạn đã lên Bạc 2")).toBeTruthy();
     expect(screen.queryByText(/Khung viền/)).toBeNull();
     unmount();
     renderWithQuery(<RankMoveDialog {...base} move={{ ...PROMOTED, kind: "DEMOTED", fromKey: "bac", fromDivision: 3, toDivision: 4 }} />);

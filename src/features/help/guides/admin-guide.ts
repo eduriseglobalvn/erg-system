@@ -108,7 +108,8 @@ const adminGuide: HelpGuide = {
       title: "Hỗ trợ",
       steps: [
         { text: "«Hệ thống» → «Hỗ trợ» → «Báo lỗi»: các lỗi giáo viên và học sinh gửi cho IT. Mở từng báo lỗi để xem trang, trình duyệt và nội dung; chọn người xử lý và nhấn «Đổi trạng thái» khi xong." },
-        { text: "«Hệ thống» → «Hỗ trợ» → «Tin bị báo cáo»: tin nhắn bị người dùng báo cáo, kèm tên, lớp và trường của người nói. Đọc lý do và đoạn tin, xử lý xong thì nhấn «Đã xử lý»." },
+        { text: "«Học tập» → «Quản lý chat» → «Tin bị báo cáo»: đọc lý do và đoạn tin, rồi chọn không vi phạm, nhắc nhở, khoá chat 1, 3, 7 ngày hoặc khoá đến khi mở lại. Hệ thống gợi ý mức theo số lần vi phạm. Nhắc nhở và khoá đều ẩn tin, báo cho học sinh và giáo viên chủ nhiệm." },
+        { text: "«Quản lý chat» còn có: học sinh đang bị khoá (mở lại tại đây), khoá chat theo trường hoặc từng lớp, và danh sách từ cấm học sinh không gửi được." },
       ],
     },
     {
@@ -120,7 +121,7 @@ const adminGuide: HelpGuide = {
         { text: "«Duyệt đơn»: tài khoản Quản trị, Giám đốc và Phòng đào tạo duyệt được mọi loại đơn, một người duyệt là xong. Mở từng đơn, đọc lý do, rồi nhấn «Duyệt» hoặc «Từ chối». Duyệt nhầm thì mở lại đơn và nhấn «Thu hồi đơn», công ngày đó được tính lại." },
         { text: "Sửa công một ngày bị sai: vào «Bảng công», nhấn vào ô ngày của người đó, sửa giờ vào hoặc giờ ra, ghi lý do rồi «Lưu sửa công».", note: "Giáo viên nhận được thông báo và mọi lần sửa đều có nhật ký. Kỳ đã chốt thì phải «Mở lại kỳ» trước." },
         { text: "«Bảng công» và «Công tiết dạy»: xem tổng công theo tháng. Có thể «Xuất Excel»." },
-        { text: "Chốt tháng: hệ thống báo trước nếu còn người trong hạn giải trình (31 ngày kể từ ngày thiếu) hoặc còn tiết chưa báo giảng. Chỉ nhấn «Vẫn chốt» khi chắc chắn; tháng công tiết dạy đã chốt vẫn có «Mở lại tháng»." },
+        { text: "Chốt tháng: hệ thống báo trước nếu còn người trong hạn giải trình (31 ngày kể từ ngày thiếu) hoặc còn tiết chưa ghi sổ đầu bài. Chỉ nhấn «Vẫn chốt» khi chắc chắn; tháng công tiết dạy đã chốt vẫn có «Mở lại tháng»." },
         { text: "«Cấu hình chấm công»: ca làm và chính sách công dùng chung cả công ty; địa điểm theo từng cơ sở; ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
       ],
     },

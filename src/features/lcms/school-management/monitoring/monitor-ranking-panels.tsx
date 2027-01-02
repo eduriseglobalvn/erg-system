@@ -58,7 +58,7 @@ export function MonitorRankingPanel({ view }: { view: MonitorView }) {
               <TableCell align="right">Làm bài</TableCell>
               <TableCell align="right">Điểm tốt</TableCell>
               <TableCell align="right">Điểm TB</TableCell>
-              <TableCell align="right">Báo giảng</TableCell>
+              <TableCell align="right">Sổ đầu bài</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -106,7 +106,7 @@ export function MonitorVersusPanel({ view }: { view: MonitorView }) {
     { format: formatPercent, label: "Làm bài", rate: didRate },
     { format: formatPercent, label: "Điểm tốt", rate: goodRate },
     { format: formatPercent1, label: "Đi học", rate: attendanceRate },
-    { format: formatPercent, label: "Báo giảng đúng hạn", rate: lessonLogRate },
+    { format: formatPercent, label: "Ghi sổ đầu bài đúng hạn", rate: lessonLogRate },
   ];
   return (
     <SchoolPanel title={`So với trung bình ${view.allSchools.length} trường`}>

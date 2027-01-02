@@ -34,7 +34,7 @@ describe("rankStatusLabel", () => {
     expect(rankStatusLabel({ ...base, tierKey: "dong", division: 2, lp: 45 })).toBe("Đồng 2 · 45 XP");
   });
   it("shows the promotion series instead while one runs", () => {
-    expect(rankStatusLabel({ tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2 })).toBe("Chuỗi thăng hạng 1–0, còn 2 bài");
+    expect(rankStatusLabel({ tierKey: "dong", division: 1, lp: 100, inSeries: true, seriesWins: 1, seriesLosses: 0, seriesGamesLeft: 2 })).toBe("Chuỗi thăng hạng 1–0, còn 2 trận");
   });
   it("starts a new student at Gỗ 4 · 0 XP", () => {
     expect(rankStatusLabel({ ...base, tierKey: "go", division: 4, lp: 0 })).toBe("Gỗ 4 · 0 XP");

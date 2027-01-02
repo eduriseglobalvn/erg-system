@@ -25,14 +25,27 @@ const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }
 // A preview's day, else the date (the CSS only reads its day/evening ending; newYearTheme stays out of the shell).
 const wallDay = () => (activeStaffPhase() ? (activePreview?.date ?? new Date().getDate()) : null);
 
-/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
+const SignInPaneLines = lazy(() => import("@/platform/auth/components/sign-in-pane-lines").then((m) => ({ default: m.SignInPaneLines })));
+
+/** Beside the sign-in form on a wide screen, a band above it on a phone; only outside the seasons, which bring their own art. */
+function SignInPane() {
+  return (
+    <Box className="erg-auth-pane" component="aside">
+      <Typography component="p" sx={{ typography: { xs: "h2", lg: "h1" } }}>Học mỗi ngày,<br />tiến bộ từng tuần.</Typography>
+      {/* The height of the three lines, so the heading does not move when they arrive. */}
+      <Box sx={{ display: { xs: "none", lg: "block" }, minHeight: 152, mt: 4 }}><Suspense fallback={null}><SignInPaneLines /></Suspense></Box>
+    </Box>
+  );
+}
+
+/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads; the sign-in page has the blue pane instead (mock approved 02/01/2027). In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
 export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
   const phase = useStaffNewYearPhase();
   const day = useSyncExternalStore(subscribeSeasonClock, wallDay);
   const time = useNoelTime();
   const noel = useNoelPhase() !== null;
   return (
-    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : null} newYear={day === null ? null : day + time} noel={noel} signIn={signIn}>
+    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : signIn && day === null && !noel ? <SignInPane /> : null} newYear={day === null ? null : day + time} noel={noel} signIn={signIn}>
       {/* Always here, so the form is not remounted when the season starts or ends on an open screen. */}
       <ThemeProvider theme={(outer: Theme) => (phase ? createErgTheme("new-year") : outer)}>{children}</ThemeProvider>
     </NoelAuthBackdrop>

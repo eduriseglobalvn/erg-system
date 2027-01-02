@@ -25,7 +25,7 @@ vi.mock("../api/chat-api", async (actual) => ({
 }));
 
 const message = (id: string, senderId: string, body: string) =>
-  ({ id, senderId, body, conversationId: "c1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, createdAt: "2026-12-22T13:12:00Z" }) as ChatMessage;
+  ({ id, senderId, body, conversationId: "c1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, hidden: false, createdAt: "2026-12-22T13:12:00Z" }) as ChatMessage;
 
 const conversation = (extra: Partial<ChatConversation> = {}) => ({
   id: "c1", kind: "DIRECT", title: "Trần Bảo Ngọc", unreadCount: 0, readOnly: false, supportStatus: null, assigneeUserId: null,
@@ -172,7 +172,7 @@ describe("chat", () => {
     render(
       <StudentSidebar
         activePage="overview" initials="HS" name="Học sinh" signedIn todoCount={0} unreadCount={0} messageUnreadCount={3}
-        data={{ challenger: false, grandmaster: false, className: "", division: null, rank: null, rankLabel: null, streakDays: null, streakNudge: null, tier: null }}
+        data={{ challenger: false, grandmaster: false, className: "", division: null, rank: null, rankLabel: null, handInDays: null, streakDays: null, streakNudge: null, xp: null, tier: null }}
         onAccountOpen={vi.fn()} onPageChange={onPageChange} onSignOut={vi.fn()}
       />,
     );

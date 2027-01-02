@@ -50,7 +50,7 @@ it("showsWaitingTicketsAndWhoSentThem", async () => {
 
 it("aLongMessageWithoutSpacesIsCutInTheQueueAndWrapsInTheTicket", async () => {
   const long = "x".repeat(500);
-  const message = { id: "m1", senderId: "u1", body: long, conversationId: "s1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, createdAt: "2026-12-22T13:12:00Z" } as ChatMessage;
+  const message = { id: "m1", senderId: "u1", body: long, conversationId: "s1", attachments: [], attachmentIds: [], link: null, reactions: [], myReaction: null, hidden: false, createdAt: "2026-12-22T13:12:00Z" } as ChatMessage;
   const [ticket] = await loadSupportQueue("lcms", {});
   vi.mocked(loadSupportQueue).mockResolvedValue([{ ...ticket, lastMessage: message }]);
   vi.mocked(loadMessages).mockResolvedValue([message]);

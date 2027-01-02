@@ -93,7 +93,7 @@ function YearPanel({ current, years }: { current?: Year; years: Year[] }) {
               {canUpdate ? <Button disabled={!changed || endBeforeStart(dates) || isSaving} onClick={() => void updateYear(current.id, current.version, toInput(dates))} variant="outlined">Lưu ngày</Button> : null}
             </Box>
             <Typography color="text.secondary" variant="caption">
-              Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học{current.startsOn ? "." : "; chưa đặt ngày thì tính từ 01/09."}
+              Tuần 1 của sổ đầu bài và lịch dạy là tuần chứa ngày bắt đầu năm học; ngày đó là thứ Bảy hoặc Chủ nhật thì tính từ tuần kế tiếp.{current.startsOn ? "" : " Chưa đặt ngày thì tính từ 01/09."}
             </Typography>
             {/* Rare and hard to undo: kept apart from the date fields, in the danger colour, each behind a confirmation. */}
             {canUpdate ? <Box aria-label="Thao tác cuối năm" component="section" sx={{ borderTop: 1, borderColor: "divider", display: "flex", flexWrap: "wrap", gap: 1, pt: 2 }}>

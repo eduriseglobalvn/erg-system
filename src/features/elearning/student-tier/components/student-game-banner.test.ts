@@ -39,10 +39,10 @@ test("a rank pause comes first; the countdown is in days, hours and minutes", ()
 test("a promotion series says what wins it and what ends it, and comes back after each game", () => {
   const series = { tierKey: "lb", division: 1, lp: 2200, inSeries: true, seriesWins: 1, seriesLosses: 2, seriesGames: 5 };
   const [notice] = gameNotices({ paused: false, series }, now);
-  expect(notice).toMatchObject({ id: "series:lb:5:1-2", badge: ["1–2", "CHUỖI"], title: "Thắng 3 trong 5 bài để lên Kim cương 4", cta: "work" });
-  expect(notice.text).toBe("Đã thắng 1, thua 2. Thắng thêm 2 bài là lên Kim cương 4. Thua thêm 1 bài là rớt chuỗi, XP về nửa thanh.");
+  expect(notice).toMatchObject({ id: "series:lb:5:1-2", badge: ["1–2", "CHUỖI"], title: "Thắng 3 trong 5 trận để lên Kim cương 4", cta: "work" });
+  expect(notice.text).toBe("Đã thắng 1, thua 2. Thắng thêm 2 trận là lên Kim cương 4. Thua thêm 1 trận là rớt chuỗi, XP về nửa thanh.");
   const [three] = gameNotices({ paused: false, series: { ...series, tierKey: "bk", seriesLosses: 0, seriesGames: 3 } }, now);
-  expect(three.text).toBe("Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Lục bảo 4. Thua thêm 2 bài là rớt chuỗi, XP về nửa thanh.");
+  expect(three.text).toBe("Đã thắng 1, thua 0. Thắng thêm 1 trận là lên Lục bảo 4. Thua thêm 2 trận là rớt chuỗi, XP về nửa thanh.");
   expect(gameNotices({ paused: false, series: { ...series, inSeries: false } }, now)).toEqual([]);
   expect(gameNotices({ paused: true, series }, now).map((n) => n.id)).toEqual(["paused"]);
 });

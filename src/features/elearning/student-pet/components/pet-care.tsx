@@ -54,7 +54,7 @@ function eventText(e: PetEvent): [string, string] {
 }
 
 /** One card a day while fullness sits at 0%; from day 3 the PET sleeps until the next hand-in (owner 24/12/2026: it no longer leaves). */
-function HungerWarning({ pet, onDoAssignments }: { pet: StudentPet; onDoAssignments: () => void }) {
+function HungerWarning({ pet, canBuyFood, onDoAssignments }: { pet: StudentPet; canBuyFood: boolean; onDoAssignments: () => void }) {
   const name = petName(pet);
   const asleep = pet.hungryDays >= SLEEP_AFTER_DAYS;
   const today = formatDateVi(new Date()).slice(0, 5);
@@ -66,7 +66,7 @@ function HungerWarning({ pet, onDoAssignments }: { pet: StudentPet; onDoAssignme
           ? `${name} không mất đi đâu cả. Nộp 1 bài là ${name} thức dậy, no bụng về ${WAKE_FULLNESS}%. Trong lúc ngủ không có thưởng XP.`
           : pet.seeds > 0
             ? `No bụng 0%. Cho ${name} ăn 1 hạt ngay hôm nay ${today}.`
-            : `No bụng 0%, bạn hết hạt. Nộp 1 bài đúng hạn để có hạt rồi cho ${name} ăn trong hôm nay ${today}.`}
+            : canBuyFood ? `No bụng 0%, bạn hết hạt. Mua thức ăn ${FOOD.coins} xu ngay bên dưới, hoặc nộp 1 bài đúng hạn để có hạt.` : `No bụng 0%, bạn hết hạt. Nộp 1 bài đúng hạn để có hạt rồi cho ${name} ăn trong hôm nay ${today}.`}
       </Typography>
       <Stack direction="row" spacing={0.5}>
         {Array.from({ length: SLEEP_AFTER_DAYS }, (_, i) => (
@@ -149,7 +149,8 @@ export function PetCare({ pet, foodAction, busy, feeding, onFeed, onBuyFood, onD
               <Chip good={pet.bonusPct > 0}>{pet.bonusPct > 0 ? `Thưởng +${pet.bonusPct}% XP` : "Chưa thưởng XP"}</Chip>
             </Stack>
             <Typography variant="body2" color="text.secondary">Hết ngày mà còn bài chưa nộp thì no bụng giảm 20%, kể cả hôm đó đã cho ăn. Nộp hết bài thì không giảm.</Typography>
-            {pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} onDoAssignments={onDoAssignments} /> : null}
+            {pet.fullness === 0 && pet.hungryDays > 0 ? <HungerWarning pet={pet} canBuyFood={foodAction.kind === "buy"} onDoAssignments={onDoAssignments} /> : null}
+            {pet.fullness < 100 && pet.fullness + FOOD.fullness > 100 ? <Typography variant="body2">{name} gần no rồi: cho ăn lúc này chỉ thêm {100 - pet.fullness}%, không đủ {FOOD.fullness}%.</Typography> : null}
             <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
               <Stack spacing={0.5}>
                 <ErgButton loading={feeding} disabled={busy || pet.seeds < 1 || pet.fullness >= 100} onClick={onFeed} sx={{ minHeight: 44 }}>Cho ăn 1 hạt</ErgButton>

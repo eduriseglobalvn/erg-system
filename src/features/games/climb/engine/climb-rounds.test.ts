@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CLIMB_MAPS } from "@/features/games/climb/engine/climb-level";
-import { landingLedge, launchMeters } from "@/features/games/climb/engine/climb-rounds";
+import { heartsBack, inThrees, landingLedge, launchMeters, LEVELS } from "@/features/games/climb/engine/climb-rounds";
 
 describe("climb rounds", () => {
   it("pays more meters for more right answers", () => {
@@ -11,6 +11,15 @@ describe("climb rounds", () => {
       expect(new Set(paid).size).toBe(4);
     }
     expect(launchMeters("QUICK", 0, 40)).toBe(40);
+  });
+
+  it("pays every level the same for the same share, and more for each right answer", () => {
+    for (const { questions } of Object.values(LEVELS)) {
+      const paid = Array.from({ length: questions + 1 }, (_, correct) => launchMeters("START", inThrees(correct, questions), 0));
+      expect([paid[0], paid[questions]]).toEqual([4, 24]);
+      expect(paid).toEqual([...new Set(paid)].sort((a, b) => a - b));
+    }
+    expect([1, 3, 7].map(heartsBack)).toEqual([1, 3, 3]);
   });
 
   it("lands on the nearest ledge, not below the lowest allowed and not on the finish", () => {

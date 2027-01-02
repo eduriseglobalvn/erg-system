@@ -20,7 +20,7 @@ import { RankCompare, type RankBoardView } from "@/features/elearning/student-ti
 import { RankHistoryCard, RankRulesCard } from "@/features/elearning/student-tier/components/rank-history";
 import { FramesCard, RankLadder } from "@/features/elearning/student-tier/components/rank-ladder";
 import { getInitials } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
-import { TierError, TierHeader, TierLoading, TierProgress, cardSx } from "@/features/elearning/student-tier/components/tier-parts";
+import { TierError, TierHeader, TierLoading, cardSx, tierGroundSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { useMyRank, useMyRankHistory } from "@/features/elearning/student-tier/components/use-student-tier";
 import { asTier, emblemOf, lpProgress, nextRankStep, rankLpLabel, seriesNeedText } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -40,7 +40,7 @@ export type RankPageProps = {
 };
 
 function Cta({ onDoAssignments }: { onDoAssignments?: () => void }) {
-  return <ErgButton data-design="H15.cta" variant="contained" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onDoAssignments} sx={{ justifySelf: { xs: "stretch", md: "start" } }}>Làm bài lấy XP</ErgButton>;
+  return <ErgButton data-design="H15.cta" variant="contained" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onDoAssignments} sx={{ bgcolor: "background.paper", color: "text.primary", justifySelf: { xs: "stretch", md: "end" }, whiteSpace: "nowrap", "&:hover": { bgcolor: t.color.surfaceMuted } }}>Làm bài lấy XP</ErgButton>;
 }
 
 function Badge({ icon, children, color, bg }: { icon: ReactNode; children: string; color: string; bg: string }) {
@@ -48,7 +48,6 @@ function Badge({ icon, children, color, bg }: { icon: ReactNode; children: strin
 }
 
 function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments }: { me: MyRank; tier: TierKey; gradeLabel: string; phone: boolean; studentName: string; onDoAssignments?: () => void }) {
-  const tint = t.tierTint[tier];
   const next = nextRankStep(tier, me.division);
   // The backend keeps Gỗ 4 at 0 XP, and an active shield keeps division 4 from dropping a tier.
   // A student with no hand-ins has no division yet and stands on the floor, Gỗ 4.
@@ -56,37 +55,37 @@ function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments 
   const floor = tier === "go" && (me.division ?? 4) === 4;
   const shielded = me.shieldRemaining > 0 && me.division === 4;
   const below = floor ? "" : shielded ? " · có khiên nên không rớt bậc" : " · dưới 0 XP thì xuống cấp";
-  const caption = me.inSeries ? `Chuỗi thăng hạng ${me.seriesGames} bài, mỗi bài từ 8 điểm là thắng. ${seriesNeedText(me)}` : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
+  const caption = me.inSeries ? `Chuỗi thăng hạng ${me.seriesGames} trận, từ 8 điểm là thắng. ${seriesNeedText(me)}` : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
   return (
-    <Box data-design="H15.hero" sx={{ ...cardSx, background: `linear-gradient(120deg, ${tint.from} 0, ${t.color.surface} 55%)`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "1fr", md: "auto minmax(0,460px)" }, justifyContent: "space-between", overflow: "hidden", position: "relative" }}>
-      <Box sx={{ alignItems: "center", display: "flex", flexDirection: { xs: "column", md: "row" }, gap: phone ? 1 : 2.5, textAlign: { xs: "center", md: "left" } }}>
-        <ErgTierCrest division={me.division ?? 4} scale={phone ? 1.4 : 1.8} tier={emblemOf(tier, me.challenger, me.grandmaster) ?? tier}>
+    <Box data-design="H15.hero" sx={{ ...tierGroundSx(tier), alignItems: "center", borderRadius: `${t.radius.shell}px`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "auto minmax(0, 1fr) auto" }, overflow: "hidden", p: { xs: 2.5, md: 3 } }}>
+      <Box sx={{ display: "flex", justifyContent: "center" }}>
+        <ErgTierCrest division={me.division ?? 4} scale={phone ? 1.4 : 1.6} tier={emblemOf(tier, me.challenger, me.grandmaster) ?? tier}>
           <Avatar sx={{ bgcolor: "primary.main", color: "primary.contrastText", typography: "caption" }}>{getInitials(studentName) || "?"}</Avatar>
         </ErgTierCrest>
-        <Box sx={{ display: "grid", gap: { xs: 0.5, md: 1 }, justifyItems: { xs: "center", md: "start" } }}>
-          <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, color: t.tierTitle[tier], lineHeight: 1.1 }}>{me.challenger || me.grandmaster ? `${me.challenger ? RANK_NAMES.td : RANK_NAMES.dct} · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
-          {me.gradeRank ? <Typography sx={{ ...t.type.small, color: "text.secondary" }}>{`#${me.gradeRank} / ${me.gradeSize} ${gradeLabel}`}</Typography> : null}
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, justifyContent: { xs: "center", md: "flex-start" } }}>
-            {me.challenger ? <Badge icon={<EmojiEventsRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color="common.white" bg={t.medal.gold}>{me.gradeRank ? `Thách đấu #${me.gradeRank}` : "Thách đấu"}</Badge> : null}
-            {me.shieldRemaining > 0 ? <Badge icon={<ShieldRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color={t.statusTint.info.color} bg={t.statusTint.info.bg}>{`Khiên: còn ${me.shieldRemaining} bài không rớt bậc`}</Badge> : null}
-          </Box>
-        </Box>
       </Box>
-      <Box sx={{ alignContent: "center", display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gap: 1.5, minWidth: 0 }}>
+        <Box sx={{ display: "grid", gap: 0.75, justifyItems: { xs: "center", md: "start" }, textAlign: { xs: "center", md: "left" } }}>
+          <Typography component="p" data-design="H15.tierName" sx={{ ...t.type.display, lineHeight: 1.1 }}>{me.challenger || me.grandmaster ? `${me.challenger ? RANK_NAMES.td : RANK_NAMES.dct} · ${me.lp} XP` : rankLpLabel(tier, me.division, me.lp)}</Typography>
+          {me.gradeRank ? <Typography sx={t.type.small}>{`#${me.gradeRank} / ${me.gradeSize} ${gradeLabel}`}</Typography> : null}
+          {me.challenger ? <Badge icon={<EmojiEventsRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color="common.white" bg={t.medal.gold}>{me.gradeRank ? `Thách đấu #${me.gradeRank}` : "Thách đấu"}</Badge> : null}
+          {me.shieldRemaining > 0 ? <Badge icon={<ShieldRoundedIcon sx={{ fontSize: t.size.iconSm }} />} color={t.statusTint.info.color} bg={t.statusTint.info.bg}>{`Khiên: còn ${me.shieldRemaining} bài không rớt bậc`}</Badge> : null}
+        </Box>
         {next ? (
           <Box data-design="H15.segments">
-            <Box sx={{ alignItems: "baseline", display: "flex", gap: 1, justifyContent: "space-between", mb: 1 }}>
+            <Box sx={{ alignItems: "baseline", display: "flex", gap: 1, justifyContent: "space-between", mb: 0.75 }}>
               <Typography variant="subtitle2">{`Lên ${tierLabel(next.tier, next.division)}`}</Typography>
-              <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{`${me.lp} / ${cap} XP`}</Typography>
+              <Typography sx={{ whiteSpace: "nowrap" }} variant="caption">{`${me.lp} / ${cap} XP`}</Typography>
             </Box>
-            <TierProgress tier={tier} value={lpProgress(me.lp, tier)} height={12} />
-            <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.75 }}>{caption}</Typography>
+            <Box aria-hidden sx={{ bgcolor: "rgba(255,255,255,.28)", borderRadius: `${t.radius.chip}px`, height: 12, overflow: "hidden" }}>
+              <Box sx={{ bgcolor: "common.white", borderRadius: "inherit", height: "100%", width: `${Math.round(Math.min(1, Math.max(0, lpProgress(me.lp, tier))) * 100)}%` }} />
+            </Box>
+            <Typography sx={{ display: "block", mt: 0.75 }} variant="caption">{caption}</Typography>
           </Box>
         ) : (
-          <Typography sx={{ ...t.type.small, color: "text.secondary" }}>Cao thủ không còn cấp: XP cộng dồn. Top 10 XP của khối được danh hiệu Thách đấu, hạng 11–50 là Đại cao thủ.</Typography>
+          <Typography sx={t.type.small}>Cao thủ không còn cấp: XP cộng dồn. Top 10 XP của khối được danh hiệu Thách đấu, hạng 11–50 là Đại cao thủ.</Typography>
         )}
-        <Cta onDoAssignments={onDoAssignments} />
       </Box>
+      <Cta onDoAssignments={onDoAssignments} />
     </Box>
   );
 }

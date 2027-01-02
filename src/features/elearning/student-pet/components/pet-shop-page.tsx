@@ -19,7 +19,7 @@ import { PetShopStage } from "@/features/elearning/student-pet/components/pet-sh
 import { FOOD, itemRarity, myPets, PETS_SHOWN, RARITY_LABELS, ROAM_FROM_STAGE, roamOn, setRoamOn, SHOP_ITEMS, SLOT_LABELS, toggleWorn, type PetClip } from "@/features/elearning/student-pet/pet-model";
 import { ergEnterpriseTokens as tokens } from "@/themes/erg-enterprise-tokens";
 
-type Props = { accountId: string; pet: StudentPet; mobile: boolean; onDoAssignments: () => void };
+type Props = { accountId: string; pet: StudentPet; mobile: boolean; onDoAssignments: () => void; /** The shelf it opens on. */ firstShelf?: ShopShelf };
 
 const PLAY_MS = 2200;
 
@@ -31,11 +31,11 @@ function cardAction(item: { key: string; coins: number; gems: number }, wallet: 
 }
 
 /** The student's PET page (menu "Cửa hàng"): the PET on its stage, and beside it (under it on a phone) one shelf: its care, the wearables it tries on right there, eggs, the collection. */
-export default function PetShopPage({ accountId, pet, mobile, onDoAssignments }: Props) {
+export default function PetShopPage({ accountId, pet, mobile, onDoAssignments, firstShelf = "pet" }: Props) {
   const queryClient = useQueryClient();
   const key = studentWalletKeys.mine(accountId);
   const wallet = useQuery({ queryKey: key, queryFn: ({ signal }) => loadMyWallet(signal), refetchOnMount: "always" });
-  const [shelf, setShelf] = useState<ShopShelf>("pet");
+  const [shelf, setShelf] = useState<ShopShelf>(firstShelf);
   const [filter, setFilter] = useState<SlotFilter>("all");
   const [trying, setTrying] = useState<string | null>(null);
   const [roaming, setRoaming] = useState(() => roamOn(accountId));

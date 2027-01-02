@@ -1,6 +1,6 @@
 query ElearningDiscussionModerationClasses {
   elearning {
-    discussionModerationClasses { id name schoolName }
+    discussionModerationClasses { id name schoolName postCount hiddenCount }
   }
 }
 

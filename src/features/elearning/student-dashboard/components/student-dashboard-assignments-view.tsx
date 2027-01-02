@@ -13,14 +13,15 @@ import { ErgEmptyState, ErgLoadingSkeleton } from "@/components/erg-mui/erg-feed
 import { ErgTabCount, ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { useOfficeWorkQuery, type OfficeWork } from "@/features/elearning/student-dashboard/api/office-work-api";
-import { OverdueBoard } from "@/features/elearning/student-dashboard/components/student-assignment-overdue";
-import { SubmittedBoard } from "@/features/elearning/student-dashboard/components/student-assignment-submitted";
+import { OverdueList, OverdueNotice, StreakNote } from "@/features/elearning/student-dashboard/components/student-assignment-overdue";
+import { SubmittedList, SubmittedSummary } from "@/features/elearning/student-dashboard/components/student-assignment-submitted";
+import { KindSection } from "@/features/elearning/student-dashboard/components/student-assignment-section";
 import { StudentOfficeWork } from "@/features/elearning/student-dashboard/components/student-office-work";
 import { TodoBoard } from "@/features/elearning/student-dashboard/components/student-assignment-todo";
 import { StudentNewYearListSlot } from "@/features/elearning/student-dashboard/components/student-new-year-slot";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
-import { isHandedIn, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { groupTodo, isHandedIn, ofKind, opensLabel, pickFocus, todoHeadline } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { officeTab } from "@/features/elearning/student-dashboard/utils/office-work";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { useServerNow } from "@/lib/server-clock";
@@ -33,6 +34,8 @@ const TABS: { key: AssignmentFilter; label: string; empty: string }[] = [
   { key: "overdue", label: "Quá hạn", empty: "Không có bài nào quá hạn." },
 ];
 const ALL_SUBJECTS = "";
+/** Kiểm tra always comes first. */
+const KINDS = ["TEST", "PRACTICE"] as const;
 const SUBMITTED_SUBTITLE = "Điểm của từng bài là lần nộp gần nhất. Bấm “Xem bài làm” để xem từng câu đúng, sai.";
 
 export function filterAssignments(assignments: StudentDashboardAssignment[], filter: AssignmentFilter) {
@@ -67,7 +70,7 @@ function SearchBox({ placeholder, value, onChange, mobile, hint }: { placeholder
   );
 }
 
-/** Bài tập (canvas H10/H09/H11 web, H02c/H02b/H02d mobile): status tabs, subject chips, one board per tab. */
+/** Bài tập (canvas H10/H09/H11 web, H02c/H02b/H02d mobile): status tabs, subject chips, then Kiểm tra and Luyện tập as two sections. */
 export function AssignmentsView({ assignments, copy, failed = false, hasMore = false, initialFilter = "todo", loading = false, loadingMore = false, mobile = false, officePortal = "elearning", officeWork = [], onAskTeacher, onLoadMore, onOpenAssignment }: {
   assignments: StudentDashboardAssignment[];
   copy: DashboardCopy;
@@ -98,6 +101,9 @@ export function AssignmentsView({ assignments, copy, failed = false, hasMore = f
   const needle = foldSearchText(query);
   const list = lists[filter].filter((a) => (!activeSubject || a.subjectLabel === activeSubject) && (!needle || foldSearchText(`${a.title} ${a.subjectLabel ?? ""}`).includes(needle)));
   const office = officeWork.filter((work) => officeTab(work, now) === filter);
+  const focus = filter === "todo" ? pickFocus(list, now) : undefined;
+  // Without a card the first assignment that can be started carries the page's contained button.
+  const containedId = focus ? undefined : groupTodo(list, now).flatMap((group) => group.items).find((a) => a.quizId && !opensLabel(a, now))?.id;
   const subtitle = filter === "submitted" ? SUBMITTED_SUBTITLE : todoHeadline(lists.todo, now);
   const search = <SearchBox hint={filter !== "submitted"} mobile={mobile} onChange={setQuery} placeholder={filter === "submitted" ? "Tìm bài đã nộp" : "Tìm bài tập"} value={query} />;
   return (
@@ -128,10 +134,22 @@ export function AssignmentsView({ assignments, copy, failed = false, hasMore = f
           </Tabs>
         ) : null}
       </Box>
-      <StudentOfficeWork items={office} now={now} portal={officePortal} />
-      {filter === "todo" ? <TodoBoard items={list} mobile={mobile} now={now} onOpen={onOpenAssignment} /> : null}
-      {filter === "submitted" && (list.length || !office.length) ? <SubmittedBoard items={list} mobile={mobile} onOpen={onOpenAssignment} /> : null}
-      {filter === "overdue" ? <OverdueBoard items={list} mobile={mobile} now={now} onAsk={() => onAskTeacher?.()} onOpen={onOpenAssignment} /> : null}
+      {filter === "submitted" ? <SubmittedSummary items={list} mobile={mobile} /> : null}
+      {filter === "overdue" && list.length ? <OverdueNotice count={list.length} mobile={mobile} /> : null}
+      {KINDS.map((kind) => {
+        const items = ofKind(list, kind);
+        const practical = office.filter((work) => (work.kind === "testing") === (kind === "TEST"));
+        if (!items.length && !practical.length) return null;
+        return (
+          <KindSection count={items.length + practical.length} key={kind} kind={kind} mobile={mobile}>
+            {items.length && filter === "todo" ? <TodoBoard containedId={containedId} focusId={focus?.id} items={items} kind={kind} mobile={mobile} now={now} onOpen={onOpenAssignment} /> : null}
+            {items.length && filter === "submitted" ? <SubmittedList items={items} mobile={mobile} onOpen={onOpenAssignment} /> : null}
+            {items.length && filter === "overdue" ? <OverdueList items={items} mobile={mobile} now={now} onAsk={() => onAskTeacher?.()} onOpen={onOpenAssignment} /> : null}
+            <StudentOfficeWork items={practical} now={now} portal={officePortal} />
+          </KindSection>
+        );
+      })}
+      {filter === "overdue" && list.length ? <StreakNote mobile={mobile} /> : null}
       {list.length === 0 && lists[filter].length > 0 ? <ErgEmptyState description="Thử từ khoá khác hoặc bỏ lọc môn." icon={<AssignmentOutlined />} title="Không tìm thấy bài phù hợp" /> : null}
       {loading && !assignments.length ? <ErgLoadingSkeleton rows={4} /> : lists[filter].length === 0 && !office.length ? <ErgEmptyState description={filter === "todo" && lists.overdue.length ? `Không còn bài nào đang mở. Bạn còn ${lists.overdue.length} bài quá hạn, xem ở tab «Quá hạn».` : TABS.find((tab) => tab.key === filter)?.empty} icon={<AssignmentOutlined />} title="Chưa có bài trong mục này" /> : null}
       {hasMore && onLoadMore ? <ErgButton loading={loadingMore} onClick={onLoadMore} sx={{ alignSelf: "center" }} variant="outlined">Xem thêm bài</ErgButton> : null}

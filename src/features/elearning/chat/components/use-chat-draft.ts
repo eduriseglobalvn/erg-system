@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 
+import { ApiClientError } from "@/lib/api-client/errors";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { QuizImageRejectedError } from "@/lib/media/quiz-image";
 
@@ -10,6 +11,9 @@ export const MAX_BODY = 4000;
 export const MAX_IMAGES = 3;
 
 type Payload = { body: string; attachmentIds: string[]; idempotencyKey: string };
+
+/** The server refused the text, so sending the same again cannot work. `message` is already reworded on student screens. */
+const isBannedWord = (error: unknown) => error instanceof ApiClientError && error.serverMessage.includes("CHAT_BANNED_WORD");
 
 /** A text + images draft and its send, shared by the composer and the bug report: retries, limits and error text. */
 export function useChatDraft<T>(portal: GraphQlPortal, deliver: (payload: Payload) => Promise<T>, onSent: (result: T) => void) {
@@ -48,7 +52,7 @@ export function useChatDraft<T>(portal: GraphQlPortal, deliver: (payload: Payloa
     tooLong: body.length > MAX_BODY,
     imagesFull: images.length >= MAX_IMAGES,
     pending: send.isPending,
-    errorText: send.isError ? (send.error instanceof QuizImageRejectedError ? send.error.message : "Chưa gửi được. Bấm gửi để thử lại.") : null,
+    errorText: send.isError ? (send.error instanceof QuizImageRejectedError ? send.error.message : isBannedWord(send.error) ? "Tin có từ không phù hợp, em sửa lại nhé." : "Chưa gửi được. Bấm gửi để thử lại.") : null,
     submit: () => send.mutate(),
     setText: (value: string) => edit(() => setText(value)),
     removeImage: (index: number) => edit(() => setImages(images.filter((_, i) => i !== index))),

@@ -130,6 +130,7 @@ const ADMIN_EXTRA_PERMISSIONS: Record<string, Pick<RoutePermissionEntry, "resour
   "employees/teacher-absence": { resource: "timekeeping", action: "approve", permission: "timekeeping.approve" },
   // Student discussions: tenant admins moderate every class (scope is enforced by the backend).
   discussion: { resource: "discussion", action: "moderate", permission: "elearning.discussion.moderate" },
+  chat: { resource: "chat", action: "manage", permission: "support.ticket.manage" },
   support: { resource: "support", action: "manage", permission: "support.ticket.manage" },
   leaderboard: { resource: "leaderboard", action: "manage", permission: "elearning.leaderboard.manage" },
   "self-practice": { resource: "self-practice", action: "manage", permission: "curriculum.manage" },

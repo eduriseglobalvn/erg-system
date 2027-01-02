@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { classLogQueryKeys } from "@/features/class-log/api/class-log-query-keys";
 import { useSchoolManagement } from "@/features/lcms/school-management/hooks/use-school-management";
 import { getSchoolOperations, updateSchool } from "@/features/lcms/school-management/api/school-management-api";
 import { ApiClientError } from "@/lib/api-client";
@@ -14,6 +15,7 @@ vi.mock("@/features/lcms/school-management/api/school-management-api", async (im
   getSchoolDirectory: vi.fn().mockResolvedValue({ items: [{ id: "a" }, { id: "b" }] }),
   getSchoolOperations: vi.fn().mockResolvedValue(null),
   bulkEnrollSchoolStudents: vi.fn().mockResolvedValue({ items: [] }),
+  updateAcademicYear: vi.fn().mockResolvedValue({}),
   updateSchool: vi.fn().mockRejectedValue(new (await import("@/lib/api-client")).ApiClientError("moved", "CONFLICT", 409, "SCHOOL_LOCATION_CHANGED")),
 }));
 
@@ -53,6 +55,20 @@ describe("useSchoolManagement selection", () => {
 
     rerender({ id: "c" });
     await waitFor(() => expect(result.current.selectedSchoolId).toBe("c"));
+  });
+});
+
+describe("useSchoolManagement school year", () => {
+  it("drops the week numbers and PPCT read before the first day of the year was changed", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useSchoolManagement("a"), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+
+    await act(() => result.current.updateYear("y1", 1, { startsOn: "2026-09-07" }));
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: classLogQueryKeys.all });
   });
 });
 

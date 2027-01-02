@@ -41,7 +41,7 @@ import { enCopy, viCopy } from "@/features/elearning/student-dashboard/component
 import { STUDENT_PAGE_TITLES, type DashboardCopy, type StudentDockPageKey, type StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { StudentWorkSwitch } from "@/features/elearning/student-dashboard/components/student-work-switch";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, pickPriorityAssignment, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
+import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { hasApiBase } from "@/lib/api-client";
@@ -79,6 +79,7 @@ export function StudentDashboardWorkspaceRuntime() {
   const surface = useDashboardSurface();
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
+  const [shopShelf, setShopShelf] = useState<ComponentProps<typeof PetShopPage>["firstShelf"]>("pet"); // the PET's own links may open another
   const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
   const [activePage, setActivePage] = useState<StudentPageKey>(() => {
     if (typeof window === "undefined") return "overview";
@@ -159,7 +160,6 @@ export function StudentDashboardWorkspaceRuntime() {
   const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
   const completedAssignments = assignments.filter(isHandedIn);
-  const priorityAssignment = pickPriorityAssignment(openAssignments) ?? assignments[0];
   const pinnedAnnouncement = teacherAnnouncements.find((announcement) => announcement.isPinned) ?? teacherAnnouncements[0];
   const latestAnnouncement = teacherAnnouncements[0];
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
@@ -276,6 +276,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   const openTierView = (view: TierView | null) => { setTierView(view); setActivePage("ranking"); setViewState({ type: "dashboard" }); };
   const handlePageChange = (page: StudentPageKey) => {
+    setShopShelf("pet");
     setTierView(null);
     setActivePage(page);
     setViewState({ type: "dashboard" });
@@ -297,7 +298,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           assignmentsHasMore={studentDashboardQuery.data?.assignmentsHasMore === true} completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
-          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} priorityAssignment={priorityAssignment}
+          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} sidebar={sidebarData}
           profile={boardClass ? { ...dashboardProfile, className: boardClass } : dashboardProfile} surface={surface} onOpenAssignment={openAssignment}
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />
@@ -333,8 +334,8 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
-      {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={(shelf) => { handlePageChange("shop"); setShopShelf(shelf ?? "pet"); }} /></Suspense> : null}
+      {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} firstShelf={shopShelf} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
           {/* Signed-in viewers only: a guest has no inbox. Same portal as the quiz runtime (teacher preview reads lms). */}
@@ -347,7 +348,7 @@ export function StudentDashboardWorkspaceRuntime() {
           className={boardClass} copy={copy}
           profile={dashboardProfile} sidebar={sidebarData} theme={studentTheme}
           onGamesOpen={surface === "mobile-web" && account ? () => void navigate({ href: studentPath("/games") }) : undefined}
-          onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
+          onDiscussionOpen={surface === "mobile-web" ? () => handlePageChange("discussion") : undefined} onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
     </StudentBanners>

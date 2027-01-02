@@ -1,3 +1,4 @@
+import { classLogQueryKeys } from "@/features/class-log/api/class-log-query-keys";
 import { configRoot } from "@/features/timekeeping/api/timekeeping-config-query";
 import { useSaveSchool } from "@/features/lcms/school-management/hooks/use-save-school";
 import { readLastSchool, toStudentInput, writeLastSchool } from "@/features/lcms/school-management/utils/school-management-session";
@@ -95,6 +96,12 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
     }
   }, [accountId, queryClient, tenantId]);
 
+  // School weeks and PPCT count from the first day of the school year.
+  const refreshYear = useCallback(async (schoolId: string) => {
+    void queryClient.invalidateQueries({ queryKey: classLogQueryKeys.all });
+    await refreshSchoolData(schoolId);
+  }, [queryClient, refreshSchoolData]);
+
   const saveMutation = useSaveSchool();
   const archiveMutation = useMutation({ mutationFn: archiveSchool });
   const restoreMutation = useMutation({ mutationFn: restoreSchool });
@@ -138,26 +145,26 @@ export function useSchoolManagement(initialSchoolId?: string | null) {
   const createYear = useCallback(async (input: Parameters<typeof createAcademicYear>[1]) => {
     if (!selectedSchoolId) return;
     await yearCreateMutation.mutateAsync({ schoolId: selectedSchoolId, input });
-    await refreshSchoolData(selectedSchoolId);
-  }, [refreshSchoolData, selectedSchoolId, yearCreateMutation]);
+    await refreshYear(selectedSchoolId);
+  }, [refreshYear, selectedSchoolId, yearCreateMutation]);
 
   const updateYear = useCallback(async (yearId: string, version: number, dates: Parameters<typeof updateAcademicYear>[3]) => {
     if (!selectedSchoolId) return;
     await yearUpdateMutation.mutateAsync({ schoolId: selectedSchoolId, yearId, version, dates });
-    await refreshSchoolData(selectedSchoolId);
-  }, [refreshSchoolData, selectedSchoolId, yearUpdateMutation]);
+    await refreshYear(selectedSchoolId);
+  }, [refreshYear, selectedSchoolId, yearUpdateMutation]);
 
   const activateYear = useCallback(async (yearId: string, version: number) => {
     if (!selectedSchoolId) return;
     await yearActivateMutation.mutateAsync({ schoolId: selectedSchoolId, yearId, version });
-    await refreshSchoolData(selectedSchoolId);
-  }, [refreshSchoolData, selectedSchoolId, yearActivateMutation]);
+    await refreshYear(selectedSchoolId);
+  }, [refreshYear, selectedSchoolId, yearActivateMutation]);
 
   const closeYear = useCallback(async (yearId: string, version: number) => {
     if (!selectedSchoolId) return;
     await yearCloseMutation.mutateAsync({ schoolId: selectedSchoolId, yearId, version });
-    await refreshSchoolData(selectedSchoolId);
-  }, [refreshSchoolData, selectedSchoolId, yearCloseMutation]);
+    await refreshYear(selectedSchoolId);
+  }, [refreshYear, selectedSchoolId, yearCloseMutation]);
 
   const syncGrades = useCallback(async () => {
     if (!selectedSchoolId) return;

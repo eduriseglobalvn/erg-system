@@ -1,18 +1,22 @@
 fragment ElearningChatMessageFields on ChatMessage {
   id conversationId senderId body attachmentIds attachments { id url width height } link createdAt
-  reactions { emoji count } myReaction
+  reactions { emoji count } myReaction hidden
 }
 
 fragment ElearningChatConversationFields on ChatConversation {
   id kind title participants { userId displayName role lastReadMessageId classLabel schoolName } lastMessage { ...ElearningChatMessageFields }
-  unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId peerLocked
+  unreadCount supportStatus assigneeUserId readOnly lastMessageAt ownerUserId peerLocked memberLock { until note }
 }
 
 fragment ElearningChatReportPersonFields on ChatReportPerson { userId displayName classLabel schoolName }
 
 fragment ElearningChatReportFields on ChatReport {
   id reason reporterId createdAt resolvedBy resolvedAt message { ...ElearningChatMessageFields } conversationId
-  sender { ...ElearningChatReportPersonFields } reporter { ...ElearningChatReportPersonFields }
+  sender { ...ElearningChatReportPersonFields } reporter { ...ElearningChatReportPersonFields } offenceNo
+}
+
+fragment ElearningChatSanctionFields on ChatSanction {
+  id person { ...ElearningChatReportPersonFields } kind days reason note offenceNo createdAt createdByName lockedUntil active liftedAt liftedByName canLift
 }
 
 query ElearningChatConversations($tenantId: String, $kind: String, $cursor: String) {
@@ -40,7 +44,7 @@ query ElearningChatReports($tenantId: String, $unresolvedOnly: Boolean) {
 }
 
 query ElearningChatReportDetail($tenantId: String, $reportId: ID!) {
-  elearning { chatReport(tenantId: $tenantId, reportId: $reportId) { report { ...ElearningChatReportFields } context { ...ElearningChatMessageFields } people { ...ElearningChatReportPersonFields } } }
+  elearning { chatReport(tenantId: $tenantId, reportId: $reportId) { report { ...ElearningChatReportFields } context { ...ElearningChatMessageFields } people { ...ElearningChatReportPersonFields } reportCount homeroomName history { ...ElearningChatSanctionFields } actions suggested suggestedDays } }
 }
 
 query ElearningChatSupportContext($tenantId: String, $conversationId: ID!) {
@@ -59,8 +63,28 @@ query ElearningChatMyPresenceHidden($tenantId: String) {
   elearning { chatMyPresenceHidden(tenantId: $tenantId) }
 }
 
-query ElearningChatPeerLocks($tenantId: String, $admin: Boolean) {
-  elearning { chatPeerLocks(tenantId: $tenantId, admin: $admin) { scope scopeId name schoolId schoolName locked lockedByName lockedAt lockedAbove } }
+query ElearningChatPeerLocks($tenantId: String, $admin: Boolean, $schoolId: ID) {
+  elearning { chatPeerLocks(tenantId: $tenantId, admin: $admin, schoolId: $schoolId) { scope scopeId name schoolId schoolName locked lockedByName lockedAt lockedAbove classCount lockedClassCount } }
+}
+
+query ElearningChatSanctions($tenantId: String, $activeOnly: Boolean) {
+  elearning { chatSanctions(tenantId: $tenantId, activeOnly: $activeOnly) { ...ElearningChatSanctionFields } }
+}
+
+query ElearningChatBannedWords($tenantId: String) {
+  elearning { chatBannedWords(tenantId: $tenantId) { words mode } }
+}
+
+mutation ElearningChatHandleReport($input: ChatHandleReportInput!) {
+  chatHandleReport(input: $input)
+}
+
+mutation ElearningChatLiftLock($input: ChatLiftLockInput!) {
+  chatLiftLock(input: $input)
+}
+
+mutation ElearningChatUpdateBannedWords($input: ChatUpdateBannedWordsInput!) {
+  chatUpdateBannedWords(input: $input) { words mode }
 }
 
 mutation ElearningChatSetPeerLock($input: ChatSetPeerLockInput!) {
@@ -105,10 +129,6 @@ mutation ElearningChatReportMessage($input: ChatReportInput!) {
 
 mutation ElearningChatUpdateSupport($input: ChatUpdateSupportInput!) {
   chatUpdateSupport(input: $input) { ...ElearningChatConversationFields }
-}
-
-mutation ElearningChatResolveReport($input: ChatResolveReportInput!) {
-  chatResolveReport(input: $input)
 }
 
 mutation ElearningChatSetPresenceHidden($input: ChatSetPresenceHiddenInput!) {

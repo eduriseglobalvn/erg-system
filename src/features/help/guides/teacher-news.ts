@@ -10,6 +10,34 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Chuỗi thăng hạng (từ Bạch kim trở lên), áp dụng từ thứ Hai 11/01/2027: học sinh làm hết bài được giao của một chủ đề mới tính 1 trận, không còn tính từng bài. Điểm của trận là trung bình lần nộp đầu, từ 8 điểm là thắng, bỏ bài tính 0 điểm. Làm hết các phần Tự ôn của một chủ đề cũng là 1 trận. Em đang trong chuỗi giữ nguyên số trận đã thắng và đã thua.",
+      note: "Nói với học sinh: «Muốn thăng hạng, em làm hết bài của chủ đề, đừng bỏ bài nào.»",
+    },
+    {
+      text: "Trò chơi «Leo Núi» có 3 mức cho thầy cô chọn khi mở phòng: Dễ 3 câu mỗi vòng, Thường 5 câu, Khó 7 câu và chướng ngại chạy nhanh hơn. Không chọn thì là mức Dễ như trước.",
+    },
+    {
+      text: "Trang Rank của học sinh: «Hệ thống» và «Cao thủ» gộp thành một mục «Toàn hệ thống», xem được mọi bậc hoặc chỉ bậc Cao thủ. «Cao thủ» giờ chỉ là tên của bậc.",
+    },
+    {
+      text: "«Tin bị báo cáo»: giáo viên chủ nhiệm xử lý được học sinh nhắn tin không phù hợp: nhắc nhở, hoặc khoá chat 1, 3, 7 ngày. Tin đó bị ẩn với cả lớp, học sinh nhận thông báo và không biết ai đã báo cáo. Em bị khoá không nhắn được trong phòng lớp và nhóm nhưng vẫn nhắn riêng được cho thầy cô và IT, hết hạn tự mở. Tin có từ tục thì học sinh không gửi được.",
+      note: "Nói với học sinh: «Nhắn tục hoặc xúc phạm bạn thì tin bị ẩn và em có thể bị khoá chat. Thấy tin xấu, em bấm lá cờ cạnh tin để báo cáo, bạn kia không biết ai báo.»",
+    },
+    {
+      text: "Tự ôn: chủ đề tạo từ ngày 04/01/2027 được chia ít phần hơn. Tới 50 câu là 1 phần, từ 51 đến 100 câu là 2 phần, trên 100 câu là 3 phần. Chủ đề cũ giữ cách chia 30 câu, học sinh không mất phần đã làm.",
+    },
+    {
+      text: "«PET của lớp» có thêm cột «Trứng chưa nở»: thấy em nào đang ấp trứng, ấm bao nhiêu độ và lần cuối ấm thêm. Lịch sử ví của học sinh giờ ghi lý do khi bài nộp được 0 xu. Khoá chat của lớp có tác dụng ngay, học sinh không cần tải lại trang.",
+      note: "Nói với học sinh: «Bài được 0 xu thì mở Cửa hàng, bấm Lịch sử để xem lý do. Trứng đủ ấm thì bấm vào PET rồi chọn Mở trứng.»",
+    },
+    {
+      text: "Số tuần và PPCT ở Sổ đầu bài, Lịch dạy: năm học bắt đầu vào thứ Bảy hoặc Chủ nhật thì tuần 1 là tuần kế tiếp (năm nay từ thứ Hai 07/09), nên số tuần lùi một so với trước. PPCT tính cả các tuần đầu năm chưa nhập thời khoá biểu, trừ ngày nghỉ, không còn dừng ở tiết 7, 8. Tiết đã xác nhận giữ nguyên số cũ. Lớp dạy nhanh hoặc chậm hơn thì thầy cô chọn lại ở cột «Tiết thực tế».",
+    },
+    {
+      text: "Cổng học sinh có giao diện mới, dễ nhìn hơn trên cả điện thoại và máy tính. Ở «Bài tập», phần Kiểm tra và phần Luyện tập tách riêng, Kiểm tra luôn nằm trên cùng. Trang chủ thêm chuỗi ngày và bậc rank. «Điểm số» có điểm trung bình theo môn. Cách tính điểm và XP không đổi.",
+      note: "Nói với học sinh: «Vào Bài tập thì phần Kiểm tra ở trên cùng, chỉ làm được 1 lần. Luyện tập ở ngay bên dưới, làm lại bao nhiêu lần cũng được.»",
+    },
+    {
       text: "PET của học sinh: mỗi ngày còn bài chưa nộp chỉ trừ 20% no bụng một lần (trước đây ngày có bài quá hạn bị trừ 40% hoặc hơn). Cho ăn xong, độ no không còn tụt ngay vì ngày hôm trước chưa trừ. Mục «Gần đây» trong Cửa hàng ghi rõ ngày nào bị trừ.",
       note: "Nói với học sinh: «Cho ăn được thêm 25%, nhưng hết ngày còn bài chưa nộp thì PET giảm 20%. Nộp hết bài thì PET không đói.»",
     },

@@ -15,11 +15,12 @@ export type RankBoardView = "class" | "grade" | "master";
 
 function CompareCard({ title, value, note, action, onOpen }: { title: string; value: string; note?: string; action: string; onOpen?: () => void }) {
   return (
-    <Box sx={{ alignContent: "start", display: "grid", gap: 0.5, minWidth: 0 }}>
+    // On a phone the place sits beside its name, so the three take three short rows.
+    <Box sx={{ alignContent: "start", alignItems: "baseline", columnGap: 1.5, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr) auto", md: "minmax(0, 1fr)" }, minWidth: 0, rowGap: 0.5 }}>
       <Typography variant="caption" sx={{ color: "text.secondary" }}>{title}</Typography>
-      <Typography variant="h6" sx={{ fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-      {note ? <Typography variant="caption" sx={{ color: "text.secondary" }}>{note}</Typography> : null}
-      {onOpen ? <ErgButton variant="text" size="small" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onOpen} sx={{ justifySelf: "start", mt: 0.5, px: 0 }}>{action}</ErgButton> : null}
+      <Typography sx={{ fontVariantNumeric: "tabular-nums" }} variant="subtitle1">{value}</Typography>
+      {note ? <Typography variant="caption" sx={{ color: "text.secondary", gridColumn: "1 / -1" }}>{note}</Typography> : null}
+      {onOpen ? <ErgButton variant="text" size="small" trailingIcon={<ArrowForwardRoundedIcon />} onClick={onOpen} sx={{ gridColumn: "1 / -1", justifySelf: "start", px: 0 }}>{action}</ErgButton> : null}
     </Box>
   );
 }
@@ -40,7 +41,7 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
   const classMe = klass.data?.me;
   const left = tiersBeforeMaster(me.tierKey);
   return (
-    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: t.color.divider, borderStyle: "solid", borderWidth: { xs: "1px 0 0", md: "0 0 0 1px" }, pl: { md: 3 }, pt: { xs: 2, md: 0 } } }}>
+    <Box data-design="RankV2Home.compare" sx={{ ...cardSx, display: "grid", gap: { xs: 1.5, md: 2 }, gridTemplateColumns: { xs: "1fr", md: classId ? "repeat(3, 1fr)" : "repeat(2, 1fr)" }, py: 2, "& > * + *": { borderColor: t.color.divider, borderStyle: "solid", borderWidth: { xs: "1px 0 0", md: "0 0 0 1px" }, pl: { md: 3 }, pt: { xs: 1.5, md: 0 } } }}>
       {classId ? (
         <CompareCard
           title={`Trong lớp ${klass.data?.className || className || ""}`.trim()}
@@ -58,10 +59,10 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
         onOpen={onOpenView && (() => onOpenView("grade"))}
       />
       <CompareCard
-        title={`Cao thủ ${gradeLabel} toàn hệ thống`}
-        value={isMaster ? (viewer ? `#${viewer.rank} / ${masterBoardCount(masters).students} bạn` : "—") : "Chỉ dành cho Cao thủ"}
+        title={`Toàn hệ thống ${gradeLabel}, bậc Cao thủ`}
+        value={isMaster ? (viewer ? `#${viewer.rank} / ${masterBoardCount(masters).students} bạn` : "—") : "Chưa tới bậc Cao thủ"}
         note={isMaster ? undefined : `Bạn còn ${left.length + 1} bậc nữa tới Cao thủ · đang có ${masterBoardCount(masters).students} bạn ${gradeLabel}`}
-        action="Mở tab Cao thủ"
+        action="Mở tab Toàn hệ thống"
         onOpen={onOpenView && (() => onOpenView("master"))}
       />
     </Box>

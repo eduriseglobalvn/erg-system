@@ -6,7 +6,7 @@ import { addKnight, ART_SCALE, BODY_SCALE, LOOKS, poseKnight } from "@/features/
 import { wearPet } from "@/features/games/climb/engine/climb-pet";
 import { ClimbMate } from "@/features/games/climb/engine/climb-mate";
 import { CLIMB, createClimber, mirrored, platformX, stepClimber, type ClimbInput, type Climber } from "@/features/games/climb/engine/climb-physics";
-import { landingLedge, launchMeters, repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { heartsBack, inThrees, landingLedge, launchMeters, LEVELS, repeats, ROUND, type LevelId, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import { ROPE, ropeCatches, ropeCeiling, type MateState, type RopeLink, type RopeMate, type RopeMessage } from "@/features/games/climb/engine/climb-rope";
 import { artUrl, SKINS } from "@/features/games/climb/engine/climb-skins";
 import { clamp, DOT, lerp, wrap, type Dots, type Emitter, type Stage, type View } from "@/features/games/stage";
@@ -50,7 +50,7 @@ export type ClimbResume = {
 /** `rope` ties this climber to the mates on other screens; `board` starts on the back of one of them, if they are ahead. */
 /** `stage`: how many summits the player has already reached; obstacles speed up with it. */
 /** `pet`: the PET the player climbs as ("species:level"). */
-export type ClimbSetup = { resume?: ClimbResume; rope?: RopeLink; board?: boolean; stage?: number; pet?: string };
+export type ClimbSetup = { resume?: ClimbResume; rope?: RopeLink; board?: boolean; stage?: number; level?: LevelId; pet?: string };
 
 /** What the teacher sees this player do. */
 export type ClimbActivity = "climbing" | "hanging" | "idle";
@@ -213,9 +213,9 @@ export class ClimbScene {
     this.rope = setup.rope ?? null;
   }
 
-  /** Obstacles run on their own clock, faster on later stages. */
+  /** Obstacles run on their own clock, faster on later stages and on the hard level. */
   private get tempo() {
-    return stageTempo(this.setup.stage ?? 0);
+    return stageTempo(this.setup.stage ?? 0) * LEVELS[this.setup.level ?? "easy"].tempo;
   }
 
   private get hazardClock() {
@@ -339,7 +339,7 @@ export class ClimbScene {
   }
 
   /** Pays for the answers of the open round. Returns the height the player ends up at, in meters, or null while that depends on the mate or the round is repeated. */
-  finishRound(correct: number): number | null {
+  finishRound(correct: number, total: number): number | null {
     const { climber, round } = this;
     if (!round) return climber.h / PIXELS_PER_METER;
     if (repeats(round, correct)) {
@@ -356,21 +356,21 @@ export class ClimbScene {
     if (this.keys) this.keys.captured = true;
     if (!this.rope) this.nextQuickAt = this.clock + ROUND.quickEvery;
     if (round !== "START") this.nextFallAt = this.clock + ROUND.fallEvery;
-    if (correct === ROUND.questions) this.shield = true;
+    if (round !== "PULL" && correct === total) this.shield = true;
 
     let to: number | null = null;
     if (round === "PULL") {
       if (correct > 0) this.rope?.send({ type: "pull", ledge: this.lastLedge });
     } else if (round === "START") {
-      to = this.launch(correct);
+      to = this.launch(inThrees(correct, total));
       this.listeners.onHearts(this.hearts, this.shield);
       if (to === null) return null;
     } else if (round === "QUICK") {
-      const target = launchMeters(round, correct, climber.h / PIXELS_PER_METER) * PIXELS_PER_METER;
+      const target = launchMeters(round, inThrees(correct, total), climber.h / PIXELS_PER_METER) * PIXELS_PER_METER;
       const ledge = landingLedge(this.map.path, target, 0);
       if (correct > 0 && this.level[ledge].h > climber.h) this.leap((to = ledge));
     } else if (round === "HEARTS") {
-      this.hearts = correct;
+      this.hearts = heartsBack(correct);
     } else {
       this.shoot((to = this.refuge()));
     }

@@ -12,7 +12,7 @@ const ORDER = "xếp theo bậc, cấp rồi XP";
 
 function copyOf(scope: RankBoardScope, gradeLabel: string) {
   if (scope === "CLASS") return { title: "Rank lớp", subtitle: `Các bạn cùng lớp, ${ORDER}`, empty: "Bảng hiện các bạn cùng lớp khi có người nộp bài trong mùa này.", place: undefined };
-  if (scope === "SYSTEM") return { title: `Xếp hạng hệ thống ${gradeLabel}`, subtitle: `Các bạn ${gradeLabel} ở mọi trường trong hệ thống, ${ORDER}`, empty: `Bảng hiện các bạn ${gradeLabel} khắp hệ thống khi có người nộp bài trong mùa này.`, place: "school" as const };
+  if (scope === "SYSTEM") return { title: `Toàn hệ thống ${gradeLabel}`, subtitle: `Các bạn ${gradeLabel} ở mọi trường trong hệ thống, ${ORDER}`, empty: `Bảng hiện các bạn ${gradeLabel} khắp hệ thống khi có người nộp bài trong mùa này.`, place: "school" as const };
   return { title: `Rank ${gradeLabel}`, subtitle: `Các bạn ${gradeLabel} cùng trường, ${ORDER} · Thách đấu là Cao thủ trong top 10 XP`, empty: "Bảng hiện các bạn cùng khối khi có người nộp bài trong mùa này.", place: "class" as const };
 }
 

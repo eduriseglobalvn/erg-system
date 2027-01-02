@@ -77,7 +77,7 @@ query ElearningStudentRankHistory($input: StudentRankHistoryInput!) {
 
 query ElearningPetRoster($classId: String) {
   elearning {
-    petRoster(classId: $classId) { studentId name classId companion resting species { species firstAt } }
+    petRoster(classId: $classId) { studentId name classId companion resting species { species firstAt } eggs { rarity warmth need incubating } lastWarmAt }
   }
 }
 

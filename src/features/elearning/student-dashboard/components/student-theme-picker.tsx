@@ -37,7 +37,7 @@ function Swatch({ scheme, split, menu }: { scheme: SwatchColors; split?: SwatchC
   const ground = split ? `linear-gradient(135deg, ${c.surfaceSubtle} 50%, ${split.color.surfaceSubtle} 50%)` : c.surfaceSubtle;
   const bar = { borderRadius: "3px", height: 6 };
   return (
-    <Box aria-hidden sx={{ background: ground, border: `1px solid ${c.border}`, borderRadius: `${t.radius.control}px`, display: "flex", gap: 0.75, height: 64, p: 0.75 }}>
+    <Box aria-hidden sx={{ background: ground, border: `1px solid ${c.border}`, borderRadius: `${t.radius.control}px`, display: "flex", gap: 0.75, height: { xs: 48, md: 52 }, p: 0.5 }}>
       <Box data-menu sx={{ background: menu ?? c.surface, borderRadius: "6px", display: "grid", gap: 0.5, p: 0.5, width: 20, alignContent: "start" }}>
         <Box sx={{ ...bar, bgcolor: c.primary }} />
         <Box sx={{ ...bar, bgcolor: c.border, height: 4 }} />
@@ -60,13 +60,13 @@ type Tile = { key: string; label: string; hint: string; scheme: SwatchColors; sp
 
 function ThemeTile({ label, hint, scheme, split, menu, selected, disabled, pick }: Tile) {
   return (
-    <ButtonBase role="radio" aria-checked={selected} disabled={disabled} onClick={pick} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 1, justifyContent: "flex-start", opacity: disabled ? 0.5 : 1, p: 1, textAlign: "left" }}>
+    <ButtonBase role="radio" aria-checked={selected} disabled={disabled} onClick={pick} sx={{ alignItems: "stretch", border: `2px solid ${selected ? t.color.primary : t.color.border}`, borderRadius: `${t.radius.card}px`, display: "flex", flexDirection: "column", gap: 0.5, justifyContent: "flex-start", opacity: disabled ? 0.5 : 1, p: 0.75, textAlign: "left" }}>
       <Swatch scheme={scheme} split={split} menu={menu} />
       <Box sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
         <Typography variant="subtitle2" sx={{ flex: 1 }}>{label}</Typography>
         {selected ? <CheckRoundedIcon sx={{ color: t.color.primary, fontSize: t.size.iconMd }} /> : null}
       </Box>
-      <Typography variant="caption" color="text.secondary">{hint}</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>{hint}</Typography>
     </ButtonBase>
   );
 }
@@ -111,7 +111,7 @@ export function StudentThemePicker({ choice, onChange, noelLook, onNoelLookChang
         <Typography id="student-theme-title" component="h2" sx={{ color: "text.primary" }} variant="subtitle1">Giao diện</Typography>
         <Typography color="text.secondary" component="span" sx={{ ml: "auto" }} variant="caption">Bấm là đổi ngay</Typography>
       </Box>
-      <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, px: 3, pb: 2.5, pt: 2 }}>
+      <Box role="radiogroup" aria-labelledby="student-theme-title" sx={{ display: "grid", gap: { xs: 1, md: 1.5 }, gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, px: { xs: 2, md: 3 }, pb: 2.5, pt: 2 }}>
         {groups.map((group, index) => (
           <Fragment key={index}>
             {index ? <Box aria-hidden sx={{ borderTop: `1px solid ${t.color.border}`, gridColumn: "1 / -1" }} /> : null}

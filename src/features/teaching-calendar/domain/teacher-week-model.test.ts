@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createTeacherCalendarInput, eventBox, eventTone, hourRange, leaveDays, monthWeeks, queryRange, shiftAnchor, visibleDays } from "./teacher-week-model";
+import { createTeacherCalendarInput, eventBox, eventTone, hourRange, leaveDays, monthWeeks, queryRange, shiftAnchor, visibleDays, weekSchoolOf } from "./teacher-week-model";
 
 describe("teacher week model", () => {
+  it("numbers the week by the school of its first period still on", () => {
+    const event = (schoolId: string, startAt: string, status: "PUBLISHED" | "CANCELLED" = "PUBLISHED") => ({ schoolId, startAt, status });
+    expect(weekSchoolOf([event("b", "2026-12-31T06:00:00Z"), event("a", "2026-12-29T06:00:00Z"), event("c", "2026-12-28T06:00:00Z", "CANCELLED")])).toBe("a");
+    expect(weekSchoolOf([])).toBe("");
+  });
+
   it("lays periods out like the board: 1.1 px per minute under a 20 px head", () => {
     expect(eventBox({ endTime: "14:15", startTime: "13:30" }, 420)).toEqual({ height: 45 * 1.1 - 2, top: 20 + (810 - 420) * 1.1 });
   });

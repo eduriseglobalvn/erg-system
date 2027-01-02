@@ -22,13 +22,18 @@ const priceOf = (key: string) => (key === FOOD.key ? FOOD : SHOP_ITEMS.find((i) 
 const ART: ReadonlySet<string> = new Set([FOOD.key, ...SHOP_ITEMS.map((i) => i.key)]);
 const KIND_NOTE: Record<string, string> = { REDO: " · làm lại", PRACTICE: " · Tự ôn", RUSHFIX: " · bù xu nộp vội", PRACFIX: " · bù xu Tự ôn" };
 
+/** Why a hand-in earned nothing (WalletEngine.zeroReason). */
+const ZERO_NOTE: Record<string, string> = { NO_CORRECT: "chưa có câu đúng", NOT_BETTER: "chưa hơn lần tốt nhất", DAILY_CAP: "đã đủ xu hôm đó", RUSHED: "nộp vội" };
+
 export function eventText(e: WalletEvent): [string, string] {
   const day = formatDateVi(e.at).slice(0, 5);
   const delta = [e.coinsDelta !== 0 ? signed(e.coinsDelta, " xu") : "", e.gemsDelta !== 0 ? signed(e.gemsDelta, " ngọc") : ""].filter(Boolean).join(" · ");
   if (e.kind === "BUY") return [`${day} · Mua ${itemName(e.item)}`, delta];
   if (e.kind === "STREAK") return [`${day} · Thưởng giữ chuỗi ngày`, delta];
   if (e.kind === "GAME") return [`${day} · Top 1 Phố Tri Thức`, delta];
-  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || "0 xu"];
+  // The reason goes with the title, which wraps; on the right it squeezed the title on a phone.
+  const why = delta ? undefined : ZERO_NOTE[e.zeroReason ?? ""];
+  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}${why ? ` · ${why}` : ""}`, delta || "0 xu"];
 }
 
 export function ConfirmBuyDialog({ itemKey, pet, model, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; model: { species: string; stage: number }; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {

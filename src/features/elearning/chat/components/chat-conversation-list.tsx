@@ -31,7 +31,7 @@ export function counterpart(conversation: ChatConversation, me: string) {
 function preview(conversation: ChatConversation, me: string) {
   const { lastMessage } = conversation;
   if (!lastMessage) return isGroupChat(conversation) ? `${conversation.participants.length} thành viên` : "Chưa có tin nhắn";
-  const text = lastMessage.body || "Đã gửi một ảnh";
+  const text = lastMessage.hidden ? "Tin đã bị ẩn" : lastMessage.body || "Đã gửi một ảnh";
   if (lastMessage.senderId === me) return `Bạn: ${text}`;
   // In a group the given name (last word of a Vietnamese name) says who wrote.
   const sender = isGroupChat(conversation) ? conversation.participants.find((p) => p.userId === lastMessage.senderId)?.displayName?.trim().split(" ").pop() : "";

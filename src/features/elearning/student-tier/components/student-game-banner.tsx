@@ -45,8 +45,8 @@ function seriesNotice(rank: SeriesRank): GameNotice {
   const { target, games, needed } = seriesProgress(rank);
   return {
     id: `series:${rank.tierKey}:${games}:${rank.seriesWins}-${rank.seriesLosses}`, tone: "running", tag: "CHUỖI THĂNG HẠNG",
-    title: `Thắng ${needed} trong ${games} bài để lên ${target}`, text: seriesNeedText(rank), badge: [`${rank.seriesWins}–${rank.seriesLosses}`, "CHUỖI"],
-    fact: "Thắng: từ 8 điểm. Thua: dưới 8 điểm hoặc bỏ bài. Tính lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất tuần.", cta: "work",
+    title: `Thắng ${needed} trong ${games} trận để lên ${target}`, text: seriesNeedText(rank), badge: [`${rank.seriesWins}–${rank.seriesLosses}`, "CHUỖI"],
+    fact: "Từ 11/01/2027, làm hết bài được giao của một chủ đề mới tính 1 trận: trung bình từ 8 điểm là thắng, bỏ bài tính 0 điểm. Làm hết các phần Tự ôn của một chủ đề cũng là 1 trận.", cta: "work",
   };
 }
 

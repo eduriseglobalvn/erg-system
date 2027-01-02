@@ -155,7 +155,7 @@ export function PlayerReadyView({
     currentAnswerComplete, currentQuestionSubmitted: submitted, playerCardStyle, canvasStyle, headerStyle,
     accentButtonStyle, question: readyQuestion, questions, quiz: readyQuiz,
     reviewingSubmittedAttempt, saveIndicator, started, submitting, submitFailed, timer: countdown,
-    onJumpToQuestion: jumpToQuestion, onRequestSubmit: handleRequestSubmit, onReview: resultDisplay.showReviewButton ? handleReviewQuiz : undefined,
+    onJumpToQuestion: jumpToQuestion, onRequestSubmit: handleRequestSubmit,
     onStart: handleStartQuiz, body: questionBody, restoredDraft, welcomeMeta,
     season: decor.scene, rail: decor.rail,
     onNext: () => setCurrentIndex((value) => Math.min(questions.length - 1, value + 1)),
