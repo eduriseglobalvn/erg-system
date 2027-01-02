@@ -26,20 +26,21 @@ export function TeacherTimekeepingPunchRoute() {
   return <PunchVerifyPage />;
 }
 
-/** G04 month view; `?date=yyyy-MM-dd` opens the G05 day detail: a page on wide screens, a sheet over G04 on phones. */
+/** G04 month view; `?date=yyyy-MM-dd` opens the G05 day detail: beside the calendar on wide screens, a page on tablets, a sheet over G04 on phones. */
 export function TeacherTimekeepingTimesheetRoute() {
   const isMobile = useMediaQuery(useTheme().breakpoints.down("md"), { noSsr: true });
+  const isWide = useMediaQuery(useTheme().breakpoints.up("lg"), { noSsr: true });
   const search = useSearch({ strict: false }) as { date?: unknown; period?: unknown; month?: unknown; tab?: unknown };
   const date = typeof search.date === "string" && isIsoDate(search.date) ? search.date : undefined;
   const currentPeriod = periodOf(new Date());
   const period = [search.period, search.month].find((v): v is string => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)) ?? currentPeriod;
   if (search.tab === "periods" && !date) return <MyTeachingPage period={period} />;
-  if (date && !isMobile) return <DayDetailPage date={date} />;
+  if (date && !isMobile && !isWide) return <DayDetailPage date={date} />;
   // Same element position with or without the sheet: G04 and its focused day cell stay mounted behind it.
   return (
     <>
-      <MyTimesheetPage currentPeriod={currentPeriod} period={date ? date.slice(0, 7) : period} />
-      {date ? <DayDetailSheet date={date} /> : null}
+      <MyTimesheetPage currentPeriod={currentPeriod} panel={isWide && !isMobile} period={date ? date.slice(0, 7) : period} selected={date} />
+      {date && isMobile ? <DayDetailSheet date={date} /> : null}
     </>
   );
 }

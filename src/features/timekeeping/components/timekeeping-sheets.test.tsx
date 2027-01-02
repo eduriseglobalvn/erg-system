@@ -10,11 +10,12 @@ import { TeacherTimekeepingTimesheetRoute } from "./timekeeping-route-pages";
 const h = vi.hoisted(() => ({
   api: { day: vi.fn(), explanationContext: vi.fn(), month: vi.fn(), myRequests: vi.fn() },
   mobile: true,
+  wide: false,
   navigate: vi.fn(),
   search: {} as Record<string, unknown>,
 }));
 vi.mock("../api/timekeeping-api", () => ({ timekeepingApi: h.api }));
-vi.mock("@mui/material/useMediaQuery", () => ({ default: () => h.mobile }));
+vi.mock("@mui/material/useMediaQuery", () => ({ default: (query: string) => (query.includes("min-width") ? h.wide : h.mobile) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }));
 
 const DAY: DayDetailView = {
@@ -69,6 +70,35 @@ describe("G05 day detail on phones", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Thứ Tư, 14/10/2026" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByText("Công của tôi")).not.toBeInTheDocument();
+  });
+});
+
+describe("G05 day detail on wide screens", () => {
+  afterEach(() => { h.wide = false; });
+
+  it("opens beside the calendar, marks the day and closes back to its month", async () => {
+    h.wide = true;
+    renderWith(<TeacherTimekeepingTimesheetRoute />, { date: "2026-10-14" }, false);
+    const panel = await screen.findByRole("region", { name: "Thứ Tư, 14/10/2026" });
+    expect(await within(panel).findByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Công của tôi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "14/10" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Tổng kết tháng")).not.toBeInTheDocument();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Đóng chi tiết ngày" }));
+    expect(lastHref()).toMatchObject({ replace: true });
+    expect(lastHref().href).toMatch(/\/timekeeping\/timesheet\?period=2026-10$/);
+  });
+});
+
+describe("section tabs", () => {
+  it("move between the three timekeeping screens", async () => {
+    renderWith(<RequestsScreen />, {});
+    expect(screen.getByRole("tab", { name: "Đơn từ" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Công của tôi" }));
+    expect(lastHref().href).toMatch(/\/timekeeping\/timesheet$/);
+    fireEvent.click(screen.getByRole("tab", { name: "Hôm nay" }));
+    expect(lastHref().href).toMatch(/\/timekeeping$/);
   });
 });
 

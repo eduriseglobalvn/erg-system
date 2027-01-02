@@ -15,55 +15,77 @@ const LEGEND: Array<{ tone: DayCodeTone; label: string }> = [
   { tone: "error", label: "Thiếu chấm" },
 ];
 
-type MonthCalendarGridProps = { period: string; days: readonly MonthDayView[]; onSelect: (date: string) => void };
+type MonthCalendarGridProps = { period: string; days: readonly MonthDayView[]; onSelect: (date: string) => void; selected?: string };
 
-/** G04 calendar: Monday-first, one button per day (name e.g. "14/10, Thiếu chấm"), coloured by status. */
-export function MonthCalendarGrid({ period, days, onSelect }: MonthCalendarGridProps) {
+/** G04 calendar: Monday-first, one button per day (name e.g. "14/10, Thiếu chấm"), its status as a dot, in words too on wide screens. */
+export function MonthCalendarGrid({ period, days, onSelect, selected }: MonthCalendarGridProps) {
   const byDate = new Map(days.map((day) => [day.date, day]));
   return (
     <Box>
-      <Box sx={{ display: "grid", gap: 0.75, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
         {HEADERS.map((header) => (
-          <Typography color="text.secondary" key={header} sx={{ textAlign: "center" }} variant="caption">{header}</Typography>
+          <Typography color="text.secondary" key={header} sx={{ px: { md: 1.5 }, py: 1.25, textAlign: { xs: "center", md: "left" } }} variant="caption">{header}</Typography>
         ))}
         {monthGridCells(period, days).map((cell, index) => {
-          if (!cell.date) return <Box key={`pad-${index}`} />;
+          if (!cell.date) return <Box key={`pad-${index}`} sx={{ borderTop: 1, borderColor: "divider" }} />;
           const day = byDate.get(cell.date);
           const code = cell.status ? dayCodeFor(cell.status, day?.leaveKind) : null;
           const tint = ergEnterpriseTokens.statusTint[code?.tone ?? "neutral"];
-          const name = `${dayMonth(cell.date)}${code?.label ? `, ${code.label}` : ""}`;
-          // Canvas `.cd`: white cell with a status bar; red cells are tinted; days off fade into the ground.
           const off = code?.tone === "neutral";
           const error = code?.tone === "error";
+          const current = cell.date === selected;
           return (
             <ButtonBase
               aria-current={cell.today ? "date" : undefined}
-              aria-label={name}
+              aria-label={`${dayMonth(cell.date)}${code?.label ? `, ${code.label}` : ""}`}
+              aria-pressed={selected ? current : undefined}
               key={cell.date}
               onClick={() => onSelect(cell.date as string)}
               sx={{
-                alignItems: "center",
-                bgcolor: off ? "transparent" : error ? tint.bg : "background.paper",
-                border: 1,
-                borderColor: cell.today ? "primary.main" : off ? "transparent" : "divider",
-                borderRadius: `${ergEnterpriseTokens.radius.control}px`,
-                color: cell.today ? "primary.main" : off ? "text.secondary" : error ? tint.color : "text.primary",
+                alignItems: { xs: "center", md: "flex-start" },
+                bgcolor: current ? ergEnterpriseTokens.color.primarySofter : error ? tint.bg : "transparent",
+                borderTop: 1,
+                borderColor: "divider",
+                color: off ? "text.secondary" : "text.primary",
                 flexDirection: "column",
-                gap: 0.625,
-                justifyContent: "center",
-                minHeight: 50,
+                gap: 0.5,
+                justifyContent: "flex-start",
+                minHeight: { xs: 56, md: 84 },
+                px: { xs: 0.25, md: 1 },
+                py: 1,
+                "&:hover": { bgcolor: current ? ergEnterpriseTokens.color.primarySofter : "action.hover" },
               }}
             >
-              <Typography component="span" sx={{ fontVariantNumeric: "tabular-nums" }} variant="subtitle2">{Number(cell.date.slice(8))}</Typography>
-              {code && !off ? <Box aria-hidden sx={{ bgcolor: tint.dot, borderRadius: 0.25, height: 4, width: 18 }} /> : null}
+              <Typography
+                component="span"
+                sx={{
+                  alignItems: "center",
+                  borderRadius: `${ergEnterpriseTokens.radius.chip}px`,
+                  display: "inline-flex",
+                  fontVariantNumeric: "tabular-nums",
+                  height: 26,
+                  justifyContent: "center",
+                  minWidth: 26,
+                  ...(cell.today ? { bgcolor: "primary.main", color: "primary.contrastText" } : null),
+                }}
+                variant={off ? "body2" : "subtitle2"}
+              >
+                {Number(cell.date.slice(8))}
+              </Typography>
+              {code && cell.status !== "OFF" ? (
+                <Box aria-hidden sx={{ alignItems: "flex-start", display: "flex", gap: 0.625, maxWidth: "100%", px: { md: 0.5 } }}>
+                  {off ? null : <Box sx={{ bgcolor: tint.dot, borderRadius: "50%", flexShrink: 0, height: 6, mt: { md: 0.75 }, width: 6 }} />}
+                  <Typography color={error ? tint.color : "text.secondary"} component="span" sx={{ display: { xs: "none", md: "block" }, textAlign: "left" }} variant="caption">{code.label}</Typography>
+                </Box>
+              ) : null}
             </ButtonBase>
           );
         })}
       </Box>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", mt: 1.5 }}>
+      <Box sx={{ borderTop: 1, borderColor: "divider", display: { xs: "flex", md: "none" }, flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", px: 1.5, py: 1.25 }}>
         {LEGEND.map(({ tone, label }) => (
-          <Box key={label} sx={{ alignItems: "center", display: "flex", gap: 0.5 }}>
-            <Box aria-hidden sx={{ bgcolor: ergEnterpriseTokens.statusTint[tone].dot, borderRadius: 0.25, height: 4, width: 14 }} />
+          <Box key={label} sx={{ alignItems: "center", display: "flex", gap: 0.625 }}>
+            <Box aria-hidden sx={{ bgcolor: ergEnterpriseTokens.statusTint[tone].dot, borderRadius: "50%", height: 6, width: 6 }} />
             <Typography color="text.secondary" variant="caption">{label}</Typography>
           </Box>
         ))}

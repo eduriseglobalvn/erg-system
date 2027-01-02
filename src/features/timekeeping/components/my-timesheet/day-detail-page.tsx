@@ -1,6 +1,6 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CalculateIcon from "@mui/icons-material/Calculate";
+import CloseIcon from "@mui/icons-material/Close";
 import EditDocumentIcon from "@mui/icons-material/EditDocument";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import Box from "@mui/material/Box";
@@ -12,6 +12,7 @@ import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
+import { TimekeepingBackBar } from "../timekeeping-page";
 import { timingText } from "../requests/request-model";
 import { useRequestsNav } from "../requests/use-requests-nav";
 import { usePendingExplanation, useTimingExplanation } from "../../api/timekeeping-request-query";
@@ -124,18 +125,35 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   );
 }
 
-/** G05 as a page (tablet/desktop). Back returns to the month of that day. */
+/** G05 as a page (tablet). Back returns to the month of that day. */
 export function DayDetailPage({ date }: DayProps) {
   const navigate = useNavigate();
   const toPath = useTimekeepingPath();
   return (
-    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 480, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
-      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1, ml: -1 }}>
-        <ErgIconButton label="Quay lại bảng công" onClick={() => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`) })}><ArrowBackIcon /></ErgIconButton>
-        <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
-          <Typography component="h1" variant="h4">{longDate(date)}</Typography>
+    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 720, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
+      <TimekeepingBackBar
+        backLabel="Quay lại bảng công"
+        onBack={() => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`) })}
+        subtitle={<DayStatusLine date={date} />}
+        title={longDate(date)}
+      />
+      <DayDetailBody date={date} />
+    </Box>
+  );
+}
+
+/** G05 on wide screens: the same content in the side column of G04, next to the calendar. */
+export function DayDetailPanel({ date }: DayProps) {
+  const navigate = useNavigate();
+  const toPath = useTimekeepingPath();
+  return (
+    <Box aria-label={longDate(date)} component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="h2" variant="h5">{longDate(date)}</Typography>
           <DayStatusLine date={date} />
         </Box>
+        <ErgIconButton label="Đóng chi tiết ngày" onClick={() => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`), replace: true })} size="small"><CloseIcon /></ErgIconButton>
       </Box>
       <DayDetailBody date={date} />
     </Box>
