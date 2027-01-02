@@ -14,6 +14,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   apiRequest: mocks.apiRequest,
 }));
 
+import { ErgDrawer } from "@/components/erg-mui/erg-overlays";
 import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
 
 const LOGIN_36 = "thcscl.nguyentruonghoangphuongthao38";
@@ -140,6 +141,48 @@ describe("the study content", () => {
     const text = screen.getByRole("dialog").textContent ?? "";
     expect(text).toContain("Em chưa làm bài nào.");
     expect(text).not.toMatch(/Điểm TB|Hoàn thành|Bài đang học|Chặng|Hồ sơ cập nhật|Gợi ý|Chưa có dữ liệu/);
+  });
+});
+
+/** jsdom ignores media queries, so read the rules emotion wrote for an element. */
+const rulesFor = (element: Element) => {
+  const css = [...document.querySelectorAll("style")].map((style) => style.textContent).join("");
+  return [...element.classList].filter((name) => name.startsWith("css-")).map((name) => css.match(new RegExp(`(@media[^{]*\\{)?\\.${name}\\{[^}]*\\}`, "g"))?.join("") ?? "").join("");
+};
+
+describe("edges and alignment", () => {
+  const head = () => screen.getByRole("heading", { level: 6 }).closest("div")!.parentElement!;
+  const paper = () => document.querySelector(".MuiDrawer-paper")!;
+
+  it("fills a phone with square corners, and is 560px with rounded corners from 600px", () => {
+    drawer();
+    const rules = rulesFor(paper());
+    expect(rules).not.toContain("100vw - 20px");
+    expect(rules).toMatch(/@media \(min-width:600px\)\{[^}]*width:560px/);
+    expect(rules).toMatch(/@media \(min-width:600px\)\{[^}]*border-radius:20px 0 0 20px/);
+    expect(rules).toMatch(/@media \(min-width:0px\)\{[^}]*border-radius:0/);
+  });
+
+  it("starts the head, the tab text and the footer on the content's 16px line", () => {
+    drawer({ deviceTarget: target });
+    expect(getComputedStyle(head()).paddingLeft).toBe("16px");
+    const tab = getComputedStyle(screen.getByRole("tab", { name: "Học tập" }));
+    expect([tab.paddingLeft, tab.alignItems]).toEqual(["16px", "flex-start"]);
+    expect(getComputedStyle(screen.getByRole("tablist").parentElement!.parentElement!).paddingLeft || "0").toMatch(/^0(px)?$/);
+    expect(getComputedStyle(screen.getByRole("button", { name: "Đóng" }).parentElement!).paddingLeft).toBe("16px");
+    expect(rulesFor(head())).toContain("safe-area-inset-top");
+  });
+
+  it("leaves other drawers' head as it was", () => {
+    render(<ErgDrawer onClose={() => {}} open title="Ngăn khác">x</ErgDrawer>);
+    expect(getComputedStyle(head()).paddingLeft).toBe("24px");
+  });
+
+  it.each(["Đóng", "Đóng ngăn"])("closes by «%s»", (name) => {
+    const onClose = vi.fn();
+    drawer({ onClose });
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 

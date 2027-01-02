@@ -20,7 +20,7 @@ export function StudentProfileTabs({ deviceTarget, study }: { deviceTarget: Stud
 
   return (
     <>
-      <Tabs aria-label="Thông tin học sinh" onChange={(_event, value: number) => setTab(value)} sx={{ borderBottom: 1, borderColor: "divider", flexShrink: 0, px: 1 }} value={tab}>
+      <Tabs aria-label="Thông tin học sinh" onChange={(_event, value: number) => setTab(value)} sx={{ borderBottom: 1, borderColor: "divider", flexShrink: 0, "& .MuiTab-root": { alignItems: "flex-start", px: 2 } }} value={tab}>
         <Tab aria-controls={`${id}-panel-0`} id={`${id}-tab-0`} label="Học tập" />
         <Tab
           aria-controls={`${id}-panel-1`}

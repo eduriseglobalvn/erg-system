@@ -127,10 +127,11 @@ type ErgDrawerProps = Omit<DrawerProps, "title"> & {
   /** For a drawer that scrolls its own parts and pins a footer. */
   contentSx?: SystemStyleObject<Theme>;
   description?: ReactNode;
+  headerSx?: SystemStyleObject<Theme>;
   title: ReactNode;
 };
 
-export function ErgDrawer({ children, contentSx, description, onClose, slotProps, title, ...props }: ErgDrawerProps) {
+export function ErgDrawer({ children, contentSx, description, headerSx, onClose, slotProps, title, ...props }: ErgDrawerProps) {
   const titleId = useId();
   const descriptionId = useId();
 
@@ -164,7 +165,7 @@ export function ErgDrawer({ children, contentSx, description, onClose, slotProps
       }}
       {...props}
     >
-      <Box sx={{ alignItems: "flex-start", display: "flex", justifyContent: "space-between", px: 3, py: 2.25 }}>
+      <Box sx={[{ alignItems: "flex-start", display: "flex", justifyContent: "space-between", px: 3, py: 2.25 }, headerSx ?? false]}>
         <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Typography
             id={titleId}

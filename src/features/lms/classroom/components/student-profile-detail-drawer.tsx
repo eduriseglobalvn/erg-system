@@ -70,9 +70,11 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
           {student.studentCode ? <> · <Box component="span" sx={{ whiteSpace: "nowrap" }}>{student.studentCode}</Box></> : null}
         </>
       }
+      // Head, account, tabs and footer share one 16px line; a phone gets the whole width, so no page strip shows.
+      headerSx={{ pt: "calc(18px + env(safe-area-inset-top, 0px))", px: 2 }}
       onClose={onClose}
       open
-      slotProps={{ paper: { sx: { maxWidth: "calc(100vw - 20px)", width: { xs: 560, sm: 560 } } } }}
+      slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: "20px 0 0 20px" }, width: { xs: "100%", sm: 560 } } } }}
       title={<Box component="span" sx={{ overflowWrap: "anywhere" }}>{student.name}</Box>}
     >
       {/* A tall screen keeps the account and tab bar put; a short one scrolls everything as one (no nested scrollers). */}
@@ -91,7 +93,7 @@ export function StudentProfileDetailDrawer<TValue extends string = StudentStatus
       </Box>
 
       {/* flexShrink 0 + safe-area padding keep «Đóng» on screen on phones (BUG-052). */}
-      <Stack direction="row" sx={{ bgcolor: "background.default", borderColor: "divider", borderTop: 1, flexShrink: 0, justifyContent: "flex-end", p: 1.5, pb: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+      <Stack direction="row" sx={{ bgcolor: "background.default", borderColor: "divider", borderTop: 1, flexShrink: 0, justifyContent: "flex-end", pt: 1.5, px: 2, pb: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
         <ErgButton onClick={onClose} sx={{ width: { xs: "100%", sm: "auto" } }} type="button" variant="contained">
           Đóng
         </ErgButton>
