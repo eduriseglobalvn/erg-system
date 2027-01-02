@@ -42,7 +42,7 @@ import { enCopy, viCopy } from "@/features/elearning/student-dashboard/component
 import { STUDENT_PAGE_TITLES, type DashboardCopy, type StudentDockPageKey, type StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import { StudentWorkSwitch } from "@/features/elearning/student-dashboard/components/student-work-switch";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, pickPriorityAssignment, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
+import { ANNOUNCEMENT_POPUP_SNOOZE_MS, getInitials, refuseUnopened, writeAnnouncementPopupSnooze } from "@/features/elearning/student-dashboard/utils/student-dashboard-workspace-utils";
 import { useDebouncedCallback } from "@/hooks/use-paced-callback";
 import { usePacedStateBatch } from "@/hooks/use-paced-state-batch";
 import { hasApiBase } from "@/lib/api-client";
@@ -162,7 +162,6 @@ export function StudentDashboardWorkspaceRuntime() {
   const openAssignments = assignments.filter((assignment) => assignment.status !== "submitted");
   const overdueAssignments = assignments.filter((assignment) => assignment.status === "overdue");
   const completedAssignments = assignments.filter(isHandedIn);
-  const priorityAssignment = pickPriorityAssignment(openAssignments) ?? assignments[0];
   const pinnedAnnouncement = teacherAnnouncements.find((announcement) => announcement.isPinned) ?? teacherAnnouncements[0];
   const latestAnnouncement = teacherAnnouncements[0];
   const { announcementPopupOpen, setAnnouncementPopupOpen } = useAnnouncementPopup(latestAnnouncement, viewState.type === "quiz");
@@ -301,7 +300,7 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentDashboardOverviewSurface
           announcement={pinnedAnnouncement} assignmentsFailed={studentDashboardQuery.isError && openAssignments.length === 0} assignmentsLoading={studentDashboardQuery.isLoading && openAssignments.length === 0}
           assignmentsHasMore={studentDashboardQuery.data?.assignmentsHasMore === true} completedAssignments={completedAssignments} copy={copy} discussionPreview={discussionPreview}
-          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} priorityAssignment={priorityAssignment}
+          openAssignments={openAssignments} overdueAssignments={overdueAssignments} practiceOpen={Boolean(account)} sidebar={sidebarData}
           profile={boardClass ? { ...dashboardProfile, className: boardClass } : dashboardProfile} surface={surface} onOpenAssignment={openAssignment}
           onPageChange={(page, filter) => { setAssignmentsFilter(filter ?? "todo"); setActivePage(page); }}
         />
@@ -351,7 +350,7 @@ export function StudentDashboardWorkspaceRuntime() {
           className={boardClass} copy={copy}
           profile={dashboardProfile} sidebar={sidebarData} theme={studentTheme}
           onGamesOpen={surface === "mobile-web" && account ? () => void navigate({ href: studentPath("/games") }) : undefined}
-          onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
+          onDiscussionOpen={surface === "mobile-web" ? () => handlePageChange("discussion") : undefined} onHelpOpen={openHelp} onPracticeOpen={surface === "mobile-web" && account ? () => handlePageChange("practice") : undefined} onScoresOpen={surface === "mobile-web" ? () => handlePageChange("scores") : undefined} onSignIn={handleSignIn} onTierOpen={() => openTierView(null)} onSignOut={handleSignOut}
         />
       ) : null}
     </StudentBanners>

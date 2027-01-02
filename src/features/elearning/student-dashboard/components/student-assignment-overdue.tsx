@@ -39,7 +39,7 @@ function LateAction({ a, onAsk, onOpen }: { a: StudentDashboardAssignment; onAsk
   );
 }
 
-function Notice({ count, mobile }: { count: number; mobile: boolean }) {
+export function OverdueNotice({ count, mobile }: { count: number; mobile: boolean }) {
   const open = "Bài còn mở thì vẫn nộp muộn được và vẫn nhận XP theo số câu đúng, chỉ mất thưởng nộp đúng hạn.";
   return (
     <Box data-design="overdue-notice" sx={{ alignItems: "center", bgcolor: t.statusTint.error.bg, border: 1, borderColor: "error.light", borderRadius: `${t.radius.card}px`, color: t.statusTint.error.color, display: "flex", gap: 2, p: 2 }}>
@@ -58,12 +58,19 @@ function Notice({ count, mobile }: { count: number; mobile: boolean }) {
   );
 }
 
-/** Quá hạn (H11 web / H02d mobile). Late hand-in is a normal button, never the page's contained one. */
-export function OverdueBoard({ items, now, mobile, onAsk, onOpen }: { items: StudentDashboardAssignment[]; now: number; mobile: boolean; onAsk: (a: StudentDashboardAssignment) => void; onOpen: (id: string) => void }) {
+export function StreakNote({ mobile }: { mobile: boolean }) {
+  return (
+    <Typography color="textSecondary" variant={mobile ? "body2" : "caption"}>
+      Chuỗi ngày bị đứt khi có ngày em còn bài đến hạn mà không nộp. Ngày không có bài đến hạn thì chuỗi vẫn giữ.
+    </Typography>
+  );
+}
+
+/** Overdue work of one kind (H11 web / H02d mobile). Late hand-in is a normal button, never the page's contained one. */
+export function OverdueList({ items, now, mobile, onAsk, onOpen }: { items: StudentDashboardAssignment[]; now: number; mobile: boolean; onAsk: (a: StudentDashboardAssignment) => void; onOpen: (id: string) => void }) {
   const action = (a: StudentDashboardAssignment) => <LateAction a={a} onAsk={onAsk} onOpen={onOpen} />;
   return (
     <>
-      {items.length ? <Notice count={items.length} mobile={mobile} /> : null}
       {mobile ? items.map((a) => (
         <Box data-design="overdue-card" key={a.id} sx={{ ...boardCardSx, display: "grid", gap: 1.5, p: 2 }}>
           <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
@@ -105,9 +112,6 @@ export function OverdueBoard({ items, now, mobile, onAsk, onOpen }: { items: Stu
           ))}
         </Box>
       )}
-      <Typography color="textSecondary" variant={mobile ? "body2" : "caption"}>
-        Chuỗi ngày bị đứt khi có ngày em còn bài đến hạn mà không nộp. Ngày không có bài đến hạn thì chuỗi vẫn giữ.
-      </Typography>
     </>
   );
 }

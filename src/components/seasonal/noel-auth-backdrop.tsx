@@ -20,7 +20,7 @@ export function NoelAuthBackdrop({ children, decor, newYear, noel, signIn }: { c
   const time = useNoelTime();
   const look = signIn ? time : "day";
   return (
-    <Box component="main" className={noel ? undefined : "erg-auth-backdrop"} data-new-year={noel ? undefined : newYear} sx={noel ? { bgcolor: noelAuthSx.sky[look], display: "grid", minHeight: "100svh", overflow: "hidden", position: "relative" } : undefined}>
+    <Box component="main" className={noel ? undefined : "erg-auth-backdrop"} data-new-year={noel ? undefined : newYear} data-sign-in={signIn && !noel && newYear === null ? "" : undefined} sx={noel ? { bgcolor: noelAuthSx.sky[look], display: "grid", minHeight: "100svh", overflow: "hidden", position: "relative" } : undefined}>
       {noel ? (
         <>
           <Suspense fallback={null}><NoelAuthWall signIn={signIn} /></Suspense>

@@ -17,6 +17,10 @@ export const teacherNews: HelpChapter = {
       note: "Nói với học sinh: «Bài được 0 xu thì mở Cửa hàng, bấm Lịch sử để xem lý do. Trứng đủ ấm thì bấm vào PET rồi chọn Mở trứng.»",
     },
     {
+      text: "Cổng học sinh có giao diện mới, dễ nhìn hơn trên cả điện thoại và máy tính. Ở «Bài tập», phần Kiểm tra và phần Luyện tập tách riêng, Kiểm tra luôn nằm trên cùng. Trang chủ thêm chuỗi ngày và bậc rank. «Điểm số» có điểm trung bình theo môn. Cách tính điểm và XP không đổi.",
+      note: "Nói với học sinh: «Vào Bài tập thì phần Kiểm tra ở trên cùng, chỉ làm được 1 lần. Luyện tập ở ngay bên dưới, làm lại bao nhiêu lần cũng được.»",
+    },
+    {
       text: "PET của học sinh: mỗi ngày còn bài chưa nộp chỉ trừ 20% no bụng một lần (trước đây ngày có bài quá hạn bị trừ 40% hoặc hơn). Cho ăn xong, độ no không còn tụt ngay vì ngày hôm trước chưa trừ. Mục «Gần đây» trong Cửa hàng ghi rõ ngày nào bị trừ.",
       note: "Nói với học sinh: «Cho ăn được thêm 25%, nhưng hết ngày còn bài chưa nộp thì PET giảm 20%. Nộp hết bài thì PET không đói.»",
     },

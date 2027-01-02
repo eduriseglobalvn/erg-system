@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  beforeDueLabel, dueChip, dueClock, groupSummary, groupTodo, overdueAgo, percentBand, pickResume, resultsHeldLabel, scoreBand, submittedStats, todoHeadline,
+  beforeDueLabel, dueChip, dueClock, groupSummary, groupTodo, overdueAgo, overviewWork, percentBand, pickFocus, pickResume, resultsHeldLabel, scoreBand, submittedStats, todoHeadline,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 
@@ -21,6 +21,15 @@ describe("assignment board", () => {
     make("e", { dueAt: at(30, 21), xpReward: 10 }),
     make("f", { xpReward: 5 }),
   ];
+
+  it("highlights a test before practice, unless it cannot be started yet", () => {
+    const test = make("t", { dueAt: at(20, 20), kind: "TEST", quizId: "q" });
+    expect(pickFocus([...todo, test], NOW)?.id).toBe("t");
+    expect(pickFocus([...todo, test, make("t2", { dueAt: at(25, 20), kind: "TEST", quizId: "q2", status: "in_progress" })], NOW)?.id).toBe("t2");
+    expect(pickFocus([...todo, { ...test, startAt: at(19, 7) }], NOW)?.id).toBe("a");
+    const overview = overviewWork([...todo, test, make("t3", { dueAt: at(28, 20), kind: "TEST", quizId: "q3" }), make("late", { status: "overdue" })], NOW);
+    expect([overview.focus?.id, overview.rest[0]?.id, overview.owed.some((a) => a.id === "late")]).toEqual(["t", "t3", false]);
+  });
 
   it("groups by priority: test, newly given, due within 48h, rest", () => {
     const mixed = [

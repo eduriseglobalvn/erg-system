@@ -20,7 +20,7 @@ import { getReactionTotal } from "@/features/elearning/student-dashboard/utils/d
 import { MentionField, MentionText } from "@/features/elearning/student-dashboard/components/discussion-mention";
 import { mentionedIds, type MentionPerson } from "@/features/elearning/student-dashboard/utils/discussion-mention";
 import { ThreadReplies } from "@/features/elearning/student-dashboard/components/student-discussion-replies";
-import { PostTypeBadge, SubjectTag, TeacherBadge, ThreadAvatar, teacherNameSx, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
+import { TeacherBadge, ThreadAvatar, teacherNameSx, threadIconSx } from "@/features/elearning/student-dashboard/components/student-discussion-thread-parts";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -79,13 +79,15 @@ function CommentComposer({ onClearTarget, onSend, people, target, viewerInitials
   );
 }
 
-function ActionButton({ active, icon, label, onClick, pressed }: { active?: boolean; icon: React.ReactNode; label: string; onClick?: () => void; pressed?: boolean }) {
+function ActionButton({ active, ariaLabel, expanded, icon, label, onClick, pressed }: { active?: boolean; ariaLabel?: string; expanded?: boolean; icon: React.ReactNode; label: string; onClick?: () => void; pressed?: boolean }) {
   return (
     <ButtonBase
+      aria-expanded={expanded}
+      aria-label={ariaLabel}
       aria-pressed={pressed}
       disabled={!onClick}
       onClick={onClick}
-      sx={{ borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: active ? color.primary : color.textSecondary, flex: 1, gap: 0.75, py: 1, typography: "subtitle2", "&:hover": { bgcolor: color.surfaceMuted } }}
+      sx={{ borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: active ? color.primary : color.textSecondary, gap: 0.75, minHeight: 44, px: 1, typography: "body2", whiteSpace: "nowrap", "&:hover": { bgcolor: color.surfaceMuted } }}
     >
       {icon}
       {label}
@@ -93,7 +95,7 @@ function ActionButton({ active, icon, label, onClick, pressed }: { active?: bool
   );
 }
 
-/** One thread as a feed post: who asked, what kind of post it is, the text, the like/comment bar and the comments. */
+/** One thread as a feed post: who asked, the text, one bar (likes, comments, follow) and the comments. */
 export function DiscussionPostCard({ focused = false, onCommentReaction, onLoadMore, onOpenChat, onPostReaction, onReply, onToggleFollow, people, post, viewerInitials }: DiscussionPostCardProps) {
   const replyCount = getPostCommentCount(post);
   // Short threads read in place; long ones open on demand so the feed stays scannable.
@@ -151,14 +153,10 @@ export function DiscussionPostCard({ focused = false, onCommentReaction, onLoadM
               {post.authorIsTeacher ? <TeacherBadge /> : null}
               {post.mine ? <Box component="span" sx={{ bgcolor: color.primary, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: color.surface, px: 0.75, typography: "caption", fontWeight: "fontWeightBold" }}>Bạn</Box> : null}
             </Box>
-            <Typography variant="caption" sx={{ color: color.textMuted }}>{[post.createdAtLabel, post.className ? `Lớp ${post.className}` : ""].filter(Boolean).join(" · ")}</Typography>
+            <Typography variant="caption" sx={{ color: color.textMuted }}>{[post.createdAtLabel, post.subject ?? ""].filter(Boolean).join(" · ")}</Typography>
           </Box>
-        </Box>
-        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-          <PostTypeBadge teacher={Boolean(post.authorIsTeacher)} />
-          {post.subject ? <SubjectTag label={`Chủ đề: ${post.subject}`} /> : null}
           {post.acceptedReplyId ? (
-            <Box component="span" sx={{ alignItems: "center", color: color.success, display: "inline-flex", gap: 0.5, typography: "caption", fontWeight: "fontWeightBold" }}>
+            <Box component="span" sx={{ alignItems: "center", alignSelf: "flex-start", bgcolor: statusTint.success.bg, borderRadius: `${ergEnterpriseTokens.radius.chip}px`, color: statusTint.success.color, display: "inline-flex", flexShrink: 0, gap: 0.5, px: 1, py: 0.25, typography: "caption" }}>
               <CheckCircleIcon sx={threadIconSx} />
               Đã có lời giải
             </Box>
@@ -166,19 +164,11 @@ export function DiscussionPostCard({ focused = false, onCommentReaction, onLoadM
         </Box>
         {title && !post.content.startsWith(title) ? <Typography variant="h5">{title}</Typography> : null}
         <Typography variant="body1" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}><MentionText people={people} text={post.content} /></Typography>
-        <Box sx={{ alignItems: "center", color: color.textMuted, display: "flex", justifyContent: "space-between", typography: "caption" }}>
-          <Box component="span" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5 }}>
-            <FavoriteIcon sx={{ ...threadIconSx, color: hearts ? color.danger : "inherit" }} />
-            {hearts} lượt thích
-          </Box>
-          <Button size="small" variant="text" onClick={() => setOpen((current) => !current)} sx={{ color: "inherit", minHeight: 0, minWidth: 0, p: 0, typography: "caption" }}>
-            {replyCount ? `${replyCount} bình luận` : "Chưa có bình luận"}
-          </Button>
-        </Box>
       </Box>
-      <Box sx={{ borderTop: `1px solid ${color.divider}`, display: "flex", gap: 0.5, mt: 1.25, mx: { xs: 2, md: 2.5 }, py: 0.5 }}>
-        <ActionButton active={liked} pressed={liked} icon={liked ? <FavoriteIcon sx={{ ...threadIconSx, color: color.danger }} /> : <FavoriteBorderIcon sx={threadIconSx} />} label="Thích" onClick={() => onPostReaction(post.id, post.viewerReaction ?? "love")} />
-        <ActionButton icon={<ChatBubbleIcon sx={threadIconSx} />} label="Bình luận" onClick={() => setOpen(true)} />
+      <Box sx={{ alignItems: "center", display: "flex", gap: 0.5, mt: 0.5, pb: 0.5, px: { xs: 1, md: 1.5 } }}>
+        <ActionButton active={liked} ariaLabel="Thích" pressed={liked} icon={liked ? <FavoriteIcon sx={{ ...threadIconSx, color: color.danger }} /> : <FavoriteBorderIcon sx={threadIconSx} />} label={`${hearts} thích`} onClick={() => onPostReaction(post.id, post.viewerReaction ?? "love")} />
+        <ActionButton expanded={open} icon={<ChatBubbleIcon sx={threadIconSx} />} label={replyCount ? `${replyCount} bình luận` : "Bình luận"} onClick={() => setOpen((current) => !current)} />
+        <Box sx={{ flex: 1 }} />
         <ActionButton active={following} pressed={following} icon={following ? <NotificationsActiveIcon sx={threadIconSx} /> : <NotificationsIcon sx={threadIconSx} />} label={following ? "Đang theo dõi" : "Theo dõi"} onClick={onToggleFollow ? () => onToggleFollow(post.id) : undefined} />
       </Box>
       {open ? (

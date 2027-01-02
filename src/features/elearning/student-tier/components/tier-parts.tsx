@@ -16,6 +16,9 @@ const t = ergEnterpriseTokens;
 
 export const cardSx = { bgcolor: t.color.surface, border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: { xs: 2, md: 3 } } as const;
 
+/** Dark ground in the tier's own colour: white text stays readable on every tier and in every colour scheme. */
+export const tierGroundSx = (tier: TierKey) => ({ background: `linear-gradient(120deg, rgba(0,0,0,.66), rgba(0,0,0,.46)), ${t.tierLine[tier]}`, color: "common.white" }) as const;
+
 /** Round avatar with initials, inside the rank frame when there is one. `muted` greys it out (locked frame preview). */
 export function TierAvatar({ name, tier, size, muted }: { name: string; tier: RankKey | null; size: number; muted?: boolean }) {
   return (
