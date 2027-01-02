@@ -53,6 +53,8 @@ describe("headerClassPickerApplies", () => {
     expect(headerClassPickerApplies("/teacher/attendance")).toBe(false);
     expect(headerClassPickerApplies("/teacher/attendance/x")).toBe(false);
     expect(headerClassPickerApplies("/teacher/attendance-report")).toBe(true);
+    // The reports are those of the homeroom class, whatever the picker says.
+    expect(headerClassPickerApplies("/teacher/reported-messages")).toBe(false);
     expect(headerClassPickerApplies("/teacher/discussion")).toBe(true);
     expect(headerClassPickerApplies("/teacher")).toBe(true);
   });

@@ -71,7 +71,7 @@ export function useLmsTeacherShellController() {
     queryFn: ({ signal }) => loadUnreadCount("lms", signal),
     enabled: apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.write_self", "elearning.discussion.moderate", "support.ticket.manage"),
   }).data ?? 0;
-  const reportCount = useTeacherReportCount(apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.moderate", "support.ticket.manage"));
+  const reportCount = useTeacherReportCount(apiBacked && Boolean(account?.id) && mayRead("elearning.discussion.moderate"));
   const schools = useMemo(
     () => bootstrapQuery.data?.schools.length ? bootstrapQuery.data.schools : apiBacked ? [] : classroomSchools,
     [apiBacked, bootstrapQuery.data?.schools],
