@@ -31,7 +31,9 @@ export function eventText(e: WalletEvent): [string, string] {
   if (e.kind === "BUY") return [`${day} · Mua ${itemName(e.item)}`, delta];
   if (e.kind === "STREAK") return [`${day} · Thưởng giữ chuỗi ngày`, delta];
   if (e.kind === "GAME") return [`${day} · Top 1 Phố Tri Thức`, delta];
-  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}`, delta || `0 xu${e.zeroReason && ZERO_NOTE[e.zeroReason] ? ` · ${ZERO_NOTE[e.zeroReason]}` : ""}`];
+  // The reason goes with the title, which wraps; on the right it squeezed the title on a phone.
+  const why = delta ? undefined : ZERO_NOTE[e.zeroReason ?? ""];
+  return [`${day} · ${e.assignmentTitle ?? "Bài tập"}${KIND_NOTE[e.kind] ?? ""}${why ? ` · ${why}` : ""}`, delta || "0 xu"];
 }
 
 export function ConfirmBuyDialog({ itemKey, pet, model, wallet, pending, onBuy, onClose }: { itemKey: string | null; pet: StudentPet; model: { species: string; stage: number }; wallet: StudentWallet; pending: boolean; onBuy: () => void; onClose: () => void }) {

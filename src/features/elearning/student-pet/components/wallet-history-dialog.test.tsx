@@ -35,8 +35,8 @@ it("keeps the newest rows and says so when the history fails to load", async () 
 it("says why a hand-in earned no coin", async () => {
   load.mockResolvedValue([{ ...row("1", "EARN", 0), zeroReason: "RUSHED" }, { ...row("2", "REDO", 0), zeroReason: "NOT_BETTER" }, { ...row("3", "EARN", 0), zeroReason: "DAILY_CAP" }, row("4", "EARN", 0)]);
   show();
-  expect(await screen.findByText("0 xu · nộp vội")).toBeVisible();
-  expect(screen.getByText("0 xu · chưa hơn lần tốt nhất")).toBeVisible();
-  expect(screen.getByText("0 xu · đã đủ xu hôm đó")).toBeVisible();
-  expect(screen.getByText("0 xu")).toBeVisible();
+  expect(await screen.findByText("11/12 · Chủ đề 1 · nộp vội")).toBeVisible();
+  expect(screen.getByText("11/12 · Chủ đề 2 · làm lại · chưa hơn lần tốt nhất")).toBeVisible();
+  expect(screen.getByText("11/12 · Chủ đề 3 · đã đủ xu hôm đó")).toBeVisible();
+  expect(screen.getAllByText("0 xu")).toHaveLength(4);
 });
