@@ -124,6 +124,13 @@ const ICONS = {
       <path d="M9.4 8.6 14.6 15.4" stroke={C} strokeWidth="1.9" />
     </>
   ),
+  flag: (
+    <>
+      <path d="M6 21V3.5" />
+      <path d="M6 5h13l-3 4.2 3 4.3H6" />
+      <circle cx="11.5" cy="9.2" fill={C} r="1.9" {...NONE} />
+    </>
+  ),
   mail: (
     <>
       <rect height="12.5" rx="2" width="17" x="3.5" y="6" />

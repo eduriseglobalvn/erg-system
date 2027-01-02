@@ -33,6 +33,12 @@ describe("PersonDayDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("names an approved late day without hiding the real minutes", async () => {
+    open({ ...RECORD, attempts: [], code: "M", lateApproved: true, lateMinutes: 61, units: 1 });
+    expect(await screen.findByText("Muộn, đã duyệt")).toBeInTheDocument();
+    expect(screen.getByText(/muộn 61 phút \(đã duyệt\)/)).toBeInTheDocument();
+  });
+
   it("says why a day cannot be corrected instead of showing the form", async () => {
     open({ ...RECORD, blockCode: "PERIOD_LOCKED" });
     expect(await screen.findByText(/Kỳ công đã chốt/)).toBeInTheDocument();

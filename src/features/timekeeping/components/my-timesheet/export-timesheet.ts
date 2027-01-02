@@ -9,7 +9,7 @@ const safeText = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : valu
 /** Rows of the personal sheet: one line per day, then the month totals. Dates and codes are text cells. */
 export function timesheetRows(month: MonthView): string[][] {
   const days = (month.days ?? []).map((day) => {
-    const code = day.status ? dayCodeFor(day.status, day.leaveKind) : null;
+    const code = day.status ? dayCodeFor(day.status, day.leaveKind, day.excuse) : null;
     return [formatDateVi(day.date), code?.code ?? "", code?.label ?? "", unitsVi(day.units)];
   });
   return [

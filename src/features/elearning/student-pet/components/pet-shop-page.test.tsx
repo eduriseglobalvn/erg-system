@@ -55,6 +55,17 @@ describe("PetShopPage", () => {
     expect(screen.getByRole("button", { name: "10 xu" })).toBeEnabled();
   });
 
+  it("tells the student which day took the fullness and why", async () => {
+    const event = { assignmentId: null, assignmentTitle: null, warmthDelta: 0, growthDelta: 0, seedsDelta: 0, bonusPct: 0, streak: null };
+    await show({ recent: [
+      { ...event, id: "h", kind: "HUNGER", at: "2026-12-26T23:59:59+07:00" },
+      { ...event, id: "f", kind: "FEED", seedsDelta: -1, at: "2026-12-26T21:40:00+07:00" },
+    ] });
+    expect(screen.getByText("26/12 · Hết ngày còn bài chưa nộp").nextSibling).toHaveTextContent("−20% no bụng");
+    expect(screen.getByText("26/12 · Cho ăn 1 hạt").nextSibling).toHaveTextContent("+25% no bụng");
+    expect(screen.getByText(/Nộp hết bài thì không giảm/)).toBeInTheDocument();
+  });
+
   it("sends which PET to hide", async () => {
     petApi.showPet.mockResolvedValue({ ...pet, shown: false });
     await show({ kept: [{ id: "k1", species: "meo", name: null, growth: 0, stage: 1, shown: true }] });

@@ -9,6 +9,7 @@ import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { todayInput } from "@/domain/formatters/format-date";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { TimekeepingSectionTabs } from "@/features/timekeeping/components/timekeeping-page";
 import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import type { MyTeachingMonth } from "../../api/timekeeping-teaching-api";
 import { useMyTeachingMonth } from "../api/teaching-hours-query";
@@ -76,6 +77,7 @@ export function MyTeachingPage({ period }: { period: string }) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: mobile ? "10px" : 1.75, px: { xs: 2, md: 1 }, py: { xs: 1.5, md: 1 } }}>
+      {mobile ? <TimekeepingSectionTabs section="timesheet" /> : null}
       <MyTeachingHeader mobile={mobile} onPeriod={setPeriod} period={period} />
       <MyCongTabs mobile={mobile} period={period} tab="periods" />
       {isError ? (

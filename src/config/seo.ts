@@ -56,6 +56,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/teacher/homework/progress": "Tiến độ bài tập",
   "/teacher/homework/student-groups": "Nhóm học sinh",
   "/teacher/reports": "Báo cáo lớp",
+  "/teacher/reported-messages": "Tin bị báo cáo",
   "/teacher/resources": "Tài nguyên",
   "/teacher/timekeeping": "Chấm công",
   "/teacher/timekeeping/requests": "Đơn từ",

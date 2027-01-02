@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DayDetailView } from "../../api/timekeeping-types";
-import { DayDetailPage } from "./day-detail-page";
+import { DayDetailPanel } from "./day-detail-page";
 
 const api = vi.hoisted(() => ({ month: vi.fn(), day: vi.fn(), myRequests: vi.fn() }));
 vi.mock("../../api/timekeeping-api", () => ({ timekeepingApi: api }));
@@ -27,12 +27,12 @@ function renderPage(day: DayDetailView = DAY, locked = false, pending: object[] 
   api.myRequests.mockResolvedValue({ items: pending });
   api.month.mockResolvedValue({ locked });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><DayDetailPage date="2026-10-14" /></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><DayDetailPanel date="2026-10-14" /></QueryClientProvider>);
 }
 
 afterEach(() => vi.clearAllMocks());
 
-describe("DayDetailPage (G05)", () => {
+describe("DayDetailPanel (G05)", () => {
   it("shows purged photo text without an img, no Sổ đầu bài, one contained button", async () => {
     const { container } = renderPage();
     expect(await screen.findByText("Ảnh đã xoá theo hạn lưu")).toBeInTheDocument();
@@ -54,6 +54,13 @@ describe("DayDetailPage (G05)", () => {
     renderPage(lateDay, false, [{ id: "r1", proposedIn: "10:09:00", status: "PENDING", type: "EXPLANATION", workDate: "2026-10-14" }]);
     expect(await screen.findByText("Đã gửi giải trình, chờ duyệt")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Giải trình/ })).not.toBeInTheDocument();
+  });
+
+  it("stops warning about a late day once its explanation is approved, real minutes kept", async () => {
+    renderPage({ ...DAY, earlyMinutes: 0, lateApproved: true, lateMinutes: 61, missing: undefined, status: "LATE_EARLY" });
+    expect(await screen.findByText("Muộn, đã duyệt")).toBeInTheDocument();
+    expect(screen.getByText("Muộn 61 phút, đã duyệt")).toBeInTheDocument();
+    expect(screen.queryByText("Muộn / về sớm")).not.toBeInTheDocument();
   });
 
   it("offers Giải trình for a missing IN too: a tap that never reached the server must not cost the day", async () => {

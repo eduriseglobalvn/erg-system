@@ -1,23 +1,19 @@
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CalculateIcon from "@mui/icons-material/Calculate";
 import EditDocumentIcon from "@mui/icons-material/EditDocument";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { ErgButton, ErgIconButton } from "@/components/erg-mui/erg-actions";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
-import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
-import { useTimekeepingPath } from "@/features/timekeeping/components/timekeeping-paths";
 import { timingText } from "../requests/request-model";
 import { useRequestsNav } from "../requests/use-requests-nav";
 import { usePendingExplanation, useTimingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay, useTimekeepingMonth } from "../../api/timekeeping-query";
 import type { DayDetailView } from "../../api/timekeeping-types";
-import { dayCodeFor } from "../../model/day-codes";
+import { dayCodeFor, timingExcuse } from "../../model/day-codes";
 import { CardRow, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { PunchRow } from "./punch-row";
@@ -49,10 +45,10 @@ function provisionalText(day: DayDetailView): string {
 
 type DayProps = { date: string };
 
-/** Status chip and shift under the G05 title; shared by the page header and the phone sheet header. */
-export function DayStatusLine({ date }: DayProps) {
+/** Status chip and shift under the G05 title. */
+function DayStatusLine({ date }: DayProps) {
   const { data: day } = useTimekeepingDay(date);
-  const code = day?.status ? dayCodeFor(day.status, day.leaveKind) : null;
+  const code = day?.status ? dayCodeFor(day.status, day.leaveKind, timingExcuse(day)) : null;
   const shift = day?.shift ? `${day.shift.name ?? ""} ${hhmm(day.shift.start)} – ${hhmm(day.shift.end)}`.trim() : "";
   if (!code && !shift) return null;
   return (
@@ -64,12 +60,12 @@ export function DayStatusLine({ date }: DayProps) {
 }
 
 type DayDetailBodyProps = DayProps & {
-  /** The phone sheet sits over G04, whose missing-day card already owns the page's contained button. */
+  /** Outlined next to the missing-day card, which then owns the page's contained button. */
   explainVariant?: "contained" | "outlined";
 };
 
 /** G05 content below the title: punches, teaching summary, evidence and the explanation entry. */
-export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailBodyProps) {
+function DayDetailBody({ date, explainVariant = "contained" }: DayDetailBodyProps) {
   const { data: day, isError, refetch } = useTimekeepingDay(date);
   const { data: month, isPending: monthPending } = useTimekeepingMonth(date.slice(0, 7));
   const pending = usePendingExplanation(date);
@@ -90,8 +86,8 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <PunchCard sx={{ p: 0 }}>
-        <PunchRow dayPunch={day.in} label="Vào" lateMinutes={day.lateMinutes} />
-        <PunchRow dayPunch={day.out} earlyMinutes={day.earlyMinutes} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
+        <PunchRow approved={day.lateApproved} dayPunch={day.in} label="Vào" lateMinutes={day.lateMinutes} />
+        <PunchRow approved={day.earlyApproved} dayPunch={day.out} earlyMinutes={day.earlyMinutes} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
         <Detail icon={<MenuBookIcon color="primary" />} text={teachingSummary(day)} title="Lịch dạy" />
         <Detail icon={<CalculateIcon />} text={provisionalText(day)} title={day.status === "MISSING_PUNCH" ? "Công tạm tính" : "Công"} />
       </PunchCard>
@@ -124,32 +120,15 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   );
 }
 
-/** G05 as a page (tablet/desktop). Back returns to the month of that day. */
-export function DayDetailPage({ date }: DayProps) {
-  const navigate = useNavigate();
-  const toPath = useTimekeepingPath();
+/** G05: the chosen day next to the calendar. */
+export function DayDetailPanel({ date, explainVariant }: DayDetailBodyProps) {
   return (
-    <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)", maxWidth: 480, mx: "auto", px: { xs: 2, sm: 3 }, py: 2 }}>
-      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1, ml: -1 }}>
-        <ErgIconButton label="Quay lại bảng công" onClick={() => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`) })}><ArrowBackIcon /></ErgIconButton>
-        <Box sx={{ flex: 1, minWidth: 0, pt: 0.75 }}>
-          <Typography component="h1" variant="h4">{longDate(date)}</Typography>
-          <DayStatusLine date={date} />
-        </Box>
+    <Box aria-label={longDate(date)} component="section" sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <Box>
+        <Typography component="h2" variant="h5">{longDate(date)}</Typography>
+        <DayStatusLine date={date} />
       </Box>
-      <DayDetailBody date={date} />
+      <DayDetailBody date={date} explainVariant={explainVariant} />
     </Box>
-  );
-}
-
-/** G05 on phones: the same content as a bottom sheet over G04; closing returns to that day's month. */
-export function DayDetailSheet({ date }: DayProps) {
-  const navigate = useNavigate();
-  const toPath = useTimekeepingPath();
-  const close = () => void navigate({ href: toPath(`/timekeeping/timesheet?period=${date.slice(0, 7)}`), replace: true });
-  return (
-    <MobileBottomSheet description={<DayStatusLine date={date} />} onOpenChange={(open) => { if (!open) close(); }} open title={longDate(date)}>
-      <DayDetailBody date={date} explainVariant="outlined" />
-    </MobileBottomSheet>
   );
 }

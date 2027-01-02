@@ -19,6 +19,7 @@ const LABELS = {
   classlog: "Sổ đầu bài",
   game: "Trò chơi",
   mail: "Hộp thư",
+  flag: "Tin bị báo cáo",
   send: "Gửi thông báo",
   report: "Báo cáo lớp|Giám sát đào tạo",
   xp: "Chi tiết XP|Sự kiện",

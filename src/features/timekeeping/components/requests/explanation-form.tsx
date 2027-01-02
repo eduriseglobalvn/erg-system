@@ -25,13 +25,12 @@ import { useRequestsNav } from "./use-requests-nav";
 const REASON_OPTIONS = (Object.keys(REASON_LABEL) as ExplanationReason[]).map((value) => ({ value, label: REASON_LABEL[value] }));
 const MISSING_CHIP = { IN: "Thiếu giờ vào", OUT: "Thiếu giờ ra" } as const;
 
-/** Green tile with the punch time, red "Không có" when that punch is missing. */
+/** Punch time on a quiet tile; "Không có" in red when that punch is missing. */
 function PunchTile({ label, time }: { label: string; time: string }) {
-  const tint = ergEnterpriseTokens.statusTint[time ? "success" : "error"];
   return (
-    <Box sx={{ bgcolor: tint.bg, borderRadius: `${ergEnterpriseTokens.radius.control}px`, color: tint.color, px: 1.5, py: 1.25 }}>
-      <Typography component="div" variant="caption">{label}</Typography>
-      <Typography component="div" sx={{ fontVariantNumeric: "tabular-nums" }} variant="subtitle2">{time || "Không có"}</Typography>
+    <Box sx={{ bgcolor: ergEnterpriseTokens.color.surfaceMuted, borderRadius: `${ergEnterpriseTokens.radius.control}px`, px: 1.5, py: 1.25 }}>
+      <Typography color="text.secondary" component="div" variant="caption">{label}</Typography>
+      <Typography component="div" sx={{ color: time ? "text.primary" : "error.main", fontVariantNumeric: "tabular-nums" }} variant="subtitle2">{time || "Không có"}</Typography>
     </Box>
   );
 }

@@ -44,7 +44,7 @@ export function isScheduleNotification(payload: unknown) {
 /** Attendance follows the timetable period, not the header class (BUG-UI-004), so the header class picker is hidden there. */
 export function headerClassPickerApplies(pathname: string) {
   // Tin nhắn has its own «Lớp» filter (with «Tất cả lớp»).
-  return ![teacherPath("/attendance"), teacherPath("/messages")].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return ![teacherPath("/attendance"), teacherPath("/messages"), teacherPath("/reported-messages")].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 /** Puts unread counts on menu items by id; a branch shows its child's badge too, since it is closed by default. */

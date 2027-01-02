@@ -10,6 +10,7 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import CalendarViewMonthRoundedIcon from "@mui/icons-material/CalendarViewMonthRounded";
 import DesktopWindowsRoundedIcon from "@mui/icons-material/DesktopWindowsRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
+import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
 import FingerprintRoundedIcon from "@mui/icons-material/FingerprintRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
@@ -33,7 +34,7 @@ import type { ErgSheetTileItem } from "@/components/portal/erg-mobile-sheet-part
 import { LEARNING_RESOURCE_WORKSPACE_LABEL, RESOURCES_COMING_SOON_BADGE, RESOURCES_ENABLED } from "@/components/learning-resources/learning-resource-workspace-labels";
 import { studentPath, teacherPath } from "@/platform/workspaces/workspace-paths";
 
-export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "timekeeping" | "help";
+export type LmsSection = "home" | "homework" | "score" | "attendance" | "schedule" | "classLog" | "discussion" | "messages" | "resources" | "reports" | "leaderboard" | "reportedMessages" | "timekeeping" | "help";
 export type LmsMobileSection = "home" | "calendar" | "learning" | "inbox" | "timekeeping" | "all";
 
 
@@ -43,6 +44,9 @@ type NavItem = {
   path: string;
   icon: ElementType;
 };
+
+/** Homeroom teachers only: the navigation hook drops it for everyone else. */
+export const REPORTED_MESSAGES_PATH = teacherPath("/reported-messages");
 
 export const lmsNavItems: NavItem[] = [
   { id: "home", label: "Hôm nay", path: teacherPath("/home"), icon: TodayRoundedIcon },
@@ -57,6 +61,7 @@ export const lmsNavItems: NavItem[] = [
   { id: "reports", label: "Báo cáo lớp", path: teacherPath("/reports"), icon: FileText },
   { id: "leaderboard", label: "Thi đua", path: teacherPath("/leaderboard"), icon: LeaderboardRoundedIcon },
   { id: "timekeeping", label: "Chấm công", path: teacherPath("/timekeeping"), icon: FingerprintRoundedIcon },
+  { id: "reportedMessages", label: "Tin bị báo cáo", path: REPORTED_MESSAGES_PATH, icon: FlagRoundedIcon },
   { id: "help", label: "Hướng dẫn", path: teacherPath("/help"), icon: HelpOutlineRoundedIcon },
 ];
 
@@ -79,6 +84,7 @@ export const LMS_MENU_GROUPS: MenuGroup[] = [
       { id: "class-log", label: "Sổ đầu bài", tone: "blue", icon: <MenuBookRoundedIcon />, path: teacherPath("/class-log") },
       // BUG-077: the inbox carries the "Soạn thông báo" button, for teachers who may send.
       { id: "notifications-inbox", label: "Hộp thư", tone: "blue", icon: <InboxRoundedIcon />, path: teacherPath("/notifications") },
+      { id: "reported-messages", label: "Tin bị báo cáo", tone: "blue", icon: <FlagRoundedIcon />, path: REPORTED_MESSAGES_PATH },
       { id: "student-preview", label: "Xem như học sinh", tone: "blue", icon: <VisibilityRoundedIcon />, path: STUDENT_PREVIEW_PATH },
     ],
   },
@@ -172,6 +178,7 @@ export const lmsMobileMoreItems: LmsMobileMoreItem[] = [
   { group: "Hằng ngày", icon: <MenuBookRoundedIcon />, label: "Sổ đầu bài", path: teacherPath("/class-log") },
   { group: "Hằng ngày", icon: <CalendarViewMonthRoundedIcon />, label: "Công của tôi", path: teacherPath("/timekeeping/timesheet") },
   { group: "Hằng ngày", icon: <FileText />, label: "Đơn từ", path: teacherPath("/timekeeping/requests") },
+  { group: "Hằng ngày", icon: <FlagRoundedIcon />, label: "Tin bị báo cáo", path: REPORTED_MESSAGES_PATH },
   { group: "Hằng ngày", icon: <VisibilityRoundedIcon />, label: "Xem như học sinh", path: STUDENT_PREVIEW_PATH },
   { group: "Bài tập", icon: <AddTaskRoundedIcon />, label: "Giao bài", path: teacherPath("/homework/assign") },
   { group: "Bài tập", icon: <AssignmentRoundedIcon />, label: "Bài đã giao", path: teacherPath("/homework") },
@@ -207,7 +214,7 @@ export function resolveLmsMobileSection(pathname: string): LmsMobileSection | nu
     ["learning", ["/learning", "/homework", "/games", "/score", "/reports", "/leaderboard", "/xp-detail", "/resources"]],
     ["inbox", ["/notifications", "/messages", "/discussion"]],
     ["timekeeping", ["/timekeeping"]],
-    ["all", ["/account", "/profile", "/help"]],
+    ["all", ["/account", "/profile", "/help", "/reported-messages"]],
   ];
   return sections.find(([, paths]) => paths.some((path) => matchesWorkspacePath(pathname, teacherPath(path))))?.[0] ?? null;
 }
@@ -224,6 +231,7 @@ const MOBILE_TITLES: Array<[string, string]> = [
   ["/attendance", "Điểm danh"],
   ["/timekeeping/timesheet", "Công của tôi"],
   ["/reports", "Báo cáo lớp"],
+  ["/reported-messages", "Tin bị báo cáo"],
   ["/notifications/compose", "Gửi thông báo"],
   ["/notifications", "Hộp thư"],
   ["/account", "Tài khoản"],
