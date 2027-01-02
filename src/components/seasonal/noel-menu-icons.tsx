@@ -12,6 +12,7 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Lịch dạy": "calendar",
   "Lịch giảng dạy": "calendar",
   "Hộp thư": "mail",
+  "Tin bị báo cáo": "flag",
   "Tin nhắn": "mail",
   "Hỗ trợ IT": "mail", // the same page while người–người chat is off
   "Thảo luận": "chat",

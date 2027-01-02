@@ -1,28 +1,22 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
-import ListItemButton from "@mui/material/ListItemButton";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
-import Typography from "@mui/material/Typography";
 
-import { ErgEmptyState, ErgErrorState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
-import { formatListTimeVi } from "@/domain/formatters/format-date";
-import { ContentPendingSkeleton } from "@/routes/route-feedback";
-import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { chatKeys, loadReports, loadSupportQueue, loadSupportStaff, type ChatConversation } from "../api/chat-api";
-import { AdminReportDetail } from "./admin-report-detail";
-import { reportPersonLine } from "./admin-report-person";
 import { AdminSupportDetail } from "./admin-support-detail";
 import { AdminSupportMembers } from "./admin-support-members";
 import { requester, requesterNote } from "./admin-support-requester";
 import { ChatAvatar } from "./chat-avatar";
+import { MasterDetail } from "./chat-master-detail";
 import { AdminChatLocks } from "./chat-peer-locks";
+import { ReportBoard } from "./report-board";
 import { SUPPORT_TICKET_STATUS } from "./admin-support-status";
 
 // shortcut: nothing pushes new tickets or reports to staff; poll until a support topic exists.
@@ -115,84 +109,6 @@ function TicketsTab() {
 }
 
 function ReportsTab() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const reports = useQuery({ queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
-  return (
-    <MasterDetail
-      detail={selectedId ? <AdminReportDetail key={selectedId} onResolved={() => setSelectedId(null)} reportId={selectedId} /> : null}
-      empty="Không có tin nào cần xử lý."
-      error={reports.isError}
-      hint="Chọn một tin bị báo cáo."
-      items={(reports.data ?? []).map((r) => ({
-        id: r.id,
-        title: r.reason,
-        meta: reportPersonLine(r.sender),
-        text: r.message.body || "Đã gửi một ảnh",
-        time: r.createdAt,
-        open: () => setSelectedId(r.id),
-      }))}
-      loading={reports.isLoading}
-      onBack={() => setSelectedId(null)}
-      onRetry={() => void reports.refetch()}
-      selectedId={selectedId}
-    />
-  );
-}
-
-// Same two cards as the chat workspace.
-const paneSx = { bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${t.radius.card}px` };
-
-type Item = { id: string; title: string; text: string; time: string; chip?: ReactNode; avatar?: ReactNode; meta?: string; open: () => void };
-
-function MasterDetail({ items, detail, selectedId, loading, error, empty, hint, onBack, onRetry }: {
-  items: Item[];
-  detail: ReactNode;
-  selectedId: string | null;
-  loading: boolean;
-  error: boolean;
-  empty: string;
-  hint: string;
-  onBack: () => void;
-  onRetry: () => void;
-}) {
-  if (loading) return <ContentPendingSkeleton />;
-  if (error && !items.length && !detail) {
-    return <ErgErrorState action={<Button onClick={onRetry} variant="outlined">Thử lại</Button>} description="Kiểm tra mạng rồi thử lại." title="Không tải được danh sách" />;
-  }
-  if (!items.length && !detail) return <ErgEmptyState title={empty} />;
-  return (
-    <Box sx={{
-      display: "grid", gap: 1.5,
-      gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "360px minmax(0, 1fr)" }, gridTemplateRows: "minmax(0, 1fr)",
-      height: { xs: "75vh", md: "calc(100vh - 250px)" }, minHeight: 480,
-    }}>
-      {/* Phones show one pane at a time. */}
-      <Box sx={{ ...paneSx, display: { xs: detail ? "none" : "block", md: "block" }, minHeight: 0, overflowY: "auto", p: 0.75 }}>
-        {items.map((item) => (
-          <ListItemButton key={item.id} onClick={item.open} selected={item.id === selectedId} sx={{ alignItems: "flex-start", borderRadius: `${t.radius.control}px`, gap: 1.5, px: 1, py: 1 }}>
-            {item.avatar}
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap variant="subtitle2">{item.title}</Typography>
-              {item.meta ? <Typography color="text.secondary" component="p" noWrap variant="caption">{item.meta}</Typography> : null}
-              <Box sx={{ alignItems: "baseline", color: "text.secondary", display: "flex", gap: 0.5 }}>
-                <Typography noWrap sx={{ minWidth: 0 }} variant="body2">{item.text}</Typography>
-                <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(item.time)}`}</Typography>
-              </Box>
-              {item.chip}
-            </Box>
-          </ListItemButton>
-        ))}
-      </Box>
-      <Box sx={{ ...paneSx, display: { xs: detail ? "flex" : "none", md: "flex" }, flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
-        {detail ? (
-          <>
-            <Button onClick={onBack} sx={{ alignSelf: "flex-start", display: { md: "none" } }} variant="text">Quay lại danh sách</Button>
-            <Box sx={{ display: "grid", flex: 1, gridTemplateRows: "minmax(0, 1fr)", minHeight: 0 }}>{detail}</Box>
-          </>
-        ) : (
-          <Typography color="text.secondary" sx={{ m: "auto", p: 2 }} variant="body2">{hint}</Typography>
-        )}
-      </Box>
-    </Box>
-  );
+  const reports = useQuery({ meta: { silent: true }, queryKey: chatKeys.reports, queryFn: ({ signal }) => loadReports("lcms", true, signal), refetchInterval: POLL_MS });
+  return <ReportBoard empty="Không có tin nào cần xử lý." portal="lcms" query={reports} />;
 }
