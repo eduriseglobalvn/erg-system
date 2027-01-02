@@ -1,17 +1,16 @@
 import type { ReactNode } from "react";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
-import ScheduleRoundedIcon from "@mui/icons-material/ScheduleRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import { formatViNumber } from "@/domain/student-tier/tiers";
-import { KindPill, ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
+import { ProgressBar, SubjectIcon, boardCardSx, rowButtonSx, tableHeadSx } from "@/features/elearning/student-dashboard/components/student-assignment-parts";
+import { KindSection } from "@/features/elearning/student-dashboard/components/student-assignment-section";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import {
-  beforeDueLabel, countedScore10, countedTen, percentBand, rawScoreLabel, resultsHeldLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
+  beforeDueLabel, countedScore10, countedTen, ofKind, percentBand, rawScoreLabel, resultsHeldLabel, score10, scoreBand, scorePercent, shortDateTime, submittedStats, type ScoreBand,
 } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
@@ -47,12 +46,12 @@ const attemptsText = (a: StudentDashboardAssignment) => (practice(a) ? `Đã là
 const meta = (a: StudentDashboardAssignment) => [a.subjectLabel, a.totalQuestions ? `${a.totalQuestions} câu` : ""].filter(Boolean).join(" · ");
 const correctText = (a: StudentDashboardAssignment) => (a.correctCount != null && a.totalQuestions ? `${a.correctCount}/${a.totalQuestions}` : "");
 
-function Ring({ value, size, label }: { value: number; size: number; label: string }) {
+export function Ring({ value, size, label }: { value: number; size: number; label: string }) {
   const pct = Math.max(0, Math.min(100, value * 10));
   return (
     <Box aria-hidden sx={{ alignItems: "center", background: `conic-gradient(${t.color.primary} ${pct}%, ${t.color.divider} 0)`, borderRadius: "50%", display: "grid", flexShrink: 0, height: size, placeItems: "center", width: size }}>
       <Box sx={{ alignItems: "center", bgcolor: "background.paper", borderRadius: "50%", display: "flex", height: size - 12, justifyContent: "center", width: size - 12 }}>
-        <Typography component="span" variant="subtitle2">{label}</Typography>
+        <Typography component="span" variant={size > 64 ? "h5" : "subtitle2"}>{label}</Typography>
       </Box>
     </Box>
   );
@@ -71,23 +70,23 @@ function Kpi({ title, children, note }: { title: string; children: ReactNode; no
 const Big = ({ children, color }: { children: ReactNode; color?: string }) => <Typography component="span" sx={{ ...t.type.stat, color, fontVariantNumeric: "tabular-nums" }}>{children}</Typography>;
 const Unit = ({ children }: { children: ReactNode }) => <Typography color="textSecondary" component="span" sx={t.type.pageLead}>{children}</Typography>;
 
-type BoardAverage = { averageTen: string; count: number } | null | undefined;
+/** The server's average, over every assignment and not only the loaded page. */
+export type BoardAverage = { averageTen: string; count: number } | null | undefined;
 
-function WebKpis({ average, items }: { average: BoardAverage; items: StudentDashboardAssignment[] }) {
+function WebKpis({ items }: { items: StudentDashboardAssignment[] }) {
   const s = submittedStats(items);
-  const avg = average ?? s;
   if (!s.count) return null;
   const correctPct = s.correct ? Math.round((s.correct.right / s.correct.total) * 100) : 0;
   const best = s.best;
   const bestCorrect = best && correctText(best) ? ` · đúng ${correctText(best)} câu` : "";
   return (
-    <Box data-design="submitted-kpis" sx={{ alignItems: "stretch", display: "grid", gap: 2, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" } }}>
+    <Box data-design="submitted-kpis" sx={{ alignItems: "stretch", display: "grid", gap: 2, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", lg: "repeat(auto-fit, minmax(220px, 1fr))" } }}>
       <Box sx={{ ...boardCardSx, alignItems: "center", display: "flex", gap: 1.5, p: 2 }}>
-        <Ring label={avg.averageTen} size={52} value={Number(avg.averageTen.replace(",", "."))} />
+        <Ring label={s.averageTen} size={52} value={Number(s.averageTen.replace(",", "."))} />
         <Box sx={{ display: "grid", gap: 0.5, minWidth: 0 }}>
           <Typography color="textSecondary" variant="caption">Điểm trung bình</Typography>
-          <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25 }}><Big>{avg.averageTen}</Big><Unit>/10</Unit></Box>
-          <Typography color="textSecondary" variant="caption">{`${avg.count} bài · luyện tập lấy điểm cao nhất`}</Typography>
+          <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25 }}><Big>{s.averageTen}</Big><Unit>/10</Unit></Box>
+          <Typography color="textSecondary" variant="caption">{`${s.count} bài · luyện tập lấy điểm cao nhất`}</Typography>
         </Box>
       </Box>
       {s.correct ? (
@@ -148,7 +147,6 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
         ) : <Typography color="textSecondary" component="p" variant="caption">{resultsHeldLabel(a)}</Typography>}
       </Box>
       <Box sx={{ display: "grid", gap: 0.5, justifyItems: "start" }}>
-        <KindPill assignment={a} />
         <Typography sx={t.type.small}>{attemptsText(a)}</Typography>
       </Box>
       <Box sx={{ textAlign: "right" }}>
@@ -158,78 +156,60 @@ function WebRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: str
   );
 }
 
-function MobileCard({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: string) => void }) {
-  const percent = scorePercent(a);
+function MobileRow({ a, onOpen }: { a: StudentDashboardAssignment; onOpen: (id: string) => void }) {
   const band = countedBand(a);
-  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", practiceScores(a) || rawScoreLabel(a) || resultsHeldLabel(a)].filter(Boolean).join(" · ");
+  const correct = correctText(a);
+  const done = [shortDateTime(a.submittedAt) ? `Nộp ${shortDateTime(a.submittedAt)}` : "", correct ? `đúng ${correct} câu` : "", practiceScores(a) || (correct ? "" : rawScoreLabel(a)) || resultsHeldLabel(a)].filter(Boolean).join(" · ");
   return (
-    <ButtonBase data-design="submitted-card" disabled={!a.quizId} onClick={() => onOpen(a.id)} sx={{ ...boardCardSx, display: "grid", gap: 1, gridTemplateColumns: "minmax(0, 1fr)", justifyContent: "stretch", p: 2, textAlign: "left", width: "100%" }}>
-      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1.5, justifyContent: "space-between" }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1">{a.title}</Typography>
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-            <KindPill assignment={a} />
-            <Typography color="textSecondary" sx={t.type.small}>{`${meta(a)} · ${attemptsText(a)}`}</Typography>
-          </Box>
-          {a.correctCount != null && a.totalQuestions ? (
-            <Box sx={{ alignItems: "center", color: "success.main", display: "flex", gap: 0.75, mt: 1 }}>
-              <CheckCircleRoundedIcon sx={{ fontSize: t.size.iconMd }} />
-              <Typography color="textPrimary" variant="subtitle2">{`Đúng ${a.correctCount}/${a.totalQuestions} câu`}</Typography>
-              {percent !== null ? <Typography color="textSecondary" variant="body2">{`· ${percent}%`}</Typography> : null}
-            </Box>
-          ) : null}
-          {percent !== null ? <Box sx={{ mt: 1 }}><ProgressBar color={BAR_COLOR[percentBand(percent)]} label="Tỉ lệ đúng" percent={percent} /></Box> : null}
-        </Box>
-        {band ? (
-          <Box sx={{ alignSelf: "stretch", bgcolor: BAND_TILE[band].bg, borderRadius: `${t.radius.lg}px`, color: BAND_TILE[band].fg, display: "grid", flexShrink: 0, minWidth: 64, placeContent: "center", px: 1.5, textAlign: "center" }}>
-            <Typography component="p" variant="caption">{countedScore10(a)}</Typography>
-            <Typography component="p" variant="caption">/10</Typography>
-          </Box>
-        ) : null}
+    <ButtonBase data-design="submitted-card" disabled={!a.quizId} onClick={() => onOpen(a.id)} sx={{ alignItems: "center", display: "flex", gap: 1.5, justifyContent: "stretch", px: 2, py: 1.5, textAlign: "left", width: "100%", "& + &": { borderColor: "divider", borderTopStyle: "solid", borderTopWidth: 1 } }}>
+      <SubjectIcon assignment={a} size={36} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography component="p" sx={{ overflowWrap: "anywhere" }} variant="subtitle2">{a.title}</Typography>
+        <Typography color="textSecondary" component="p" variant="caption">{`${meta(a)} · ${attemptsText(a)}`}</Typography>
+        {done ? <Typography color="textSecondary" component="p" variant="caption">{done}</Typography> : null}
+        <Typography color="primary" component="p" sx={{ alignItems: "center", display: "inline-flex", mt: 0.25 }} title={actionNote(a)} variant="subtitle2">{actionText(a)}<ChevronRightRoundedIcon sx={{ fontSize: t.size.iconMd }} /></Typography>
       </Box>
-      <Box sx={{ alignItems: "center", columnGap: 1, display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
-        <Typography color="textSecondary" sx={{ alignItems: "center", display: "inline-flex", gap: 0.5, minWidth: 0 }} variant="caption">
-          <ScheduleRoundedIcon sx={{ fontSize: t.size.iconSm }} />{done}
-        </Typography>
-        <Typography color="primary" sx={{ alignItems: "center", display: "inline-flex" }} title={actionNote(a)} variant="subtitle2">{actionText(a)}<ChevronRightRoundedIcon sx={{ fontSize: t.size.iconMd }} /></Typography>
-      </Box>
+      {band ? (
+        <Box sx={{ alignItems: "center", bgcolor: BAND_TILE[band].bg, borderRadius: `${t.radius.control}px`, color: BAND_TILE[band].fg, display: "flex", flexShrink: 0, fontVariantNumeric: "tabular-nums", height: 48, justifyContent: "center", minWidth: 56, px: 1, typography: "h6" }}>{countedScore10(a)}</Box>
+      ) : null}
     </ButtonBase>
   );
 }
 
-/** Đã nộp (H09 web / H02b mobile). `average` (the server's, over every assignment) replaces the loaded-page average when given. */
-export function SubmittedBoard({ average, items, mobile, onOpen }: { average?: BoardAverage; items: StudentDashboardAssignment[]; mobile: boolean; onOpen: (id: string) => void }) {
+/** Average and best figures over both kinds. */
+export function SubmittedSummary({ items, mobile }: { items: StudentDashboardAssignment[]; mobile: boolean }) {
   const s = submittedStats(items);
-  const avg = average ?? s;
-  if (mobile) {
-    return (
-      <>
-        {s.count ? (
-          <Box data-design="submitted-summary" sx={{ ...boardCardSx, alignItems: "center", display: "flex", gap: 2, p: 2 }}>
-            <Ring label={avg.averageTen} size={60} value={Number(avg.averageTen.replace(",", "."))} />
-            <Box>
-              <Typography color="textSecondary" variant="body2">{`Điểm trung bình · ${avg.count} bài`}</Typography>
-              <Box sx={{ alignItems: "center", display: "flex", gap: 1 }}>
-                <Box sx={{ alignItems: "baseline", display: "flex", gap: 0.25 }}><Big>{avg.averageTen}</Big><Unit>/10</Unit></Box>
-                {s.correct ? <Box component="span" sx={{ bgcolor: t.statusTint.success.bg, borderRadius: `${t.radius.chip}px`, color: t.statusTint.success.color, px: 1.25, py: 0.25, typography: "subtitle2" }}>{`Đúng ${formatViNumber(s.correct.right)}/${formatViNumber(s.correct.total)} câu`}</Box> : null}
-              </Box>
-              <Typography color="textSecondary" variant="body2">Luyện tập lấy điểm cao nhất, kiểm tra lấy lần làm duy nhất</Typography>
-            </Box>
-          </Box>
-        ) : null}
-        {items.map((a) => <MobileCard a={a} key={a.id} onOpen={onOpen} />)}
-      </>
-    );
-  }
+  if (!mobile) return <WebKpis items={items} />;
+  if (!s.count) return null;
   return (
-    <>
-      <WebKpis average={average} items={items} />
-      <Box sx={boardCardSx}>
-        <Box sx={{ ...tableHeadSx, gridTemplateColumns: WEB_COLUMNS, px: 2, py: 1.5 }}>
-          {["Bài", "Nộp lúc", "Câu đúng", "Điểm", "Lần làm", ""].map((label, index) => <Typography color="textSecondary" key={index} sx={{ pr: index === 3 ? 2 : 0, textAlign: index === 3 ? "right" : "left" }} variant="caption">{label}</Typography>)}
-        </Box>
-        {items.map((a) => <WebRow a={a} key={a.id} onOpen={onOpen} />)}
+    <Box data-design="submitted-summary" sx={{ ...boardCardSx, alignItems: "center", display: "flex", gap: 2, p: 2 }}>
+      <Ring label={s.averageTen} size={72} value={Number(s.averageTen.replace(",", "."))} />
+      <Box>
+        <Typography variant="subtitle2">{`Điểm trung bình · ${s.count} bài`}</Typography>
+        <Typography color="textSecondary" component="p" variant="caption">Luyện tập lấy điểm cao nhất, kiểm tra lấy lần làm duy nhất</Typography>
+        {s.correct ? <Box component="span" sx={{ bgcolor: t.statusTint.success.bg, borderRadius: `${t.radius.chip}px`, color: t.statusTint.success.color, display: "inline-block", mt: 0.5, px: 1.25, py: 0.25, typography: "caption" }}>{`Đúng ${formatViNumber(s.correct.right)}/${formatViNumber(s.correct.total)} câu`}</Box> : null}
       </Box>
-    </>
+    </Box>
   );
+}
+
+/** Handed-in work of one kind (H09 web / H02b mobile). */
+export function SubmittedList({ items, mobile, onOpen }: { items: StudentDashboardAssignment[]; mobile: boolean; onOpen: (id: string) => void }) {
+  if (mobile) return <Box sx={boardCardSx}>{items.map((a) => <MobileRow a={a} key={a.id} onOpen={onOpen} />)}</Box>;
+  return (
+    <Box sx={boardCardSx}>
+      <Box sx={{ ...tableHeadSx, gridTemplateColumns: WEB_COLUMNS, px: 2, py: 1.5 }}>
+        {["Bài", "Nộp lúc", "Câu đúng", "Điểm", "Lần làm", ""].map((label, index) => <Typography color="textSecondary" key={index} sx={{ pr: index === 3 ? 2 : 0, textAlign: index === 3 ? "right" : "left" }} variant="caption">{label}</Typography>)}
+      </Box>
+      {items.map((a) => <WebRow a={a} key={a.id} onOpen={onOpen} />)}
+    </Box>
+  );
+}
+
+/** Kiểm tra, then Luyện tập, under their own headings. */
+export function SubmittedBoard({ items, mobile, onOpen }: { items: StudentDashboardAssignment[]; mobile: boolean; onOpen: (id: string) => void }) {
+  return (["TEST", "PRACTICE"] as const).map((kind) => {
+    const own = ofKind(items, kind);
+    return own.length ? <KindSection count={own.length} key={kind} kind={kind} mobile={mobile}><SubmittedList items={own} mobile={mobile} onOpen={onOpen} /></KindSection> : null;
+  });
 }

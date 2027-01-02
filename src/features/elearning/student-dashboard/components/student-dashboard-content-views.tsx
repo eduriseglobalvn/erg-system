@@ -12,10 +12,12 @@ import { StudentNewYearGoalSlot, StudentNewYearSlot } from "@/features/elearning
 import { StudentNoelTrain } from "@/features/elearning/student-dashboard/components/student-noel-train";
 import { nameInitials } from "@/domain/formatters/format-initials";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
+import { StudentProgressCards } from "@/features/elearning/student-dashboard/components/student-progress-cards";
+import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardAssignment, StudentDashboardProfile, StudentTeacherAnnouncement } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
 import { getDiscussionOverviewPreview } from "@/features/elearning/student-dashboard/utils/discussion-overview";
-import { countedScore10, countedTen, groupTodo, opensLabel, pickResume, scoreBand, shortDateTime, submittedStats, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
+import { countedScore10, countedTen, overviewWork, scoreBand, shortDateTime, submittedStats, todoHeadline, seasonHomework } from "@/features/elearning/student-dashboard/utils/assignment-board";
 import { serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 import { elevatedCardSx, Stack } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace-styles";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
@@ -45,13 +47,10 @@ function OverviewStats({ items }: { items: { label: string; value: string | numb
  * Desktop overview: the one thing to do next as a card with the page's only contained button,
  * then the rest of the work in the same rows as Bài tập; figures, new scores and class news on the side.
  */
-export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, overdueAssignments, profile, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; priorityAssignment?: StudentDashboardAssignment; profile: StudentDashboardProfile; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
+export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMore, assignmentsLoading, completedAssignments, copy, discussionPreview, openAssignments, overdueAssignments, profile, sidebar, onOpenAssignment, onPageChange }: { announcement: StudentTeacherAnnouncement | undefined; assignmentsFailed: boolean; assignmentsHasMore: boolean; assignmentsLoading: boolean; completedAssignments: StudentDashboardAssignment[]; copy: DashboardCopy; discussionPreview: ReturnType<typeof getDiscussionOverviewPreview>; openAssignments: StudentDashboardAssignment[]; overdueAssignments: StudentDashboardAssignment[]; profile: StudentDashboardProfile; sidebar: StudentSidebarData; onOpenAssignment: (assignmentId: string) => void; onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void; }) {
   const now = useServerNow();
   // Overdue work has its own tab and its own actions (nộp muộn / hỏi thầy cô); here it is one line.
-  const owed = openAssignments.filter((a) => a.status !== "overdue");
-  const ordered = groupTodo(owed, now).flatMap((group) => group.items);
-  const focus = pickResume(owed) ?? ordered.find((a) => a.quizId && !opensLabel(a, now));
-  const rest = ordered.filter((a) => a.id !== focus?.id);
+  const { focus, owed, rest } = overviewWork(openAssignments, now);
   // The server's average covers every assignment; the loaded page is only the fallback.
   const loadedStats = submittedStats(completedAssignments);
   const average = (loadedStats.count > 0 ? serverAverageTen(profile)?.averageTen : undefined) ?? loadedStats.averageTen;
@@ -102,6 +101,7 @@ export function OverviewView({ announcement, assignmentsFailed, assignmentsHasMo
             { label: "Đã nộp", onClick: () => onPageChange("assignments", "submitted"), value: show(completedAssignments.length) },
             { label: "Điểm trung bình", onClick: () => onPageChange("scores"), value: show(average || "—") },
           ]} />
+          <StudentProgressCards data={sidebar} onOpenRank={() => onPageChange("ranking")} />
           <SectionCard action={<Button variant="text" onClick={() => onPageChange("scores")} size="small">Xem điểm số</Button>} title="Điểm mới">
             <Stack spacing={1.25}>
               {recentScores.length === 0 ? <EmptyPanel description="Nộp bài xong, điểm sẽ hiện ở đây." title="Chưa có điểm" /> : null}

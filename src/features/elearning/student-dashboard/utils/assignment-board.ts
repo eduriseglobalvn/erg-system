@@ -92,6 +92,26 @@ export function pickResume(todo: StudentDashboardAssignment[]): StudentDashboard
   return todo.filter((a) => a.status === "in_progress" && (a.answeredCount ?? 0) > 0).sort((a, b) => dueOrLast(a) - dueOrLast(b))[0];
 }
 
+export type AssignmentKind = "TEST" | "PRACTICE";
+
+/** Work without a kind is old practice. */
+export const ofKind = <T extends Pick<StudentDashboardAssignment, "kind">>(items: T[], kind: AssignmentKind) => items.filter((a) => (a.kind === "TEST") === (kind === "TEST"));
+
+/** The one highlighted assignment: a test that can be done now (a started one first), else the started practice. */
+export function pickFocus(todo: StudentDashboardAssignment[], now: number): StudentDashboardAssignment | undefined {
+  const tests = ofKind(todo, "TEST").filter((a) => a.quizId && a.status !== "submitted" && !opensLabel(a, now));
+  const started = (a: StudentDashboardAssignment) => (a.status === "in_progress" ? 0 : 1);
+  return tests.sort((a, b) => started(a) - started(b) || dueOrLast(a) - dueOrLast(b) || 0)[0] ?? pickResume(todo);
+}
+
+/** What the overview shows: the work still owed without the overdue ones, the one to do next, and the others with Kiểm tra first. */
+export function overviewWork(open: StudentDashboardAssignment[], now: number) {
+  const owed = open.filter((a) => a.status !== "overdue");
+  const ordered = groupTodo(owed, now).flatMap((group) => group.items);
+  const focus = pickFocus(owed, now) ?? ordered.find((a) => a.quizId && !opensLabel(a, now));
+  return { focus, owed, rest: ordered.filter((a) => a.id !== focus?.id) };
+}
+
 /** "Còn 4 giờ" (amber, under 24h) / "Còn 4 ngày" (grey). */
 export function dueChip(a: Pick<StudentDashboardAssignment, "dueAt"> & Partial<Pick<StudentDashboardAssignment, "status">>, now: number): { text: string; tone: DueTone } | null {
   const ms = dueMs(a);
@@ -205,6 +225,17 @@ export function submittedStats(items: StudentDashboardAssignment[]): SubmittedSt
     count: scored.length,
     onTime: stamped.length ? { done: stamped.filter((a) => a.onTime).length, total: stamped.length } : null,
   };
+}
+
+/** Average counted score per subject, best first. */
+export function subjectAverages(items: StudentDashboardAssignment[]) {
+  const bySubject = new Map<string, StudentDashboardAssignment[]>();
+  for (const a of items) if (a.subjectLabel && countedTen(a) !== null) bySubject.set(a.subjectLabel, [...(bySubject.get(a.subjectLabel) ?? []), a]);
+  return [...bySubject].map(([label, scored]) => {
+    const ten = Math.round((scored.reduce((sum, a) => sum + countedTen(a)!, 0) / scored.length) * 10) / 10;
+    // Only the subject matters to the icon; a test would bring the quiz icon.
+    return { averageTen: formatViNumber(ten), label, sample: { kind: "PRACTICE" as const, subjectLabel: label }, ten };
+  }).sort((a, b) => b.ten - a.ten);
 }
 
 /** What the seasonal homework scenes count, the same for desktop and phone. */

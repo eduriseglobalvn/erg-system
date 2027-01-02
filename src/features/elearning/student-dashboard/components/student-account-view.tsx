@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import ForumIcon from "@mui/icons-material/ForumOutlined";
 import GamesIcon from "@mui/icons-material/SportsEsportsOutlined";
 import GradeIcon from "@mui/icons-material/GradeOutlined";
 import HelpIcon from "@mui/icons-material/HelpOutlineRounded";
@@ -28,11 +29,11 @@ import { StudentThemePicker } from "@/features/elearning/student-dashboard/compo
 import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { DashboardCopy } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type { StudentDashboardProfile } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
+import { tierGroundSx } from "@/features/elearning/student-tier/components/tier-parts";
 import { viNumber } from "@/features/elearning/student-pet/pet-model";
 import { AvatarUploadControl } from "@/features/profile/components/avatar-upload-control";
 import { useMyAvatarUrl } from "@/platform/auth/hooks/use-my-avatar";
 import { type ElearningViewerSession, viewerAccountPortal } from "@/platform/auth/api/elearning-viewer-session";
-import { ergAlpha } from "@/themes/erg-color-schemes";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 import type { StudentThemeControls } from "@/themes/student-theme-store";
@@ -67,7 +68,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /** Student account: identity card with the rank crest, school-issued facts, theme grid, sign-in options. A student may change the password (never forced to). */
-export function AccountView({ account, className, copy, profile, sidebar, theme, onGamesOpen, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: {
+export function AccountView({ account, className, copy, profile, sidebar, theme, onDiscussionOpen, onGamesOpen, onHelpOpen, onPracticeOpen, onScoresOpen, onSignIn, onSignOut, onTierOpen }: {
   account: ElearningViewerSession | null;
   /** Class from the class board; the session's own class is a job title for accounts that sign in through the staff login. */
   className: string;
@@ -77,6 +78,8 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
   sidebar?: StudentSidebarData;
   /** "Giao diện" picker. */
   theme?: StudentThemeControls;
+  /** Phones reach "Thảo luận" from here (no dock slot). */
+  onDiscussionOpen?: () => void;
   /** Phones reach "Trò chơi" from here (the side menu that holds it is desktop only). */
   onGamesOpen?: () => void;
   /** Phones reach the help guide from here (the bottom nav stays as it is). */
@@ -129,6 +132,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
     onTierOpen ? { icon: <StairsIcon />, label: "Rank của tôi", onClick: onTierOpen } : null,
     onScoresOpen ? { icon: <GradeIcon />, label: "Điểm số", onClick: onScoresOpen } : null,
     onPracticeOpen ? { icon: <PracticeIcon />, label: "Tự ôn", onClick: onPracticeOpen } : null,
+    onDiscussionOpen ? { icon: <ForumIcon />, label: "Thảo luận", onClick: onDiscussionOpen } : null,
     onGamesOpen ? { icon: <GamesIcon />, label: "Trò chơi", onClick: onGamesOpen } : null,
     onHelpOpen ? { icon: <HelpIcon />, label: "Hướng dẫn sử dụng", onClick: onHelpOpen } : null,
   ].filter((l): l is { icon: ReactElement; label: string; onClick: () => void } => l !== null);
@@ -144,7 +148,8 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
         <Button variant="outlined" color="error" startIcon={<LogOut />} onClick={onSignOut} sx={{ borderColor: "error.main", color: "error.main", flexShrink: 0 }}>{copy.signOut}</Button>
       </Stack>
       <Box sx={{ alignItems: "start", display: "grid", gap: 2.5, gridTemplateAreas: { xs: '"id" "links" "main"', md: '"id main" "links main"' }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "300px minmax(0, 1fr)" }, gridTemplateRows: { md: "auto 1fr" } }}>
-        <Paper data-design="account-identity" sx={{ ...cardSx, gridArea: "id", px: 2.5, py: 3, textAlign: "center" }}>
+        <Paper data-design="account-identity" sx={{ ...cardSx, gridArea: "id", overflow: "hidden", position: "relative", px: 2.5, py: 3, textAlign: "center" }}>
+          {tier ? <Box aria-hidden sx={{ ...tierGroundSx(tier), height: 88, left: 0, position: "absolute", right: 0, top: 0 }} /> : null}
           {/* Only the photo is the student's to change; the rest is school-issued. */}
           {crestKey ? (
             <Box sx={{ height: 108 * CREST_SCALE, mx: "auto", position: "relative", width: 76 * CREST_SCALE }}>
@@ -155,7 +160,7 @@ export function AccountView({ account, className, copy, profile, sidebar, theme,
           ) : <Box sx={{ display: "flex", justifyContent: "center", "& .MuiAvatar-root": { height: 96, width: 96 } }}>{avatar}</Box>}
           <Typography component="p" sx={{ mt: 1 }} variant="h6">{name}</Typography>
           {[classPart, school].some(Boolean) ? <Typography color="text.secondary" variant="body2">{[classPart, school].filter(Boolean).join(" · ")}</Typography> : null}
-          {tierName ? <Box component="span" sx={{ bgcolor: ergAlpha(tierColor, 0.12), borderRadius: `${t.radius.chip}px`, color: tierColor, display: "inline-block", mt: 1.25, px: 1.25, py: 0.25, ...t.type.label }}>{tierName}</Box> : null}
+          {tierName ? <Typography component="p" sx={{ color: tierColor, mt: 1 }} variant="subtitle2">{tierName}</Typography> : null}
           {stats.length ? (
             <Box sx={{ borderTop: `1px solid ${t.color.divider}`, display: "grid", gridTemplateColumns: `repeat(${stats.length}, 1fr)`, mt: 2.25, pt: 1.75 }}>
               {stats.map((s) => <Stat key={s.label} {...s} />)}

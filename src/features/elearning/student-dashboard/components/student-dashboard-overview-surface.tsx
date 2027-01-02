@@ -2,6 +2,7 @@ import { StudentDashboardMobileOverview } from "@/features/elearning/student-das
 import { OverviewView } from "@/features/elearning/student-dashboard/components/student-dashboard-content-views";
 import type { AssignmentFilter } from "@/features/elearning/student-dashboard/components/student-dashboard-assignments-view";
 import type { DashboardSurface } from "@/features/elearning/student-dashboard/hooks/use-dashboard-surface";
+import type { StudentSidebarData } from "@/features/elearning/student-dashboard/hooks/use-student-sidebar-data";
 import type { DashboardCopy, StudentPageKey } from "@/features/elearning/student-dashboard/types/dashboard-view-types";
 import type {
   StudentDashboardAssignment,
@@ -21,8 +22,8 @@ export function StudentDashboardOverviewSurface({
   openAssignments,
   overdueAssignments,
   practiceOpen,
-  priorityAssignment,
   profile,
+  sidebar,
   surface,
   onOpenAssignment,
   onPageChange,
@@ -37,8 +38,8 @@ export function StudentDashboardOverviewSurface({
   openAssignments: StudentDashboardAssignment[];
   overdueAssignments: StudentDashboardAssignment[];
   practiceOpen: boolean;
-  priorityAssignment?: StudentDashboardAssignment;
   profile: StudentDashboardProfile;
+  sidebar: StudentSidebarData;
   surface: DashboardSurface;
   onOpenAssignment: (assignmentId: string) => void;
   onPageChange: (page: StudentPageKey, assignmentFilter?: AssignmentFilter) => void;
@@ -54,8 +55,8 @@ export function StudentDashboardOverviewSurface({
         openAssignments={openAssignments}
         overdueAssignments={overdueAssignments}
         practiceOpen={practiceOpen}
-        priorityAssignment={priorityAssignment}
         profile={profile}
+        sidebar={sidebar}
         onOpenAssignment={onOpenAssignment}
         onPageChange={onPageChange}
       />
@@ -72,8 +73,8 @@ export function StudentDashboardOverviewSurface({
       discussionPreview={discussionPreview}
       openAssignments={openAssignments}
       overdueAssignments={overdueAssignments}
-      priorityAssignment={priorityAssignment}
       profile={profile}
+      sidebar={sidebar}
       onOpenAssignment={onOpenAssignment}
       onPageChange={onPageChange}
     />

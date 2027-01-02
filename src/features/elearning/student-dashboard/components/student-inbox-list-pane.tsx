@@ -64,7 +64,7 @@ export function StudentInboxListPane({ chip, entries, failed, loading, selectedK
       ) : failed ? (
         <ErgErrorState title="Không tải được hộp thư" description="Kiểm tra kết nối rồi thử lại." action={<ErgButton variant="outlined" onClick={onRetry}>Thử lại</ErgButton>} />
       ) : entries.length ? (
-        <List aria-label="Danh sách hộp thư" disablePadding>
+        <List aria-label="Danh sách hộp thư" disablePadding sx={{ bgcolor: "background.paper", border: { xs: 1, md: 0 }, borderColor: "divider", borderRadius: { xs: `${t.radius.card}px`, md: 0 }, overflow: "hidden", "& > :last-child": { borderBottom: 0 } }}>
           {/* Pinned rows are sorted first (mergeInboxEntries); the two headings only appear when both groups exist. */}
           {pinned > 0 ? <ListSubheader disableSticky sx={groupSx}>{`Cần xem ngay (${pinned})`}</ListSubheader> : null}
           {entries.slice(0, pinned).map(row)}

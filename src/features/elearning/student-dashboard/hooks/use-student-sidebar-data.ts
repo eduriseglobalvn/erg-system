@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { TierKey } from "@/domain/student-tier/tiers";
+import { divisionXp, type TierKey } from "@/domain/student-tier/tiers";
 import { formatDateViHcm, todayInput } from "@/domain/formatters/format-date";
 import { classLeaderboardKeys, loadStudentClassLeaderboard } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
@@ -20,6 +20,10 @@ export type StudentSidebarData = {
   /** Rank chip: "Đồng 2 · 45 XP", or the promotion series; null when the rank did not load. */
   rankLabel: string | null;
   streakDays: number | null;
+  /** Local days (yyyy-MM-dd) of the last 7 with a hand-in; null when the PET does not say. */
+  handInDays: readonly string[] | null;
+  /** XP in the current division and what fills it (no cap at Cao thủ); null when the rank did not load. */
+  xp: { have: number; cap: number | null } | null;
   /** Rank in the grade for the "Rank" badge. */
   rank: number | null;
   className: string;
@@ -64,6 +68,8 @@ export function useStudentSidebarData({ accountId, assignments, classId, leaderb
     rank: me ? (me.gradeRank ?? null) : null,
     rankLabel: me ? rankStatusLabel(me) : null,
     streakDays,
+    handInDays: pet.data?.streakDays ?? null,
+    xp: me ? { cap: divisionXp(asTier(me.tierKey) ?? "go"), have: me.lp } : null,
     // While the admin pauses the PET, a hand-in neither keeps nor grows the streak.
     streakNudge: pet.data?.paused ? null : streakNudge(streakDays, handedInToday, assignments),
     tier: me ? (asTier(me.tierKey) ?? "go") : null,
