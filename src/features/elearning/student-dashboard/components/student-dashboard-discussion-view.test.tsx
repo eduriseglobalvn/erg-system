@@ -43,9 +43,8 @@ describe("DiscussionView", () => {
     renderView();
     expect(cards().map((item) => item.id)).toEqual(["student-discussion-post-p-pin", "student-discussion-post-p-van", "student-discussion-post-p-toan"]);
     expect(within(card("Lịch kiểm tra")).getByText("Thầy cô ghim")).toBeTruthy();
-    expect(within(card("Lịch kiểm tra")).getByText("Câu hỏi của giáo viên")).toBeTruthy();
-    expect(within(card("Phân biệt danh từ")).getByText("Câu hỏi của học sinh")).toBeTruthy();
-    expect(within(card("Phân biệt danh từ")).getByText("Chủ đề: Ngữ văn")).toBeTruthy();
+    expect(within(card("Lịch kiểm tra")).getByText("Giáo viên")).toBeTruthy();
+    expect(within(card("Phân biệt danh từ")).getByText(/ · Ngữ văn/)).toBeTruthy();
     expect(within(card("Ôn tập chương 2")).getByText("Bạn")).toBeTruthy();
   });
 

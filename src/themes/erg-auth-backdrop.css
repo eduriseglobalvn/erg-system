@@ -7,6 +7,43 @@
   padding: 24px 16px;
 }
 
+/* Sign-in outside the seasons: a blue band above the form on phones, a pane beside it from 1024px. No bg.jpg, so nothing to download. */
+.erg-auth-backdrop[data-sign-in] {
+  align-content: start;
+  background: var(--erg-color-surface, #fff);
+  padding: 0;
+}
+.erg-auth-pane {
+  background: linear-gradient(160deg, var(--erg-color-primaryHover, #0058b0), var(--erg-color-primary, #0071e3));
+  color: #fff;
+  padding: 40px 24px 56px;
+}
+/* The form slides over the band: one card on phones, plain on the page beside the pane. */
+.erg-auth-pane + div > section {
+  border: 0;
+  margin-top: -24px;
+}
+@media (min-width: 1024px) {
+  .erg-auth-backdrop[data-sign-in] {
+    align-content: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .erg-auth-pane {
+    align-content: center;
+    border-radius: 20px;
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    margin: 16px;
+    padding: 56px;
+  }
+  .erg-auth-pane + div > section {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+}
+
 /* Tet: never bg.jpg. The day's ground until its art covers it; low for the greeting above the card, phones leave the sill under the form. */
 .erg-auth-backdrop[data-new-year] {
   align-content: start;

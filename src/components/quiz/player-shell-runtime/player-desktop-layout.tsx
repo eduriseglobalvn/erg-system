@@ -148,13 +148,16 @@ export function PlayerDesktopLayout(props: PlayerDesktopLayoutProps) {
         </Box>
       </Box>
 
-      <PlayerQuestionAside cells={cells} goToInputRef={goToInputRef} onSelect={onJumpToQuestion}>
-        {isTrainingMode || attemptCompleted ? null : (
-          <ErgButton fullWidth disabled={submitting} startIcon={<SendRounded />} variant="outlined" onClick={handleRequestSubmit}>
-            {submitting ? "Đang nộp…" : submitFailed ? "Thử nộp lại" : "Nộp bài"}
-          </ErgButton>
-        )}
-      </PlayerQuestionAside>
+      {/* The result screen has its own list, with right and wrong marked. */}
+      {showResult ? null : (
+        <PlayerQuestionAside cells={cells} goToInputRef={goToInputRef} onSelect={onJumpToQuestion}>
+          {isTrainingMode || attemptCompleted ? null : (
+            <ErgButton fullWidth disabled={submitting} startIcon={<SendRounded />} variant="outlined" onClick={handleRequestSubmit}>
+              {submitting ? "Đang nộp…" : submitFailed ? "Thử nộp lại" : "Nộp bài"}
+            </ErgButton>
+          )}
+        </PlayerQuestionAside>
+      )}
     </PlayerWebPage>
   );
 }

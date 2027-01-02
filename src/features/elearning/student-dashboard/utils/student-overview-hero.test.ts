@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { viCopy } from "@/features/elearning/student-dashboard/components/student-dashboard-workspace.copy";
 import type { StudentDashboardAssignment } from "@/features/elearning/student-dashboard/types/student-dashboard-types";
-import { averageOfScored, resolveOverviewHero, serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
+import { averageOfScored, serverAverageTen } from "@/features/elearning/student-dashboard/utils/student-overview-hero";
 
 function assignment(overrides: Partial<StudentDashboardAssignment> = {}): StudentDashboardAssignment {
   return {
@@ -21,32 +20,6 @@ function assignment(overrides: Partial<StudentDashboardAssignment> = {}): Studen
     ...overrides,
   };
 }
-
-describe("resolveOverviewHero", () => {
-  it("shows the primary CTA and an outlined secondary for an open assignment with a quiz", () => {
-    const hero = resolveOverviewHero(assignment({ dueAt: "2026-11-05T10:00:00" }), viCopy);
-    expect(hero.primaryAssignmentId).toBe("a1");
-    expect(hero.secondaryVariant).toBe("outlined");
-    expect(hero.description).toBe("Kiểm tra Tin 8 · hạn 05/11/2026");
-  });
-
-  it("hides the primary CTA and promotes the secondary when the open assignment has no quiz", () => {
-    const hero = resolveOverviewHero(assignment({ quizId: undefined }), viCopy);
-    expect(hero.primaryAssignmentId).toBeNull();
-    expect(hero.secondaryVariant).toBe("contained");
-    expect(hero.description).toBe("Kiểm tra Tin 8");
-  });
-
-  it("says everything is done when the latest assignment is submitted", () => {
-    const hero = resolveOverviewHero(assignment({ status: "submitted" }), viCopy);
-    expect(hero).toEqual({ description: "Bạn đã xong hết bài", primaryAssignmentId: null, secondaryVariant: "contained" });
-  });
-
-  it("says nothing is assigned yet (not \"all done\") when there is no assignment", () => {
-    const hero = resolveOverviewHero(undefined, viCopy);
-    expect(hero).toEqual({ description: "Chưa có bài nào được giao", primaryAssignmentId: null, secondaryVariant: "contained" });
-  });
-});
 
 describe("the explained average", () => {
   it("averages each scored assignment's own percent", () => {

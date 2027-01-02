@@ -53,6 +53,17 @@ describe("AssignmentsView", () => {
     expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(1);
   });
 
+  it.each(["todo", "submitted", "overdue"] as const)("keeps Kiểm tra apart from Luyện tập and above it (%s)", (tab) => {
+    const status = { todo: "not_started", submitted: "submitted", overdue: "overdue" } as const;
+    const dueAt = at(tab === "overdue" ? -5 : 2);
+    // The practice is due first and comes first from the server; the test still leads.
+    const mixed = [make("P", status[tab], { dueAt, kind: "PRACTICE" }), make("T", status[tab], { dueAt: at(tab === "overdue" ? -2 : 90), kind: "TEST" })];
+    const { container } = render(<AssignmentsView assignments={mixed} copy={viCopy} initialFilter={tab} onOpenAssignment={vi.fn()} />);
+    const sections = [...container.querySelectorAll("[data-design^=kind-]")];
+    expect(sections.map((section) => section.getAttribute("data-design"))).toEqual(["kind-test", "kind-practice"]);
+    expect(sections.map((section) => [/Bài T/.test(section.textContent ?? ""), /Bài P/.test(section.textContent ?? "")])).toEqual([[true, false], [false, true]]);
+  });
+
   it("submitted: banded score and before-due label, no contained button", () => {
     const { container } = render(<AssignmentsView assignments={items} copy={viCopy} initialFilter="submitted" onOpenAssignment={vi.fn()} />);
     expect(container.querySelectorAll(".MuiButton-contained")).toHaveLength(0);

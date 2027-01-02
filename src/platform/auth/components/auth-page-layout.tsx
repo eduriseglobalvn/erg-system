@@ -1,4 +1,7 @@
 import { lazy, Suspense, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import AssignmentTurnedInRoundedIcon from "@mui/icons-material/AssignmentTurnedInRounded";
+import EmojiEventsRoundedIcon from "@mui/icons-material/EmojiEventsRounded";
+import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import Box from "@mui/material/Box";
 import { ThemeProvider, type Theme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
@@ -25,14 +28,37 @@ const NewYearLogin = lazy<ComponentType<{ phase: NewYearPhase; signIn: boolean }
 // A preview's day, else the date (the CSS only reads its day/evening ending; newYearTheme stays out of the shell).
 const wallDay = () => (activeStaffPhase() ? (activePreview?.date ?? new Date().getDate()) : null);
 
-/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads. In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
+const PANE_LINES = [
+  { Icon: AssignmentTurnedInRoundedIcon, text: "Bài tập, kiểm tra và điểm số ở cùng một chỗ" },
+  { Icon: SchoolRoundedIcon, text: "Tự ôn theo chủ đề, làm lại bao nhiêu lần cũng được" },
+  { Icon: EmojiEventsRoundedIcon, text: "Tích XP, lên bậc và thi đua cùng lớp" },
+];
+
+/** Beside the sign-in form on a wide screen, a band above it on a phone; only outside the seasons, which bring their own art. */
+function SignInPane() {
+  return (
+    <Box className="erg-auth-pane" component="aside">
+      <Typography component="p" sx={{ typography: { xs: "h2", lg: "h1" } }}>Học mỗi ngày,<br />tiến bộ từng tuần.</Typography>
+      <Box component="ul" sx={{ display: { xs: "none", lg: "grid" }, gap: 2, listStyle: "none", m: 0, mt: 4, p: 0 }}>
+        {PANE_LINES.map(({ Icon, text }) => (
+          <Box component="li" key={text} sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>
+            <Box aria-hidden sx={{ bgcolor: "rgba(255,255,255,.18)", borderRadius: `${t.radius.control}px`, display: "grid", flexShrink: 0, height: 40, placeItems: "center", width: 40 }}><Icon fontSize="small" /></Box>
+            <Typography component="span" variant="body1">{text}</Typography>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/** Single backdrop for every auth screen: the ERG brand artwork (owner asked for it back on 18/11), page colour while it loads; the sign-in page has the blue pane instead (mock approved 02/01/2027). In the Tet season: the day's ground colour and never bg.jpg, even if the art fails. */
 export function AuthPageBackdrop({ children, signIn = false }: { children: ReactNode; signIn?: boolean }) {
   const phase = useStaffNewYearPhase();
   const day = useSyncExternalStore(subscribeSeasonClock, wallDay);
   const time = useNoelTime();
   const noel = useNoelPhase() !== null;
   return (
-    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : null} newYear={day === null ? null : day + time} noel={noel} signIn={signIn}>
+    <NoelAuthBackdrop decor={phase ? <Suspense fallback={null}><NewYearLogin phase={phase} signIn={signIn} /></Suspense> : signIn && day === null && !noel ? <SignInPane /> : null} newYear={day === null ? null : day + time} noel={noel} signIn={signIn}>
       {/* Always here, so the form is not remounted when the season starts or ends on an open screen. */}
       <ThemeProvider theme={(outer: Theme) => (phase ? createErgTheme("new-year") : outer)}>{children}</ThemeProvider>
     </NoelAuthBackdrop>

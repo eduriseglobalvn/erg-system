@@ -23,7 +23,7 @@ describe("Student PWA mobile UI policy", () => {
 
     expect(runtime).toContain("StudentDashboardOverviewSurface");
     expect(surface).toContain("StudentDashboardMobileOverview");
-    expect(overview).toContain("priorityAssignment");
+    expect(overview).toContain("overviewWork");
     expect(overview).toContain("Việc cần làm");
   });
 

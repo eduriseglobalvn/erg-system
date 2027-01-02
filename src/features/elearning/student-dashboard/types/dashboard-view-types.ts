@@ -44,14 +44,10 @@ export type StudentDiscussionNotification = DiscussionScrollTarget & {
 export type DashboardCopy = {
   navItems: Array<{ key: StudentPageKey; label: string; icon: ReactNode }>;
   heroTitle: (name: string) => string;
-  heroDescription: (taskTitle: string, dueDate: string) => string;
   heroAllDone: string;
   heroEmpty: string;
-  greetingOpen: (count: number) => string;
   todayEmptyDescription: string;
   todayDoneDescription: string;
-  primaryAction: string;
-  secondaryAction: string;
   stats: {
     open: string;
     overdue: string;

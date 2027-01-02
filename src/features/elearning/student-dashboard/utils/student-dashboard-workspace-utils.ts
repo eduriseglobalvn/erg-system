@@ -19,9 +19,6 @@ export function getBestAttempt(attempts: StudentAssignmentAttempt[]) {
   );
 }
 
-/** The one the home page offers to do next: a scheduled one only when nothing can be started yet. */
-export const pickPriorityAssignment = (open: ReadonlyArray<StudentDashboardAssignment>) => open.find((a) => !opensLabel(a)) ?? open[0];
-
 /** True, with a notice, for an assignment the teacher has not opened yet. */
 export function refuseUnopened(assignment: StudentDashboardAssignment | undefined) {
   const opens = assignment ? opensLabel(assignment) : "";

@@ -31,6 +31,9 @@ function FilterChip({ count, label, onClick, selected }: { count?: number; label
   );
 }
 
+/** One line that scrolls sideways on a phone; wraps in the side column. */
+const chipRowSx = { display: "flex", flexWrap: { xs: "nowrap", lg: "wrap" }, gap: 0.75, overflowX: { xs: "auto", lg: "visible" }, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, "& > *": { flexShrink: 0 } } as const;
+
 export function ThreadFilters({ filter, onFilter, onSubject, subject, subjects, unansweredCount }: {
   filter: DiscussionListFilter;
   onFilter: (filter: DiscussionListFilter) => void;
@@ -41,12 +44,12 @@ export function ThreadFilters({ filter, onFilter, onSubject, subject, subjects, 
 }) {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1, px: { xs: 0, md: 2.25 }, py: { xs: 0, md: 1.5 } }}>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+      <Box sx={chipRowSx}>
         {(Object.keys(DISCUSSION_FILTER_LABELS) as DiscussionListFilter[]).map((key) => (
           <FilterChip key={key} count={key === "unanswered" ? unansweredCount : undefined} label={DISCUSSION_FILTER_LABELS[key]} selected={filter === key} onClick={() => onFilter(key)} />
         ))}
       </Box>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+      <Box sx={chipRowSx}>
         <FilterChip label="Tất cả" selected={subject === null} onClick={() => onSubject(null)} />
         {subjects.map((name) => <FilterChip key={name} label={name} selected={subject === name} onClick={() => onSubject(name)} />)}
       </Box>
