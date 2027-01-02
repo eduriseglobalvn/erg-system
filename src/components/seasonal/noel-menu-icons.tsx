@@ -64,6 +64,7 @@ const BY_LABEL: Record<string, NoelIconName> = {
   "Nhật ký đăng nhập": "clock",
   "Nhật ký hệ thống": "note",
   "Hỗ trợ": "mug",
+  "Quản lý chat": "mail",
 };
 
 /** Christmas icon of a phone dock tab or sheet tile; undefined keeps the default. */

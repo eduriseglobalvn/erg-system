@@ -6,7 +6,7 @@ const LABELS = {
   school: "Trường & lớp|Danh sách trường|Trường học",
   content: "Tài nguyên|Giao bài",
   note: "Báo giảng|Đơn từ|Duyệt đơn",
-  chat: "Trao đổi|Thảo luận|Tin nhắn",
+  chat: "Trao đổi|Thảo luận|Tin nhắn|Quản lý chat",
   support: "Hỗ trợ|Hỗ trợ IT|Hỗ trợ giáo viên|Giáo viên phụ trách",
   rank: "Thi đua|Thi đua & PET|Bảng xếp hạng|Rank",
   practice: "Tự ôn|Chủ đề tự ôn",

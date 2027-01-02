@@ -18,6 +18,7 @@ import InboxRoundedIcon from "@mui/icons-material/InboxRounded";
 import InsightsRoundedIcon from "@mui/icons-material/InsightsRounded";
 import LeaderboardRoundedIcon from "@mui/icons-material/LeaderboardRounded";
 import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
+import MarkChatReadRoundedIcon from "@mui/icons-material/MarkChatReadRounded";
 import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
@@ -122,6 +123,14 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
             description: "Xem bài viết và bình luận của học viên theo lớp; ẩn hoặc xoá nội dung không phù hợp.",
           },
           {
+            id: "admin-chat",
+            label: "Quản lý chat",
+            tone: "blue",
+            icon: <MarkChatReadRoundedIcon />,
+            path: "/chat",
+            description: "Xử lý tin nhắn bị báo cáo, khoá chat học sinh hoặc cả trường, danh sách từ cấm.",
+          },
+          {
             id: "admin-leaderboard",
             label: "Thi đua",
             tone: "orange",
@@ -193,7 +202,7 @@ export const ADMIN_BASE_MENU_GROUPS: MenuGroup[] = [
             label: "Hỗ trợ",
             icon: <SupportAgentRoundedIcon />,
             path: "/support",
-            description: "Xử lý báo lỗi gửi cho IT và tin nhắn bị báo cáo.",
+            description: "Xử lý báo lỗi gửi cho IT, chọn ai là IT hỗ trợ.",
           },
           { id: "admin-help", label: "Hướng dẫn", icon: <HelpOutlineRoundedIcon />, path: "/help" },
         ],
@@ -224,6 +233,14 @@ export function withNotificationBadge(groups: MenuGroup[], count = 0): MenuGroup
   if (count <= 0) return groups;
   const badge = count > 99 ? "99+" : String(count);
   return groups.map((group) => ({ ...group, items: group.items.map((menuItem) => (menuItem.id === "admin-notifications" ? { ...menuItem, badge } : menuItem)) }));
+}
+
+/** Shows how many reported messages wait on "Quản lý chat". */
+export function withChatReportBadge(groups: MenuGroup[], count = 0): MenuGroup[] {
+  if (count <= 0) return groups;
+  const badge = count > 99 ? "99+" : String(count);
+  const mark = (menuItem: MenuItem): MenuItem => (menuItem.id === "admin-chat" ? { ...menuItem, badge } : menuItem.children ? { ...menuItem, children: menuItem.children.map(mark) } : menuItem);
+  return groups.map((group) => ({ ...group, items: group.items.map(mark) }));
 }
 
 // Báo cáo (7 màn), Tổng đài, Zalo và API key bị ẩn: backend chưa có API đọc/ghi tương ứng (KE_HOACH 7.6). Chỉ thêm lại khi có endpoint thật.

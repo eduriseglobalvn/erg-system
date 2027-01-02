@@ -26,7 +26,8 @@ import {
   legacyAdminWorkspacePath,
 } from "@/features/lcms/admin-content/admin-content-route";
 import { usePendingApprovalCount } from "@/features/timekeeping/api/timekeeping-query";
-import { withNotificationBadge, withTimekeepingMenuState } from "@/features/lcms/admin-menu";
+import { useStaffReports } from "@/features/elearning/chat/api/staff-moderation-query";
+import { withChatReportBadge, withNotificationBadge, withTimekeepingMenuState } from "@/features/lcms/admin-menu";
 import { filterAdminMenuGroups } from "@/features/lcms/admin-mobile-dock-config";
 import { useUnconfirmedTeachersCount } from "@/features/timekeeping/teaching/api/teaching-hours-query";
 import { todayInput } from "@/domain/formatters/format-date";
@@ -98,6 +99,7 @@ export default function AdminErgPortalShell() {
   // The page opens for readers; the month sheet behind the badge is for approvers.
   const canSeeTeachingHours = canApprove && canAccess(adminPath("/employees/teaching-hours"));
   const unconfirmedTeachers = useUnconfirmedTeachersCount(todayInput(), canSeeTeachingHours && !AUTH_BYPASS_ENABLED && hasApiBase()).data;
+  const chatReports = useStaffReports(60_000, canAccess(adminPath("/chat")) && !AUTH_BYPASS_ENABLED && hasApiBase()).data?.length;
   // Same cache key as the header bell (admin inbox = lcms), so this adds no request.
   const unreadNotifications = useUnreadNotificationCount("lcms", !AUTH_BYPASS_ENABLED && hasApiBase());
   // Requests wait on top of the inbox, so its number counts them with the unread messages.
@@ -105,11 +107,14 @@ export default function AdminErgPortalShell() {
   const menuGroups = useMemo(
     // Same pruning as the mobile sheet: an item the role cannot open is not listed (BUG-X-002).
     () =>
-      withNotificationBadge(
-        withTimekeepingMenuState(filterAdminMenuGroups(ADMIN_MENU_GROUPS, canAccess), canAccess, pendingApprovals, unconfirmedTeachers),
-        inboxCount,
+      withChatReportBadge(
+        withNotificationBadge(
+          withTimekeepingMenuState(filterAdminMenuGroups(ADMIN_MENU_GROUPS, canAccess), canAccess, pendingApprovals, unconfirmedTeachers),
+          inboxCount,
+        ),
+        chatReports,
       ),
-    [canAccess, inboxCount, pendingApprovals, unconfirmedTeachers],
+    [canAccess, chatReports, inboxCount, pendingApprovals, unconfirmedTeachers],
   );
 
   const { mobileDock, searchSheet } = useMemo(() => {

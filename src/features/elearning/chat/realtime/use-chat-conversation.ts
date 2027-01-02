@@ -50,6 +50,11 @@ export function useChatConversation(conversationId: string | null): { typingUser
       const message = data as ChatMessage;
       hideTyping(message.senderId);
       patchMessages(id, (messages) => (messages.some((m) => m.id === message.id) ? messages : [...messages, message]));
+    } else if (type === "hidden") {
+      const { messageId } = data as { messageId: string };
+      const hide = (m: ChatMessage): ChatMessage => (m.id === messageId ? { ...m, attachmentIds: [], attachments: [], body: "", hidden: true, link: null, reactions: [] } : m);
+      patchMessages(id, (messages) => messages.map(hide));
+      patchLists<ChatConversation[]>(queryClient, CONVERSATION_LISTS[0], (list) => list.map((c) => (c.lastMessage?.id === messageId ? { ...c, lastMessage: hide(c.lastMessage) } : c)));
     } else if (type === "reaction") {
       const { messageId, userId, on, reactions, emoji } = data as { messageId: string; userId: string; on: boolean; reactions?: ChatMessage["reactions"]; emoji?: string };
       patchMessages(id, (messages) => messages.map((m) =>

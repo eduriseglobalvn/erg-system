@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
+import { ApiClientError } from "@/lib/api-client/errors";
 import { renderWithClient } from "@/test/fake-realtime";
 
 import { useChatDraft } from "./use-chat-draft";
@@ -25,4 +26,13 @@ it("keeps the idempotency key only while the same draft is retried", async () =>
   const beforeEdit = await send(4);
   act(() => result.current.setText("khác"));
   expect(await send(5)).not.toBe(beforeEdit);
+});
+
+it("tells a student which refusal is about their words, though the error text itself is reworded there", async () => {
+  const refusal = new ApiClientError("CHAT_BANNED_WORD", "GRAPHQL_ERROR", 200);
+  refusal.message = "Có lỗi xảy ra. Vui lòng thử lại.";
+  const { result } = renderWithClient(() => useChatDraft("elearning", vi.fn().mockRejectedValue(refusal), () => {}), undefined);
+  act(() => result.current.setText("x"));
+  act(() => result.current.submit());
+  await vi.waitFor(() => expect(result.current.errorText).toBe("Tin có từ không phù hợp, em sửa lại nhé."));
 });

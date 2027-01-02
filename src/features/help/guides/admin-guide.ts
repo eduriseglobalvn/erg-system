@@ -108,7 +108,8 @@ const adminGuide: HelpGuide = {
       title: "Hỗ trợ",
       steps: [
         { text: "«Hệ thống» → «Hỗ trợ» → «Báo lỗi»: các lỗi giáo viên và học sinh gửi cho IT. Mở từng báo lỗi để xem trang, trình duyệt và nội dung; chọn người xử lý và nhấn «Đổi trạng thái» khi xong." },
-        { text: "«Hệ thống» → «Hỗ trợ» → «Tin bị báo cáo»: tin nhắn bị người dùng báo cáo, kèm tên, lớp và trường của người nói. Đọc lý do và đoạn tin, xử lý xong thì nhấn «Đã xử lý»." },
+        { text: "«Học tập» → «Quản lý chat» → «Tin bị báo cáo»: đọc lý do và đoạn tin, rồi chọn không vi phạm, nhắc nhở, khoá chat 1, 3, 7 ngày hoặc khoá đến khi mở lại. Hệ thống gợi ý mức theo số lần vi phạm. Nhắc nhở và khoá đều ẩn tin, báo cho học sinh và giáo viên chủ nhiệm." },
+        { text: "«Quản lý chat» còn có: học sinh đang bị khoá (mở lại tại đây), khoá chat theo trường hoặc từng lớp, và danh sách từ cấm học sinh không gửi được." },
       ],
     },
     {

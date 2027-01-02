@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createFakeRealtime } from "@/test/fake-realtime";
 
 import {
-  loadMessages, loadReport, loadReports, loadSupportContext, loadSupportQueue, loadSupportStaff, resolveReport, updateSupport,
-  type ChatConversation, type ChatMessage, type ChatReport,
+  loadMessages, loadSupportContext, loadSupportQueue, loadSupportStaff, updateSupport,
+  type ChatConversation, type ChatMessage,
 } from "../api/chat-api";
 import { AdminSupportPage } from "./admin-support-page";
 
@@ -16,8 +16,8 @@ vi.mock("@/lib/realtime/realtime-client", () => ({ realtimeClient: () => (holder
 vi.mock("@/platform/auth/api/auth-storage", async (actual) => ({ ...(await actual<object>()), getAuthScope: () => ({ accountId: "it1" }) }));
 vi.mock("../api/chat-api", async (actual) => ({
   ...(await actual<object>()),
-  loadMessages: vi.fn(), loadReport: vi.fn(), loadReports: vi.fn(), loadSupportContext: vi.fn(), loadSupportQueue: vi.fn(),
-  loadSupportStaff: vi.fn(), markRead: vi.fn(async () => true), resolveReport: vi.fn(async () => true), updateSupport: vi.fn(),
+  loadMessages: vi.fn(), loadSupportContext: vi.fn(), loadSupportQueue: vi.fn(),
+  loadSupportStaff: vi.fn(), markRead: vi.fn(async () => true), updateSupport: vi.fn(),
 }));
 
 const ticket = {
@@ -26,11 +26,6 @@ const ticket = {
 } as unknown as ChatConversation;
 const message = (id: string, senderId: string, body: string) =>
   ({ id, conversationId: "c1", senderId, body, attachments: [], createdAt: "2026-12-22T13:12:00Z" }) as unknown as ChatMessage;
-const report = {
-  id: "r1", reason: "Nói tục", reporterId: "u1", conversationId: "c1", createdAt: "2026-12-22T13:20:00Z", message: message("m2", "u2", "Tin xấu"),
-  sender: { userId: "u2", displayName: "Minh Quân", classLabel: "Lớp 9A2", schoolName: "THCS Thử" },
-  reporter: { userId: "u1", displayName: "Bảo Ngọc", classLabel: "Lớp 9A1", schoolName: "THCS Thử" },
-} as unknown as ChatReport;
 
 beforeEach(() => {
   holder.fake = createFakeRealtime();
@@ -40,11 +35,6 @@ beforeEach(() => {
   vi.mocked(loadSupportContext).mockResolvedValue({ userAgent: "iPhone", screen: "375x667", appVersion: "1.2", path: "/student" });
   vi.mocked(loadMessages).mockResolvedValue([message("m0", "u1", "Không in được điểm")]);
   vi.mocked(updateSupport).mockResolvedValue({ ...ticket, assigneeUserId: "it1" });
-  vi.mocked(loadReports).mockResolvedValue([report]);
-  vi.mocked(loadReport).mockResolvedValue({
-    report, context: [message("m1", "u1", "Tin trước"), report.message, message("m3", "u1", "Tin sau"), message("m4", "t1", "Cô nhắc")],
-    people: [report.sender!, report.reporter!, { userId: "t1", displayName: "Cô Lan", classLabel: null, schoolName: null }],
-  });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -72,43 +62,11 @@ it("assignHandlerCallsUpdateSupport", async () => {
   await waitFor(() => expect(updateSupport).toHaveBeenCalledWith("lcms", { conversationId: "s1", assigneeUserId: "it1" }));
 });
 
-it("reportDetailShowsContext", async () => {
-  renderPage();
-  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
-  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
-  expect(await screen.findByText("Tin trước")).toBeInTheDocument();
-  expect(screen.getByText("Tin sau")).toBeInTheDocument();
-  expect(loadReport).toHaveBeenCalledWith("lcms", "r1", expect.anything());
-});
-
-it("reportShowsWhoSaidItWithClassAndSchool", async () => {
-  renderPage();
-  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
-  fireEvent.click(await screen.findByRole("button", { name: /Nói tục.*Minh Quân · Lớp 9A2 · THCS Thử/ }));
-  expect(await screen.findByText("Người bị báo cáo: Minh Quân · Lớp 9A2 · THCS Thử")).toBeInTheDocument();
-  expect(screen.getByText("Người báo cáo: Bảo Ngọc · Lớp 9A1 · THCS Thử")).toBeInTheDocument();
-  expect(screen.getByText(/^Minh Quân · Lớp 9A2 · THCS Thử · \d/)).toBeInTheDocument();
-  expect(screen.getByText(/^Cô Lan · \d/)).toBeInTheDocument();
-});
-
-it("reportOfADeletedAccountSaysSo", async () => {
-  vi.mocked(loadReports).mockResolvedValue([{ ...report, sender: null }]);
-  vi.mocked(loadReport).mockResolvedValue({ report: { ...report, sender: null }, context: [report.message], people: [] });
-  renderPage();
-  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
-  fireEvent.click(await screen.findByRole("button", { name: /Tài khoản đã xoá/ }));
-  expect(await screen.findByText("Người bị báo cáo: Tài khoản đã xoá")).toBeInTheDocument();
-});
-
 it("onlyOneContainedButton", async () => {
   renderPage();
   const contained = () => [...document.querySelectorAll(".MuiButton-contained")].map((button) => button.textContent);
   fireEvent.click(await screen.findByRole("button", { name: /Bảo Ngọc/ }));
   expect(contained()).toEqual(["Đổi trạng thái"]);
-  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
-  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
-  await screen.findByText("Tin sau");
-  expect(contained()).toEqual(["Đã xử lý"]);
 });
 
 it("filterChangeKeepsOpenDetailMounted", async () => {
@@ -124,12 +82,4 @@ it("filterChangeKeepsOpenDetailMounted", async () => {
   await act(async () => answer([]));
   expect(reply).toBeInTheDocument();
   expect(reply).toHaveValue("Đang viết dở");
-});
-
-it("resolveButtonCallsResolveReport", async () => {
-  renderPage();
-  fireEvent.click(screen.getByRole("tab", { name: "Tin bị báo cáo" }));
-  fireEvent.click(await screen.findByRole("button", { name: /Nói tục/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Đã xử lý" }));
-  await waitFor(() => expect(resolveReport).toHaveBeenCalledWith("lcms", "r1"));
 });
