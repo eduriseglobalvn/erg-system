@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/generated/erg-openapi";
-import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
+import { LEARNING_STANDARDS_ENDPOINTS } from "@/lib/api/learning-endpoints";
 import type { ApiResponseData } from "@/lib/api/contract-types";
 import { apiRequest } from "@/lib/api-client";
 
@@ -97,7 +97,7 @@ export async function listLearningStandardPackages(
   status = "",
   context: LearningStandardsRequestContext = {},
 ): Promise<LearningStandardPackage[]> {
-  const response = await apiRequest<PackagesResponse>(withQuery(API_ENDPOINTS.learningStandards.packages, { status }), {
+  const response = await apiRequest<PackagesResponse>(withQuery(LEARNING_STANDARDS_ENDPOINTS.packages, { status }), {
     portal: context.portal ?? "lcms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -110,7 +110,7 @@ export async function getLearningStandardPackage(
   context: LearningStandardsRequestContext = {},
 ): Promise<LearningStandardPackage> {
   const id = requiredId(packageId, "packageId");
-  const response = await apiRequest<PackageResponse>(API_ENDPOINTS.learningStandards.package(id), {
+  const response = await apiRequest<PackageResponse>(LEARNING_STANDARDS_ENDPOINTS.package(id), {
     portal: context.portal ?? "lcms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -123,7 +123,7 @@ export async function createLearningStandardPackage(
   idempotencyKey: string,
   context: LearningStandardsRequestContext = {},
 ): Promise<LearningStandardPackage> {
-  const response = await apiRequest<PackageCommandResponse>(API_ENDPOINTS.learningStandards.packages, {
+  const response = await apiRequest<PackageCommandResponse>(LEARNING_STANDARDS_ENDPOINTS.packages, {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -141,7 +141,7 @@ export async function validateLearningStandardPackage(
   context: LearningStandardsRequestContext = {},
 ): Promise<LearningStandardPackage> {
   const id = requiredId(packageId, "packageId");
-  const response = await apiRequest<PackageValidationResponse>(API_ENDPOINTS.learningStandards.validatePackage(id), {
+  const response = await apiRequest<PackageValidationResponse>(LEARNING_STANDARDS_ENDPOINTS.validatePackage(id), {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -157,7 +157,7 @@ export async function launchLearningStandardPackage(
   context: LearningStandardsRequestContext = {},
 ): Promise<LearningStandardPackage> {
   const id = requiredId(packageId, "packageId");
-  const response = await apiRequest<PackageLaunchResponse>(API_ENDPOINTS.learningStandards.launchPackage(id), {
+  const response = await apiRequest<PackageLaunchResponse>(LEARNING_STANDARDS_ENDPOINTS.launchPackage(id), {
     portal: context.portal ?? "elearning",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -170,7 +170,7 @@ export async function createLtiRegistration(
   idempotencyKey: string,
   context: LearningStandardsRequestContext = {},
 ): Promise<LtiRegistration> {
-  const response = await apiRequest<LtiRegistrationResponse>(API_ENDPOINTS.learningStandards.ltiRegistrations, {
+  const response = await apiRequest<LtiRegistrationResponse>(LEARNING_STANDARDS_ENDPOINTS.ltiRegistrations, {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -188,7 +188,7 @@ export async function launchLtiRegistration(
   context: LearningStandardsRequestContext = {},
 ): Promise<LtiLaunchResult> {
   const id = requiredId(registrationId, "registrationId");
-  const response = await apiRequest<LtiLaunchResponse>(API_ENDPOINTS.learningStandards.ltiLaunch(id), {
+  const response = await apiRequest<LtiLaunchResponse>(LEARNING_STANDARDS_ENDPOINTS.ltiLaunch(id), {
     method: "POST",
     portal: context.portal ?? "lms",
     auth: "required",
@@ -204,7 +204,7 @@ export async function ingestXapiStatement(
   idempotencyKey: string,
   context: LearningStandardsRequestContext = {},
 ): Promise<XapiStatementResult> {
-  const response = await apiRequest<XapiStatementResponse>(API_ENDPOINTS.learningStandards.xapiStatements, {
+  const response = await apiRequest<XapiStatementResponse>(LEARNING_STANDARDS_ENDPOINTS.xapiStatements, {
     method: "POST",
     portal: context.portal ?? "lms",
     auth: "required",

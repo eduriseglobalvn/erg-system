@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/generated/erg-openapi";
-import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
+import { LEARNING_OUTCOMES_ENDPOINTS } from "@/lib/api/learning-endpoints";
 import type { ApiResponseData } from "@/lib/api/contract-types";
 import { apiRequest } from "@/lib/api-client";
 
@@ -160,7 +160,7 @@ export async function listLearningPaths(
   filters: LearningPathFilters = {},
   context: LearningOutcomeRequestContext = {},
 ): Promise<LearningPathRecord[]> {
-  const response = await apiRequest<PathsResponse>(withQuery(API_ENDPOINTS.learningOutcomes.paths, filters), {
+  const response = await apiRequest<PathsResponse>(withQuery(LEARNING_OUTCOMES_ENDPOINTS.paths, filters), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -170,7 +170,7 @@ export async function listLearningPaths(
 
 export async function getLearningPath(pathId: string, context: LearningOutcomeRequestContext = {}): Promise<LearningPathDetail> {
   const id = requiredId(pathId, "pathId");
-  const response = await apiRequest<PathResponse>(API_ENDPOINTS.learningOutcomes.path(id), {
+  const response = await apiRequest<PathResponse>(LEARNING_OUTCOMES_ENDPOINTS.path(id), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -188,7 +188,7 @@ export async function createLearningPath(
   idempotencyKey: string,
   context: LearningOutcomeRequestContext = {},
 ): Promise<LearningPathRecord> {
-  const response = await apiRequest<PathCommandResponse>(API_ENDPOINTS.learningOutcomes.paths, {
+  const response = await apiRequest<PathCommandResponse>(LEARNING_OUTCOMES_ENDPOINTS.paths, {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -206,7 +206,7 @@ export async function publishLearningPath(
   context: LearningOutcomeRequestContext = {},
 ): Promise<LearningPathRecord> {
   const id = requiredId(pathId, "pathId");
-  const response = await apiRequest<PublishPathResponse>(API_ENDPOINTS.learningOutcomes.publishPath(id), {
+  const response = await apiRequest<PublishPathResponse>(LEARNING_OUTCOMES_ENDPOINTS.publishPath(id), {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -224,7 +224,7 @@ export async function addPathNode(
   context: LearningOutcomeRequestContext = {},
 ): Promise<PathNodeRecord> {
   const id = requiredId(pathId, "pathId");
-  const response = await apiRequest<NodeResponse>(API_ENDPOINTS.learningOutcomes.nodes(id), {
+  const response = await apiRequest<NodeResponse>(LEARNING_OUTCOMES_ENDPOINTS.nodes(id), {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -239,7 +239,7 @@ export async function listCompetencies(
   educationUnitId = "",
   context: LearningOutcomeRequestContext = {},
 ): Promise<CompetencyRecord[]> {
-  const response = await apiRequest<CompetenciesResponse>(withQuery(API_ENDPOINTS.learningOutcomes.competencies, { educationUnitId }), {
+  const response = await apiRequest<CompetenciesResponse>(withQuery(LEARNING_OUTCOMES_ENDPOINTS.competencies, { educationUnitId }), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -249,7 +249,7 @@ export async function listCompetencies(
 
 export async function getCompetency(competencyId: string, context: LearningOutcomeRequestContext = {}): Promise<CompetencyRecord> {
   const id = requiredId(competencyId, "competencyId");
-  const response = await apiRequest<CompetencyResponseData>(API_ENDPOINTS.learningOutcomes.competency(id), {
+  const response = await apiRequest<CompetencyResponseData>(LEARNING_OUTCOMES_ENDPOINTS.competency(id), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -262,7 +262,7 @@ export async function createCompetency(
   idempotencyKey: string,
   context: LearningOutcomeRequestContext = {},
 ): Promise<CompetencyRecord> {
-  const response = await apiRequest<CompetencyCommandResponse>(API_ENDPOINTS.learningOutcomes.competencies, {
+  const response = await apiRequest<CompetencyCommandResponse>(LEARNING_OUTCOMES_ENDPOINTS.competencies, {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -278,7 +278,7 @@ export async function recordAttainment(
   idempotencyKey: string,
   context: LearningOutcomeRequestContext = {},
 ): Promise<AttainmentRecord> {
-  const response = await apiRequest<AttainmentCommandResponse>(API_ENDPOINTS.learningOutcomes.attainments, {
+  const response = await apiRequest<AttainmentCommandResponse>(LEARNING_OUTCOMES_ENDPOINTS.attainments, {
     method: "POST",
     portal: context.portal ?? "lms",
     auth: "required",
@@ -291,7 +291,7 @@ export async function recordAttainment(
 
 export async function listAttainments(learnerId: string, context: LearningOutcomeRequestContext = {}): Promise<AttainmentRecord[]> {
   const id = requiredId(learnerId, "learnerId");
-  const response = await apiRequest<AttainmentsResponse>(API_ENDPOINTS.learningOutcomes.learnerAttainments(id), {
+  const response = await apiRequest<AttainmentsResponse>(LEARNING_OUTCOMES_ENDPOINTS.learnerAttainments(id), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -306,7 +306,7 @@ export async function evaluateCompletion(
   context: LearningOutcomeRequestContext = {},
 ): Promise<CompletionRecord> {
   const id = requiredId(pathId, "pathId");
-  const response = await apiRequest<CompletionCommandResponse>(API_ENDPOINTS.learningOutcomes.completion(id), {
+  const response = await apiRequest<CompletionCommandResponse>(LEARNING_OUTCOMES_ENDPOINTS.completion(id), {
     method: "POST",
     portal: context.portal ?? "lms",
     auth: "required",
@@ -319,7 +319,7 @@ export async function evaluateCompletion(
 
 export async function listCompletions(learnerId: string, context: LearningOutcomeRequestContext = {}): Promise<CompletionRecord[]> {
   const id = requiredId(learnerId, "learnerId");
-  const response = await apiRequest<CompletionsResponse>(API_ENDPOINTS.learningOutcomes.learnerCompletions(id), {
+  const response = await apiRequest<CompletionsResponse>(LEARNING_OUTCOMES_ENDPOINTS.learnerCompletions(id), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -332,7 +332,7 @@ export async function issueCertificate(
   idempotencyKey: string,
   context: LearningOutcomeRequestContext = {},
 ): Promise<CertificateRecord> {
-  const response = await apiRequest<CertificateCommandResponse>(API_ENDPOINTS.learningOutcomes.certificates, {
+  const response = await apiRequest<CertificateCommandResponse>(LEARNING_OUTCOMES_ENDPOINTS.certificates, {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -350,7 +350,7 @@ export async function revokeCertificate(
   context: LearningOutcomeRequestContext = {},
 ): Promise<CertificateRecord> {
   const id = requiredId(certificateId, "certificateId");
-  const response = await apiRequest<CertificateRevokeResponse>(API_ENDPOINTS.learningOutcomes.revokeCertificate(id), {
+  const response = await apiRequest<CertificateRevokeResponse>(LEARNING_OUTCOMES_ENDPOINTS.revokeCertificate(id), {
     method: "POST",
     portal: context.portal ?? "lcms",
     auth: "required",
@@ -363,7 +363,7 @@ export async function revokeCertificate(
 
 export async function verifyCertificate(verificationId: string, context: LearningOutcomeRequestContext = {}): Promise<CertificateRecord> {
   const id = requiredId(verificationId, "verificationId");
-  const response = await apiRequest<CertificateResponseData>(API_ENDPOINTS.learningOutcomes.verifyCertificate(id), {
+  const response = await apiRequest<CertificateResponseData>(LEARNING_OUTCOMES_ENDPOINTS.verifyCertificate(id), {
     portal: context.portal ?? "elearning",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
@@ -373,7 +373,7 @@ export async function verifyCertificate(verificationId: string, context: Learnin
 
 export async function listCertificates(learnerId: string, context: LearningOutcomeRequestContext = {}): Promise<CertificateRecord[]> {
   const id = requiredId(learnerId, "learnerId");
-  const response = await apiRequest<CertificatesResponse>(API_ENDPOINTS.learningOutcomes.learnerCertificates(id), {
+  const response = await apiRequest<CertificatesResponse>(LEARNING_OUTCOMES_ENDPOINTS.learnerCertificates(id), {
     portal: context.portal ?? "lms",
     auth: "required",
     ...(context.signal ? { signal: context.signal } : {}),
