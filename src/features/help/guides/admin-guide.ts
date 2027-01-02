@@ -120,7 +120,7 @@ const adminGuide: HelpGuide = {
         { text: "«Duyệt đơn»: tài khoản Quản trị, Giám đốc và Phòng đào tạo duyệt được mọi loại đơn, một người duyệt là xong. Mở từng đơn, đọc lý do, rồi nhấn «Duyệt» hoặc «Từ chối». Duyệt nhầm thì mở lại đơn và nhấn «Thu hồi đơn», công ngày đó được tính lại." },
         { text: "Sửa công một ngày bị sai: vào «Bảng công», nhấn vào ô ngày của người đó, sửa giờ vào hoặc giờ ra, ghi lý do rồi «Lưu sửa công».", note: "Giáo viên nhận được thông báo và mọi lần sửa đều có nhật ký. Kỳ đã chốt thì phải «Mở lại kỳ» trước." },
         { text: "«Bảng công» và «Công tiết dạy»: xem tổng công theo tháng. Có thể «Xuất Excel»." },
-        { text: "Chốt tháng: hệ thống báo trước nếu còn người trong hạn giải trình (31 ngày kể từ ngày thiếu) hoặc còn tiết chưa báo giảng. Chỉ nhấn «Vẫn chốt» khi chắc chắn; tháng công tiết dạy đã chốt vẫn có «Mở lại tháng»." },
+        { text: "Chốt tháng: hệ thống báo trước nếu còn người trong hạn giải trình (31 ngày kể từ ngày thiếu) hoặc còn tiết chưa ghi sổ đầu bài. Chỉ nhấn «Vẫn chốt» khi chắc chắn; tháng công tiết dạy đã chốt vẫn có «Mở lại tháng»." },
         { text: "«Cấu hình chấm công»: ca làm và chính sách công dùng chung cả công ty; địa điểm theo từng cơ sở; ngày nghỉ (nút «Thêm ngày nghỉ»).", warning: "Sửa cấu hình ảnh hưởng tới cả trung tâm. Chỉ người phụ trách mới nên sửa." },
       ],
     },

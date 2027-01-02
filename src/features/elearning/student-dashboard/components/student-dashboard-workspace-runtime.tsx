@@ -32,6 +32,7 @@ const openedOnDiscussion = typeof window !== "undefined" && initialStudentPage(w
 const DiscussionView = lazy(() => openedOnDiscussion ?? loadDiscussionView());
 const PetGate = lazy(() => import("@/features/elearning/student-pet/components/pet-gate"));
 const PetShopPage = lazy(() => import("@/features/elearning/student-pet/components/pet-shop-page"));
+import type { ShopShelf } from "@/features/elearning/student-pet/components/pet-shop-shelves";
 import { useMyPetShop } from "@/features/elearning/student-pet/use-my-pet-shop";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-unread-notification-count";
 import { StudentInboxView } from "@/features/elearning/student-dashboard/components/student-inbox-view";
@@ -79,6 +80,8 @@ export function StudentDashboardWorkspaceRuntime() {
   const surface = useDashboardSurface();
   const copy: DashboardCopy = locale === "vi" ? viCopy : enCopy;
   const [tierView, setTierView] = useState<TierView | null>(null);
+  // The shelf the shop opens on; only the PET's own links ask for another one than the first.
+  const [shopShelf, setShopShelf] = useState<ShopShelf>("pet");
   const [practiceQuiz, setPracticeQuiz] = useState<ComponentProps<typeof StudentPracticeSession>["selection"] | null>(null);
   const [activePage, setActivePage] = useState<StudentPageKey>(() => {
     if (typeof window === "undefined") return "overview";
@@ -276,6 +279,7 @@ export function StudentDashboardWorkspaceRuntime() {
 
   const openTierView = (view: TierView | null) => { setTierView(view); setActivePage("ranking"); setViewState({ type: "dashboard" }); };
   const handlePageChange = (page: StudentPageKey) => {
+    setShopShelf("pet");
     setTierView(null);
     setActivePage(page);
     setViewState({ type: "dashboard" });
@@ -333,8 +337,8 @@ export function StudentDashboardWorkspaceRuntime() {
         <StudentRankingSurface accountId={account.id ?? ""} copy={copy} leaderboardEnabled={leaderboardEnabled} name={account.name || dashboardProfile.name} openAssignments={filterAssignments(assignments, "todo")} profile={dashboardProfile} view={tierView} onDoAssignments={() => handlePageChange("assignments")} onView={setTierView} />
       ) : null}
       {account ? <RankMoveGate accountId={account.id ?? ""} studentName={account.name || dashboardProfile.name} onViewRank={() => openTierView(null)} /> : null}
-      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={() => handlePageChange("shop")} /></Suspense> : null}
-      {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
+      {account?.id ? <Suspense fallback={null}><PetGate accountId={account.id} studentName={account.name || dashboardProfile.name} mobile={surface === "mobile-web"} floating={activePage !== "shop" && activePage !== "messages"} assignments={openAssignments} onDoAssignments={() => handlePageChange("assignments")} onOpenShop={(shelf) => { handlePageChange("shop"); setShopShelf(shelf ?? "pet"); }} /></Suspense> : null}
+      {activePage === "shop" && account?.id && pet ? <Suspense fallback={<ContentPendingSkeleton />}><PetShopPage accountId={account.id} firstShelf={shopShelf} pet={pet} mobile={surface === "mobile-web"} onDoAssignments={() => handlePageChange("assignments")} /></Suspense> : null}
       {activePage === "announcements" ? (
         <>
           {/* Signed-in viewers only: a guest has no inbox. Same portal as the quiz runtime (teacher preview reads lms). */}

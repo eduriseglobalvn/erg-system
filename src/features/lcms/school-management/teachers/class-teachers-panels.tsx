@@ -16,12 +16,12 @@ export function ClassTeachersPanels({ gaps, monitor, onAssign }: { gaps: Readonl
   const colors = { late: t.monitor.weak, onTime: t.monitor.good };
   return (
     <SchoolPanelRow>
-      <SchoolPanel action={<LegendRow items={[[colors.onTime, "Đúng hạn"], [colors.late, "Trễ hoặc thiếu"]]} />} grow={WIDE} title="Báo giảng mỗi tuần">
+      <SchoolPanel action={<LegendRow items={[[colors.onTime, "Đúng hạn"], [colors.late, "Trễ hoặc thiếu"]]} />} grow={WIDE} title="Sổ đầu bài mỗi tuần">
         <MonitorTrendChart
           domain={[0, niceTop(Math.max(...weeks.map((week) => week.lessons)))]}
           format={formatCount}
           height={200}
-          label="Số tiết đã báo giảng đúng hạn và trễ hoặc thiếu theo tuần"
+          label="Số tiết đã ghi sổ đầu bài đúng hạn và trễ hoặc thiếu theo tuần"
           points={weeks.map((week, i) => ({
             heading: `Tuần ${dayMonth(monitor.weeks[i].start)} – ${dayMonth(monitor.weeks[i].end)}`,
             label: dayMonth(monitor.weeks[i].start),

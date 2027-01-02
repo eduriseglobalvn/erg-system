@@ -105,7 +105,7 @@ function ReopenMonthButton({ data, month }: { data: TeachingMonthSheet; month: s
       <ErgConfirmDialog
         confirmDisabled={!reason.trim()}
         confirmLabel="Mở lại tháng"
-        description="Số tiết được tính lại từ lịch dạy và giáo viên báo giảng bù được. Sửa xong phải chốt lại. Lý do được ghi vào nhật ký."
+        description="Số tiết được tính lại từ lịch dạy và giáo viên ghi bù sổ đầu bài được. Sửa xong phải chốt lại. Lý do được ghi vào nhật ký."
         loading={reopen.isPending}
         onCancel={close}
         onConfirm={() => reopen.mutate(reason.trim(), {

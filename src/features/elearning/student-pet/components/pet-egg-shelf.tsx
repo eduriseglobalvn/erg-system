@@ -154,7 +154,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         {speed && Math.round(speed.multiplier) > 1 ? <Typography variant="body2">{`Đang có sự kiện "${speed.title}": mỗi bài +${Math.round(speed.multiplier)}° thay vì 1°.`}</Typography> : null}
         {pet.answerBank > 0 ? <Typography variant="body2">Bạn đang để dành {pet.answerBank}° (tối đa 100°). Mua trứng là được cộng ngay.</Typography> : null}
         <Box sx={placeGrid}>
-          {pet.hatched ? null : <Place active tier={eggTier(pet.eggRarity ?? "C")} art={<EggFigure egg={eggArt(pet)} size={84} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} />} text={`Đang ấp · ${pet.warmth}° / ${pet.hatchWarmth}°`}><Meter value={pet.warmth} max={pet.hatchWarmth} label="Độ ấm của trứng" tone="warm" height={8} /></Place>}
+          {pet.hatched ? null : <Place active tier={eggTier(pet.eggRarity ?? "C")} art={<EggFigure egg={eggArt(pet)} size={84} />} chip={<TierChip tier={eggTier(pet.eggRarity ?? "C")} label={pet.eggRarity ? undefined : "Trứng đầu tiên"} />} text={`Đang ấp · ${pet.warmth}° / ${pet.hatchWarmth}°`}><Meter value={pet.warmth} max={pet.hatchWarmth} label="Độ ấm của trứng" tone="warm" height={8} /></Place>}
           {pet.eggs.map((egg) => {
             const ready = eggReady(egg);
             const active = pet.hatched && egg.incubating && !ready;
@@ -182,7 +182,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
         <Box sx={{ ...cardGrid, gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" } }}>
           {([["C", EGG_OFFERS.common], ["B", EGG_OFFERS.rare], ["A", EGG_OFFERS.epic]] as const).map(([tier, offer]) => (
             <OfferCard key={tier} tier={tier} title={offer.name}>
-              <Typography sx={{ ...tokens.type.note, color: "text.secondary", flex: 1, pb: 0.5 }}>Ấm đủ {EGG_NEED[tier]}° là nở</Typography>
+              <Typography sx={{ ...tokens.type.note, color: "text.secondary", flex: 1, pb: 0.5 }}>Loài ngẫu nhiên. Ấm đủ {EGG_NEED[tier]}° là nở</Typography>
               <PriceButton price={offer} action={action(offer)} disabled={busy} onClick={() => setConfirm(offer)} />
             </OfferCard>
           ))}
@@ -202,7 +202,7 @@ export function PetEggShelf({ accountId, pet, wallet, actionOf }: Props) {
       </HowItWorks>
 
       <ErgDialog open={confirm !== null} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth title={`Mua ${confirm?.name.replace("Trứng", "trứng") ?? "trứng"}?`}
-        description={confirm && isRolled(confirm) ? "Hạng và loài ngẫu nhiên theo tỉ lệ dưới đây, lộ dần trong lúc ấp." : undefined}
+        description={confirm && isRolled(confirm) ? "Hạng và loài ngẫu nhiên theo tỉ lệ dưới đây, lộ dần trong lúc ấp." : "Chắc chắn đúng hạng này, còn loài thì ngẫu nhiên."}
         actions={<><Button variant="text" onClick={() => setConfirm(null)}>Huỷ</Button><ErgButton loading={buy.isPending} onClick={() => confirm && buy.mutate(confirm.key)}>Mua{confirm ? ` · ${itemPrice(confirm)}` : ""}</ErgButton></>}>
         {confirm ? (
           <Stack spacing={1.25} sx={{ alignItems: "center" }}>

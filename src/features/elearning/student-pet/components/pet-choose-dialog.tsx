@@ -1,8 +1,10 @@
 import { useState } from "react";
+import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 
 import { ErgButton, ErgDialog, ErgTextField } from "@/components/erg-mui";
 import type { StudentPet } from "@/features/elearning/student-pet/api/student-pet-api";
+import { PetPreviewDialog } from "@/features/elearning/student-pet/components/pet-preview-dialog";
 import { PetSpeciesPicker } from "@/features/elearning/student-pet/components/pet-species-picker";
 import { FIRST_PICKS, PET_NAME_MAX, PET_SPECIES } from "@/features/elearning/student-pet/pet-model";
 
@@ -12,6 +14,7 @@ export function hatchSummary(pet: StudentPet): string {
   const stats = pet.hatchStats;
   if (!stats) return `Trứng của bạn đã ấm đủ ${pet.hatchWarmth}°.`;
   const average = stats.averageScore == null ? "" : `, điểm trung bình ${stats.averageScore.toLocaleString("vi-VN")}`;
+  if (stats.onTime === 0) return `Bạn đã ấp đủ ${pet.hatchWarmth}° nhờ Tự ôn.`;
   const early = stats.early > 0 ? `, ${stats.early} bài nộp sớm` : "";
   return `Bạn đã nộp đúng hạn ${stats.onTime} bài${average}${early}.`;
 }
@@ -25,9 +28,11 @@ export const isRetired = (pet: StudentPet) => Boolean(pet.name) || pet.growth > 
  */
 export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props) {
   const firstChoices = PET_SPECIES.filter((s) => FIRST_PICKS.includes(s.key));
-  const [species, setSpecies] = useState<string>(firstChoices[0].key);
+  // Nothing picked at first: the choice is final, so no button is ready before the student has looked.
+  const [species, setSpecies] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
   const [name, setName] = useState(pet.name ?? "");
-  const chosen = PET_SPECIES.find((s) => s.key === species) ?? firstChoices[0];
+  const chosen = PET_SPECIES.find((s) => s.key === species);
   const again = isRetired(pet);
   const nameField = (
     <Stack sx={{ mt: 2 }}>
@@ -48,10 +53,12 @@ export function PetChooseDialog({ open, pet, saving, onClose, onChoose }: Props)
       description={again
         ? "Loài cũ của bạn không còn trong bộ hình mới. Tên, EXP, cấp và hạt giữ nguyên. Chọn rồi thì không đổi được."
         : `${hatchSummary(pet)} Chọn bạn đồng hành, chọn rồi thì không đổi được.`}
-      actions={<ErgButton loading={saving} onClick={() => onChoose(species, name.trim() || null)}>Chọn {chosen.name.toLowerCase()}</ErgButton>}
+      actions={<ErgButton disabled={!chosen} loading={saving} onClick={() => chosen && onChoose(chosen.key, name.trim() || null)}>{chosen ? `Chọn ${chosen.name.toLowerCase()}` : "Chọn 1 thú ở trên"}</ErgButton>}
     >
-      <PetSpeciesPicker value={species} onChange={setSpecies} stage={again ? pet.stage : 1} size={80} only={FIRST_PICKS} />
+      <PetSpeciesPicker value={species} onChange={setSpecies} stage={again ? pet.stage : 1} size={96} choices={firstChoices} />
+      <Button variant="outlined" disabled={!chosen} onClick={() => setPreview(true)} sx={{ mt: 1.5 }}>{chosen ? `Xem ${chosen.name.toLowerCase()} lớn lên qua 6 cấp` : "Bấm vào một thú để xem 6 cấp"}</Button>
       {nameField}
+      {chosen ? <PetPreviewDialog key={chosen.key} open={preview} title={chosen.name} species={chosen.key} stage={1} worn={[]} onClose={() => setPreview(false)} /> : null}
     </ErgDialog>
   );
 }

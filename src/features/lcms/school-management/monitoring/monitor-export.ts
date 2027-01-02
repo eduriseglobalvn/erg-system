@@ -13,7 +13,7 @@ export function monitorSheet(view: MonitorView): Array<Array<number | string>> {
     [`Giám sát đào tạo · ${view.school?.name ?? "Tất cả trường"} · tuần ${period.start} đến ${period.end}`],
     [
       view.school ? "Lớp" : "Trường", "Quận", "Số lớp", "Học sinh", "Chất lượng", "Đánh giá", "Làm bài (%)", "Điểm tốt (%)", "Dưới 500 (%)", "Điểm TB", "Điểm luyện tập",
-      "Điểm kiểm tra", "Nộp trễ (%)", "Đi học (%)", `Nghỉ hẳn từ ${view.since}`, "Nghỉ hẳn (%)", "Cần quan tâm", "Báo giảng đúng hạn (%)", "Bài giao trong tuần", "Tiết chưa điểm danh", "Câu hỏi chờ trả lời",
+      "Điểm kiểm tra", "Nộp trễ (%)", "Đi học (%)", `Nghỉ hẳn từ ${view.since}`, "Nghỉ hẳn (%)", "Cần quan tâm", "Ghi sổ đầu bài đúng hạn (%)", "Bài giao trong tuần", "Tiết chưa điểm danh", "Câu hỏi chờ trả lời",
     ],
     ...view.rows.map(({ unit, week }) => [
       unit.name, unit.district ?? "", unit.classCount, unit.studentCount, whole(quality(week)), QUALITY_META[qualityLevel(quality(week))].label, tenth(didRate(week)), tenth(goodRate(week)),

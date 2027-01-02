@@ -75,7 +75,7 @@ export default function SchoolClassTeachersScreen() {
   const menu = (row: TeacherRow) => {
     const suffix = (school: TeacherSchool) => (row.schools.length > 1 ? `: ${school.schoolName}` : "");
     const actions: SchoolRowAction[] = [
-      ...(row.missing && remind.canRemind ? [{ label: "Nhắc báo giảng", onClick: () => remind.mutate([row.id], { onSuccess: () => toast.success(`Đã nhắc ${row.name}.`) }) }] : []),
+      ...(row.missing && remind.canRemind ? [{ label: "Nhắc ghi sổ đầu bài", onClick: () => remind.mutate([row.id], { onSuccess: () => toast.success(`Đã nhắc ${row.name}.`) }) }] : []),
       ...(canAssignTeachers ? [
         ...row.schools.map((school) => ({ label: `Sửa lớp${suffix(school)}`, onClick: () => edit(school.schoolId, row.id) })),
         { label: "Gán thêm trường", onClick: () => edit(undefined, row.id) },

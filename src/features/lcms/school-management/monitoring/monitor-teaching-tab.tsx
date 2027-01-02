@@ -38,7 +38,7 @@ export function MonitorTeachingTab({ view }: { view: MonitorView }) {
         items={[
           { label: "Đúng tiến độ", note: `${formatCount(onPace)}/${formatCount(withLog)} lớp`, value: formatPercent(percent(onPace, withLog)) },
           { label: `Chậm từ ${FAR_BEHIND} tiết`, note: "lớp", value: formatCount(now("classesFarBehind")) },
-          { change: change(lessonLogRate(week), lessonLogRate(previous), true), label: "Báo giảng đúng hạn", note: `${formatCount(week.lessonsOnTime)}/${formatCount(week.lessons)} tiết`, value: formatPercent(lessonLogRate(week)) },
+          { change: change(lessonLogRate(week), lessonLogRate(previous), true), label: "Ghi sổ đầu bài đúng hạn", note: `${formatCount(week.lessonsOnTime)}/${formatCount(week.lessons)} tiết`, value: formatPercent(lessonLogRate(week)) },
           { label: "Chưa điểm danh", note: "tiết trong tuần", value: formatCount(now("unmarkedLessons")) },
           { label: "Lớp không có bài", note: "lớp trong tuần", value: formatCount(now("classesWithoutWork")) },
           { label: "Câu hỏi chờ trả lời", note: "của học sinh", value: formatCount(now("openQuestions")) },
@@ -169,12 +169,12 @@ function TeacherPanel({ view }: { view: MonitorView }) {
   const teachers = view.monitor.teachers.filter((teacher) => teacher.missingReports > 0);
   const page = usePage(teachers, 8);
   return (
-    <SchoolPanel title="Giáo viên cần nhắc báo giảng">
-      {teachers.length === 0 ? <Box sx={{ color: "text.secondary" }}>Không giáo viên nào thiếu báo giảng trong 30 ngày qua.</Box> : (
+    <SchoolPanel title="Giáo viên cần nhắc ghi sổ đầu bài">
+      {teachers.length === 0 ? <Box sx={{ color: "text.secondary" }}>Không giáo viên nào thiếu sổ đầu bài trong 30 ngày qua.</Box> : (
         <TableContainer>
-          <Table aria-label="Giáo viên cần nhắc báo giảng" sx={{ ...panelTableSx, minWidth: 460 }}>
+          <Table aria-label="Giáo viên cần nhắc ghi sổ đầu bài" sx={{ ...panelTableSx, minWidth: 460 }}>
             <TableHead>
-              <TableRow><TableCell>Giáo viên</TableCell><TableCell align="right">Báo giảng thiếu</TableCell><TableCell align="right">Lớp làm bài</TableCell><TableCell aria-label="Thao tác" /></TableRow>
+              <TableRow><TableCell>Giáo viên</TableCell><TableCell align="right">Sổ đầu bài thiếu</TableCell><TableCell align="right">Lớp làm bài</TableCell><TableCell aria-label="Thao tác" /></TableRow>
             </TableHead>
             <TableBody>
               {page.items.map((teacher) => {

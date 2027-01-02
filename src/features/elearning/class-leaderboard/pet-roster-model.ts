@@ -41,18 +41,23 @@ export function speciesCounts(rows: readonly PetRosterRow[]) {
 
 export const petState = (row: PetRosterStudent, species: string) => (species === row.companion ? "Đang nuôi" : species === row.resting ? "Đang nghỉ" : "Đã có");
 
+/** "Trứng Hiếm 12°/30°, đang ấp" for each egg not hatched yet; the first egg has no rarity. */
+export const eggText = (egg: PetRosterStudent["eggs"][number]) =>
+  `${egg.rarity ? `Trứng ${TIER_LABELS[egg.rarity as PetTier] ?? egg.rarity}` : "Trứng đầu tiên"} ${egg.warmth}°/${egg.need}°${egg.warmth >= egg.need ? ", đủ ấm" : egg.incubating ? ", đang ấp" : ""}`;
+
 /** One line per student and PET; a student without any keeps one line, so the file is also the class list. */
 export function petRosterSheet(rows: readonly PetRosterRow[]): (string | number)[][] {
   return [
-    ["Trường", "Lớp", "Học sinh", "PET", "Độ hiếm", "Ngày mở", "Tình trạng"],
+    ["Trường", "Lớp", "Học sinh", "PET", "Độ hiếm", "Ngày mở", "Tình trạng", "Trứng chưa nở", "Ấm thêm lần cuối"],
     ...rows.flatMap((row) => {
       const who = [row.schoolName, row.className, row.name ?? ""];
+      const eggs = [row.eggs.map(eggText).join("; "), row.lastWarmAt ? formatDateViHcm(row.lastWarmAt) : ""];
       return row.species.length
         ? row.species.map((pet) => {
           const tier = tierOf(pet.species);
-          return [...who, speciesName(pet.species), tier ? TIER_LABELS[tier] : "", formatDateViHcm(pet.firstAt), petState(row, pet.species)];
+          return [...who, speciesName(pet.species), tier ? TIER_LABELS[tier] : "", formatDateViHcm(pet.firstAt), petState(row, pet.species), ...eggs];
         })
-        : [[...who, "Chưa mở trứng nào", "", "", ""]];
+        : [[...who, "Chưa mở trứng nào", "", "", "", ...eggs]];
     }),
   ];
 }

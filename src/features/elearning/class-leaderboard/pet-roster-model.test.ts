@@ -7,9 +7,10 @@ const classes = [
   { id: "c2", name: "4/1", leaderboardEnabled: true, grade: "4", academicYear: "2026", schoolName: "Trường B" },
 ];
 const at = "2026-12-20T18:00:00Z";
-const an = { studentId: "an", name: "Lê Văn An", companion: "rong", resting: "tho", species: [{ species: "tho", firstAt: at }, { species: "ronglua", firstAt: at }] };
+const an = { studentId: "an", name: "Lê Văn An", companion: "rong", resting: "tho", species: [{ species: "tho", firstAt: at }, { species: "ronglua", firstAt: at }],
+  eggs: [{ rarity: "B", warmth: 12, need: 30, incubating: true }], lastWarmAt: at };
 const rows = petRosterRows([
-  { studentId: "binh", name: "Đỗ Bình", classId: "c1", companion: null, resting: null, species: [] },
+  { studentId: "binh", name: "Đỗ Bình", classId: "c1", companion: null, resting: null, species: [], eggs: [{ rarity: null, warmth: 20, need: 20, incubating: true }], lastWarmAt: null },
   { ...an, classId: "c2" },
   { ...an, classId: "c1" },
 ], classes);
@@ -36,7 +37,8 @@ describe("PET roster", () => {
   it("exports one line per PET and keeps students without one", () => {
     const sheet = petRosterSheet(rows.slice(0, 2));
     expect(sheet).toHaveLength(4);
-    expect(sheet[1]).toEqual(["Trường A", "4/1", "Lê Văn An", "Thỏ trắng", "Thường", "21/12/2026", "Đang nghỉ"]);
+    expect(sheet[1]).toEqual(["Trường A", "4/1", "Lê Văn An", "Thỏ trắng", "Thường", "21/12/2026", "Đang nghỉ", "Trứng Hiếm 12°/30°, đang ấp", "21/12/2026"]);
     expect(sheet[3]?.[3]).toBe("Chưa mở trứng nào");
+    expect(sheet[3]?.slice(-2)).toEqual(["Trứng đầu tiên 20°/20°, đủ ấm", ""]);
   });
 });

@@ -81,3 +81,10 @@ describe("useInboxRealtime", () => {
     expect(renderHook(() => usePresence("u1")).result.current.online).toBe(false);
   });
 });
+
+it("a locks frame reads the conversations again, so an open room follows the teacher", async () => {
+  const { client } = mount();
+  client.setQueryData(chatKeys.conversations(), []);
+  fake.frame("inbox:me", "locks", {});
+  await vi.waitFor(() => expect(client.getQueryState(chatKeys.conversations())?.isInvalidated).toBe(true), { timeout: 3_000 });
+});

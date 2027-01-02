@@ -48,6 +48,9 @@ const DONE_MESSAGE: Record<ModerationAction["kind"], string> = {
   show: "Đã hiện lại cho học viên.",
 };
 
+const classSize = ({ postCount, hiddenCount }: { postCount: number; hiddenCount: number }) =>
+  (postCount ? [`${postCount} câu hỏi${hiddenCount ? `, ${hiddenCount} mục đang ẩn` : ""}`] : []);
+
 /** "Thảo luận" for Teacher (classes they teach) and Admin (every class of the tenant): question threads, replies, hide, show again, delete. */
 export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) {
   const queryClient = useQueryClient();
@@ -74,7 +77,10 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
     queryFn: ({ signal }) => loadModerationClasses(portal, signal),
   });
   // The class a notice links to stays reachable even when the top bar is on another school.
-  const classOptions = shellClassIds ? classes.data?.filter((item) => shellClassIds.has(item.id) || item.id === linked.classId) : classes.data;
+  // Admin has every class of the tenant: the ones with something to read come first.
+  const classOptions = shellClassIds
+    ? classes.data?.filter((item) => shellClassIds.has(item.id) || item.id === linked.classId)
+    : classes.data?.slice().sort((a, b) => Number(b.postCount > 0) - Number(a.postCount > 0));
   const preferredClassId = pickedClassId || shellClassId;
   const classId = (classOptions?.some((item) => item.id === preferredClassId) ? preferredClassId : classOptions?.[0]?.id) || "";
   const className = classOptions?.find((item) => item.id === classId)?.name || classId;
@@ -145,7 +151,7 @@ export function DiscussionModerationPage({ portal }: { portal: GraphQlPortal }) 
           label="Lớp"
           onChange={(event) => setPicked({ shellClassId, classId: String(event.target.value) })}
           // Admin lists every school at once: the school name tells two "4/1" apart.
-          options={classOptions.map((item) => ({ label: [item.name || item.id, item.schoolName].filter(Boolean).join(" · "), value: item.id }))}
+          options={classOptions.map((item) => ({ label: [item.name || item.id, item.schoolName].filter(Boolean).concat(classSize(item)).join(" · "), value: item.id }))}
           size="small"
           sx={{ maxWidth: 360, mb: 2 }}
           value={classId}
