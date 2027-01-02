@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ReportsPanel } from "./reports-panel";
-import { completionBand, completionRows, filterRunsByPeriod, studentsNeedingSupport, summarizeRuns } from "./reports-panel-data";
+import { completionBand, completionRows, filterRunsByPeriod, scoreBands, studentsNeedingSupport, summarizeRuns, topStudents } from "./reports-panel-data";
 import type { AssignmentRun, ClassroomStudent } from "@/domain/school/classroom-types";
 
 const run = (id: string, dueAt: string | null, completionRate = 50): AssignmentRun => ({
@@ -57,5 +57,12 @@ describe("reports data helpers", () => {
     const make = (id: string, completedAssignments: number, averageScore: number) => ({ id, name: id, averageScore, completedAssignments }) as ClassroomStudent;
     const list = studentsNeedingSupport([make("x", 2, 40), make("new", 0, 0), make("y", 3, 80), make("z", 1, 20)]);
     expect(list.map((s) => s.id)).toEqual(["z", "x"]);
+  });
+
+  it("counts scored students per range and lists the best ones, leaving out who handed nothing in", () => {
+    const make = (id: string, completedAssignments: number, averageScore: number) => ({ id, name: id, averageScore, completedAssignments }) as ClassroomStudent;
+    const list = [make("new", 0, 0), make("low", 1, 49), make("mid", 2, 50), make("good", 3, 80), make("best", 1, 100)];
+    expect(scoreBands(list).map((band) => band.count)).toEqual([1, 1, 0, 0, 2]);
+    expect(topStudents(list).map((student) => student.id)).toEqual(["best", "good", "mid"]);
   });
 });

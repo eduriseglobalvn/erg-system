@@ -115,8 +115,8 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
       <Box sx={{ display: hideFilters ? "none" : "flex", gap: 0.5, overflowX: "auto", px: 1.5, py: 1.25, scrollbarWidth: "none", "& > *": { flexShrink: 0 } }}>
         {filters.map(([key, label]) => (
           <Chip
-            aria-pressed={filter === key} key={key} label={label} onClick={() => setFilter(key)} variant="filled"
-            sx={filter === key ? { bgcolor: t.color.primarySofter, color: "primary.main", fontWeight: "fontWeightMedium", "&:hover": { bgcolor: t.color.primarySoft } } : { bgcolor: "transparent" }}
+            aria-pressed={filter === key} key={key} label={label} onClick={() => setFilter(key)} variant="outlined"
+            sx={filter === key ? { bgcolor: t.color.primarySofter, borderColor: "primary.main", color: "primary.main", fontWeight: "fontWeightMedium", "&:hover": { bgcolor: t.color.primarySoft } } : { bgcolor: "background.paper", borderColor: t.color.border }}
           />
         ))}
       </Box>
@@ -133,11 +133,13 @@ export function ChatConversationList({ conversations, me, role, selectedId, onSe
                 <Typography noWrap sx={{ fontWeight: unread ? "fontWeightBold" : "fontWeightMedium" }} variant="body1">{c.title}{other.role === "TEACHER" ? " · GV" : ""}</Typography>
                 <Box sx={{ alignItems: "baseline", color: unread ? "text.primary" : "text.secondary", display: "flex", gap: 0.5 }}>
                   <Typography noWrap sx={{ fontWeight: unread ? "fontWeightBold" : "fontWeightRegular", minWidth: 0 }} variant="body2">{preview(c, me)}</Typography>
-                  {c.lastMessage ? <Typography sx={{ flexShrink: 0 }} variant="caption">{`· ${formatListTimeVi(c.lastMessageAt)}`}</Typography> : null}
                 </Box>
                 {status ? <Typography color="text.secondary" component="p" noWrap variant="caption">{status}</Typography> : null}
               </Box>
-              {unread ? <Chip aria-label={`${c.unreadCount} tin chưa đọc`} color="primary" label={c.unreadCount} size="small" /> : null}
+              <Box sx={{ alignItems: "flex-end", alignSelf: "flex-start", display: "flex", flexDirection: "column", flexShrink: 0, gap: 0.5, pt: 0.5 }}>
+                {c.lastMessage ? <Typography color="text.secondary" variant="caption">{formatListTimeVi(c.lastMessageAt)}</Typography> : null}
+                {unread ? <Chip aria-label={`${c.unreadCount} tin chưa đọc`} color="primary" label={c.unreadCount} size="small" /> : null}
+              </Box>
             </ListItemButton>
           );
         })}

@@ -62,7 +62,6 @@ export function TeacherHomeRoute() {
       classes={m.selectedClassOptions}
       mobile={m.isMobile}
       onNavigate={(href) => void m.navigate({ href })}
-      onOpenClassLog={() => void m.navigate({ href: teacherPath("/class-log") })}
       onOpenTimekeeping={() => void m.navigate({ href: teacherPath("/timekeeping") })}
       onClassChange={(classId) => m.handleClassChange({ target: { value: classId } })}
       onOpenNotifications={() => void m.navigate({ href: teacherPath("/notifications") })}
@@ -87,14 +86,12 @@ export function TeacherLearningHubRoute() {
 export function TeacherHomeworkRoute() {
   const m = useLmsTeacherShellModel();
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100%", gap: 2, px: m.isMobile ? { xs: 1.5, sm: 2 } : { xs: 2, sm: 3 }, py: 2 }}>
-      <HomeworkPanel
-        selectedClass={m.selectedClass}
-        runs={m.runs}
-        onAssign={() => void m.navigate({ href: teacherPath("/homework/assign") })}
-        onViewProgress={(runId) => void m.navigate({ href: `${teacherPath("/homework/progress")}?assignmentId=${encodeURIComponent(runId)}` })}
-      />
-    </Box>
+    <HomeworkPanel
+      selectedClass={m.selectedClass}
+      runs={m.runs}
+      onAssign={() => void m.navigate({ href: teacherPath("/homework/assign") })}
+      onViewProgress={(runId) => void m.navigate({ href: `${teacherPath("/homework/progress")}?assignmentId=${encodeURIComponent(runId)}` })}
+    />
   );
 }
 
@@ -121,7 +118,6 @@ export function TeacherExerciseBankRoute() {
     <Suspense fallback={null}>
       <ExerciseBankPage
         currentClassId={m.selectedClass?.id}
-        onBack={() => void m.navigate({ href: back })}
         onAssign={(exerciseTitle) => m.handleLocalAssignmentCreated(exerciseTitle, "Kho bài tập", back)}
       />
     </Suspense>
@@ -164,6 +160,7 @@ export function TeacherStudentGroupsRoute() {
         classes={m.classes}
         selectedClass={m.selectedClass}
         selectedSchoolName={m.selectedSchoolName}
+        onAssign={(groupId) => void m.navigate({ href: `${teacherPath("/homework/assign")}?group=${encodeURIComponent(groupId)}` })}
         onBack={() => void m.navigate({ href: teacherPath("/homework") })}
       />
     </Suspense>
@@ -178,6 +175,7 @@ export function TeacherClassManagementRoute() {
         // The page keeps its own scope; a new class in the header restarts it on that class.
         key={m.selectedClass?.id}
         classes={m.classes}
+        onAssign={() => void m.navigate({ href: teacherPath("/homework/assign") })}
         selectedClass={m.selectedClass}
         selectedSchoolName={m.selectedSchoolName}
         students={classroomStudents.filter((student) => student.schoolId === m.selectedSchoolId)}
@@ -266,9 +264,6 @@ export function TeacherReportsRoute() {
     <TeacherClassRoster selectedClass={m.selectedClass}>
       {(students) => (
         <ReportsPanel
-          // Only the chosen school's classes, like the homework page (BUG-110).
-          classes={m.selectedClassOptions.length > 0 ? m.selectedClassOptions : m.classes}
-          onClassChange={(classId) => m.handleClassChange({ target: { value: classId } })}
           runs={m.runs}
           selectedClass={m.selectedClass}
           selectedSchoolName={m.selectedSchoolName}

@@ -51,3 +51,22 @@ export function studentsNeedingSupport(students: ClassroomStudent[]): ClassroomS
     .filter((student) => student.completedAssignments > 0 && completionBand(student.averageScore) === "low")
     .sort((left, right) => left.averageScore - right.averageScore);
 }
+
+/** Students with at least one hand-in, per range of their average (0–100); the lowest range is the one to look at. */
+export function scoreBands(students: ClassroomStudent[]) {
+  const scored = students.filter((student) => student.completedAssignments > 0).map((student) => student.averageScore);
+  return [
+    { from: 0, label: "Dưới 50", low: true, to: 50 },
+    { from: 50, label: "50–59", low: false, to: 60 },
+    { from: 60, label: "60–69", low: false, to: 70 },
+    { from: 70, label: "70–79", low: false, to: 80 },
+    { from: 80, label: "80–100", low: false, to: Number.POSITIVE_INFINITY },
+  ].map(({ from, label, low, to }) => ({ count: scored.filter((score) => score >= from && score < to).length, label, low }));
+}
+
+export function topStudents(students: ClassroomStudent[], limit = 5) {
+  return students
+    .filter((student) => student.completedAssignments > 0 && completionBand(student.averageScore) !== "low")
+    .sort((left, right) => right.averageScore - left.averageScore)
+    .slice(0, limit);
+}

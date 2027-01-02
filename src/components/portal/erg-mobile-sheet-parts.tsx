@@ -9,7 +9,10 @@ import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 import { useStaffSeasonIcons } from "@/components/seasonal/use-staff-season-icons";
 import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
 
-const { color, radius, statusTint } = ergEnterpriseTokens;
+const { color, radius, schedule, statusTint } = ergEnterpriseTokens;
+const { blue, green, orange, pink, purple } = schedule.tones;
+/** Icon tiles of a group take turns, so neighbours never look alike; a season brings its own icons instead. */
+const TILE_TINTS = [blue, green, orange, purple, pink];
 
 export type ErgSheetTileItem = { badge?: number | string; icon: ReactNode; label: string; path: string; tag?: string };
 
@@ -20,7 +23,7 @@ export function ErgSheetTileGroup({ items, label, onNavigate }: { items: ErgShee
     <Box component="section" sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
       <Typography color="text.secondary" component="h3" data-erg-sheet="title" sx={{ px: 0.5 }} variant="subtitle2">{label}</Typography>
       <Box data-erg-sheet="card" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${radius.card}px`, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", p: 0.5 }}>
-        {items.map((item) => <ErgSheetTile item={item} key={item.path} onClick={() => onNavigate(item.path)} />)}
+        {items.map((item, index) => <ErgSheetTile item={item} key={item.path} tint={TILE_TINTS[index % TILE_TINTS.length]} onClick={() => onNavigate(item.path)} />)}
       </Box>
     </Box>
   );
@@ -30,7 +33,7 @@ export function ErgSheetOverline({ children }: { children: ReactNode }) {
   return <Typography color="text.secondary" component="h3" sx={{ typography: "caption", fontWeight: "fontWeightBold", letterSpacing: "0.06em", textTransform: "uppercase" }}>{children}</Typography>;
 }
 
-function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () => void }) {
+function ErgSheetTile({ item, onClick, tint }: { item: ErgSheetTileItem; onClick: () => void; tint: (typeof TILE_TINTS)[number] }) {
   const season = useStaffSeasonIcons();
   return (
     <ButtonBase
@@ -41,7 +44,7 @@ function ErgSheetTile({ item, onClick }: { item: ErgSheetTileItem; onClick: () =
       {item.badge ? (
         <Box aria-hidden sx={{ bgcolor: "error.main", borderRadius: `${radius.chip}px`, color: "error.contrastText", minWidth: 20, position: "absolute", px: 0.75, right: 6, top: 6, typography: "caption", fontWeight: "fontWeightBold", lineHeight: "20px", ...season?.tileSx.badge }}>{item.badge}</Box>
       ) : null}
-      <Box sx={{ alignItems: "center", color: "primary.main", display: "flex", height: 28, justifyContent: "center", width: 28, ...season?.tileSx.icon, bgcolor: "transparent" }}>{season?.mobileIcon(item.label) ?? item.icon}</Box>
+      <Box sx={{ alignItems: "center", borderRadius: `${radius.card}px`, display: "flex", justifyContent: "center", ...(season ? { color: "primary.main", height: 28, width: 28, ...season.tileSx.icon, bgcolor: "transparent" } : { bgcolor: tint.background, color: tint.text, height: 44, width: 44 }) }}>{season?.mobileIcon(item.label) ?? item.icon}</Box>
       <Typography component="span" sx={{ lineHeight: 1.25 }} variant="caption">{item.label}</Typography>
       {item.tag ? <Typography color="text.secondary" component="span" sx={{ bgcolor: statusTint.neutral.bg, borderRadius: `${radius.xs}px`, px: 0.625, typography: "caption" }}>{item.tag}</Typography> : null}
     </ButtonBase>

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import Box from "@mui/material/Box";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 
 import { ErgEmptyState } from "@/components/erg-mui/erg-feedback";
-import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
 import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { getAuthScope } from "@/platform/auth/api/auth-storage";
 
 import { chatKeys, loadReports } from "../api/chat-api";
@@ -29,13 +28,12 @@ export function TeacherReportsPage() {
     queryFn: async ({ signal }) => (await loadReports("lms", false, signal)).filter((report) => report.resolvedAt),
   });
   return (
-    <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader description="Tin nhắn bị báo cáo trong lớp chủ nhiệm của bạn: nhắc nhở hoặc khoá chat học sinh vi phạm." title="Tin bị báo cáo" />
+    <TeacherPageFrame description="Tin nhắn bị báo cáo trong lớp chủ nhiệm của bạn: nhắc nhở hoặc khoá chat học sinh vi phạm." title="Tin bị báo cáo">
       {open.data === null ? (
         <ErgEmptyState description="Chỉ giáo viên đang chủ nhiệm lớp xem được mục này." title="Bạn không có quyền xem tin bị báo cáo" />
       ) : (
         <>
-          <Tabs onChange={(_, next: ReportTab) => setTab(next)} scrollButtons={false} sx={{ ...ergChipTabsSx, mb: 2 }} value={tab} variant="scrollable">
+          <Tabs onChange={(_, next: ReportTab) => setTab(next)} scrollButtons={false} sx={ergChipTabsSx} value={tab} variant="scrollable">
             <Tab label="Chưa xử lý" value="open" />
             <Tab label="Đã xử lý" value="done" />
             <Tab label="Khoá chat và lịch sử" value="history" />
@@ -47,6 +45,6 @@ export function TeacherReportsPage() {
           )}
         </>
       )}
-    </Box>
+    </TeacherPageFrame>
   );
 }

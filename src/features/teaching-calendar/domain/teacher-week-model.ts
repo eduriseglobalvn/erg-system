@@ -76,13 +76,22 @@ export function leaveDays(requests: readonly LeaveLike[], from: string, to: stri
   return days;
 }
 
-export type EventTone = "assistant" | "primary" | "neutral";
+const CLASS_TONES = ["blue", "green", "orange", "purple", "teal", "pink", "indigo"] as const;
+export type ClassTone = (typeof CLASS_TONES)[number];
 
-/** Tiet tro giang net dut; khi co tro giang moi tiet day chinh la xam; con lai truong dau tien xanh, truong khac xam. */
-export function eventTone(event: Pick<TeachingCalendarEvent, "myRole" | "schoolId">, schoolOrder: readonly string[], hasAssistant: boolean): EventTone {
-  if (event.myRole === "ASSISTANT") return "assistant";
-  return !hasAssistant && schoolOrder.indexOf(event.schoolId) === 0 ? "primary" : "neutral";
+/** One colour per class, given in name order, so a class keeps its colour while the week changes around it. */
+export function classTonesOf(events: readonly Pick<TeachingCalendarEvent, "classId" | "className">[]): Map<string, ClassTone> {
+  const names = new Map(events.map((event) => [event.classId, event.className]));
+  const ids = [...names.keys()].sort((a, b) => names.get(a)!.localeCompare(names.get(b)!, "vi", { numeric: true }) || a.localeCompare(b));
+  return new Map(ids.map((id, index) => [id, CLASS_TONES[index % CLASS_TONES.length]]));
 }
+
+/** The lesson running now, else the next one. */
+export function currentOrNext<T extends Pick<TeachingCalendarEvent, "endAt" | "startAt" | "status">>(events: readonly T[], now: Date): T | undefined {
+  return events.filter((event) => event.status !== "CANCELLED" && new Date(event.endAt) > now).sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
+}
+
+export const isRunning = (event: Pick<TeachingCalendarEvent, "endAt" | "startAt" | "status">, now: Date) => event.status !== "CANCELLED" && new Date(event.startAt) <= now && now < new Date(event.endAt);
 
 /** Truong theo thu tu xuat hien som nhat trong tuan (on dinh giua cac lan render). */
 export function schoolOrderOf(events: readonly Pick<TeachingCalendarEvent, "schoolId" | "startAt">[]): string[] {

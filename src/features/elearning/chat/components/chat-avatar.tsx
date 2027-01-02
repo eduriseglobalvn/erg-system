@@ -8,11 +8,13 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 import { usePresence, type Presence } from "../realtime/presence-store";
 
-const TONES: Record<string, string> = { TEACHER: t.statusTint.warning.dot, STAFF: t.statusTint.error.dot, GROUP: t.color.primaryHover, ROOM: t.statusTint.success.dot };
+type Tint = { background: string; text: string };
+const tint = ({ bg, color }: { bg: string; color: string }): Tint => ({ background: bg, text: color });
+const TONES: Record<string, Tint> = { TEACHER: tint(t.statusTint.warning), STAFF: tint(t.statusTint.error), GROUP: tint(t.statusTint.info), ROOM: tint(t.statusTint.success) };
 /** Conversations of several people: drawn as an icon, with no presence. */
 const isShared = (role?: string) => role === "GROUP" || role === "ROOM";
 // Students get one of these by their id, so a list of people is not a wall of grey circles.
-const PALETTE = [t.statusTint.info.dot, t.statusTint.success.dot, t.color.primaryHover, t.statusTint.neutral.color];
+const PALETTE: Tint[] = [t.schedule.tones.blue, t.schedule.tones.purple, t.schedule.tones.orange, t.schedule.tones.green, t.schedule.tones.pink, t.schedule.tones.teal];
 
 function toneOf(userId: string, role?: string) {
   if (TONES[role ?? ""]) return TONES[role ?? ""];
@@ -47,7 +49,7 @@ export function ChatAvatar({ userId, name, role, size = 40 }: { userId: string; 
       sx={{ flexShrink: 0, "& .MuiBadge-badge": { bgcolor: online ? t.statusTint.success.dot : t.statusTint.neutral.dot, border: 2, borderColor: "background.paper", borderRadius: "50%", height: dot, minWidth: dot, width: dot } }}
       variant="dot"
     >
-      <Avatar aria-hidden sx={{ bgcolor: tone, color: "common.white", fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{isShared(role) ? <GroupsRoundedIcon sx={{ height: "60%", width: "60%" }} /> : nameInitials(name)}</Avatar>
+      <Avatar aria-hidden sx={{ bgcolor: tone.background, color: tone.text, fontWeight: "fontWeightBold", height: size, typography: size > 56 ? "h5" : size < 32 ? "caption" : "subtitle2", width: size }}>{isShared(role) ? <GroupsRoundedIcon sx={{ height: "60%", width: "60%" }} /> : nameInitials(name)}</Avatar>
     </Badge>
   );
 }

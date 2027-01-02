@@ -1,59 +1,52 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { StudentPasswordResetFlow, type StudentPasswordResetTarget } from "@/features/lms/student-credentials/student-password-reset-flow";
 import { StudentDevices } from "@/features/lms/student-credentials/student-devices";
 import { StudentLoginUnlock } from "@/features/lms/student-credentials/student-login-unlock";
 
+import SendIcon from "@mui/icons-material/Send";
 import Box from "@mui/material/Box";
-import ButtonBase from "@mui/material/ButtonBase";
-import LinearProgress from "@mui/material/LinearProgress";
-import Link from "@mui/material/Link";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme, type SxProps, type Theme } from "@mui/material/styles";
-import { ErgEmptyState, ErgErrorState } from "@/components/erg-mui/erg-feedback";
+import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgCard, ErgStatCards } from "@/components/erg-mui/erg-card-parts";
+import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
-import { ErgTable } from "@/components/erg-mui/erg-table";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { useLmsStudentGroupsQuery } from "@/features/lms/api/lms-assignment-command-query";
 import { useLmsClassRosters } from "@/features/lms/api/lms-class-rosters-query";
 import { mapClassWorkspaceToStudents } from "@/features/lms/api/lms-classroom-api";
 import type { ClassroomSnapshot, ClassroomStudent } from "@/domain/school/classroom-types";
-import { gradeBandFor, type GradeBand } from "@/domain/school/grade-band";
 import { sortByStudentName } from "@/domain/school/student-name-order";
 import { assignmentGroups } from "@/features/lms/components/assign-homework-groups";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { hasApiBase } from "@/lib/api-client";
 import { StudentProfileDetailDrawer } from "./student-profile-detail-drawer";
-import { StudentWithdrawalReport, WITHDRAWAL_PENDING_LABEL } from "./student-withdrawal-report";
+import { ClassRosterList, ClassRosterTable, needsSupport, ROSTER_BANDS, type RosterBand, rosterBandOf } from "./class-roster-parts";
+import { StudentWithdrawalReport } from "./student-withdrawal-report";
 
-type Classification = GradeBand;
 type ProgressFilter = "all" | "not-started" | "in-progress" | "completed";
 type ScopeMode = "class" | "grade" | "group";
 
 type ClassManagementPageProps = {
   classes: ClassroomSnapshot[];
+  /** Opens «Giao bài». */
+  onAssign?: () => void;
   selectedClass?: ClassroomSnapshot;
   selectedSchoolName: string;
   students: ClassroomStudent[];
 };
 
-const classificationOptions: Classification[] = ["A", "B", "C", "D", "E"];
-const classificationFilterOptions: Array<Classification | "all"> = ["all", ...classificationOptions];
 const progressOptions: Array<{ label: string; value: ProgressFilter }> = [
   { label: "Tất cả tiến độ", value: "all" },
-  { label: "Chưa mở bài", value: "not-started" },
+  { label: "Chưa làm bài nào", value: "not-started" },
   { label: "Đang làm", value: "in-progress" },
-  { label: "Hoàn thành", value: "completed" },
+  { label: "Đã nộp", value: "completed" },
 ];
+const STAGE_OF = { "not-started": "Chưa có lượt làm", "in-progress": "Đang làm", completed: "Đã nộp" } as const;
 const scopeModeOptions: Array<{ label: string; value: ScopeMode }> = [
   { label: "Theo lớp", value: "class" },
   { label: "Theo khối", value: "grade" },
@@ -69,11 +62,11 @@ export function resolveClassManagementStudents(
   return workspaceStudents?.length ? workspaceStudents : fallbackStudents;
 }
 
-export function ClassManagementPage({ classes, selectedClass, selectedSchoolName, students: fallbackStudents }: ClassManagementPageProps) {
+export function ClassManagementPage({ classes, onAssign, selectedClass, selectedSchoolName, students: fallbackStudents }: ClassManagementPageProps) {
   const [scopeMode, setScopeMode] = useState<ScopeMode>("class");
   const [scopeId, setScopeId] = useState(selectedClass?.id ?? classes[0]?.id ?? "");
   const [searchValue, setSearchValue] = useState("");
-  const [classificationFilter, setClassificationFilter] = useState<Classification | "all">("all");
+  const [classificationFilter, setClassificationFilter] = useState<RosterBand | "all">("all");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [detailStudentId, setDetailStudentId] = useState<string | null>(null);
   const debouncedSearchValue = useDebouncedValue(searchValue);
@@ -141,16 +134,14 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     const keyword = foldSearchText(debouncedSearchValue);
 
     return scopeStudents.filter((student) => {
-      const classification = getStudentClassification(student);
       const matchesKeyword =
         !keyword ||
         foldSearchText(`${student.name} ${student.className} ${student.currentAssignment} ${student.currentStage} ${student.mentorNote}`).includes(keyword);
-      const matchesClassification = classificationFilter === "all" || classification === classificationFilter;
+      const matchesClassification = classificationFilter === "all" || rosterBandOf(student) === classificationFilter;
       const matchesProgress =
         progressFilter === "all" ||
-        (progressFilter === "not-started" && student.progressRate === 0) ||
-        (progressFilter === "in-progress" && student.progressRate > 0 && student.progressRate < 100) ||
-        (progressFilter === "completed" && student.progressRate === 100);
+        // The newest attempt, the same figure the list shows (there is no per-student percentage yet).
+        student.currentStage === STAGE_OF[progressFilter];
 
       return matchesKeyword && matchesClassification && matchesProgress;
     });
@@ -164,38 +155,39 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
     setDetailStudentId(student.id);
   }
 
-  // Read-only: this band follows the average score. A teacher's own classification is kept per subject, in Bảng điểm › Sổ điểm nhập tay;
-  // a select here looked saved but was lost on reload (#671).
-  const classificationTag = (student: (typeof visibleStudents)[number]) => {
-    const classification = getStudentClassification(student);
-    return (
-      <Box
-        component="span"
-        aria-label={`Xếp loại ${student.name}: ${classification}`}
-        role="img"
-        sx={[
-          classificationSx(classification),
-          { alignItems: "center", border: 1, borderRadius: 999, display: "flex", fontWeight: "fontWeightBold", height: 32, justifyContent: "center", typography: "caption", width: "100%" },
-        ]}
-      >
-        {classification}
-      </Box>
-    );
-  };
+  const scored = scopeStudents.filter((student) => rosterBandOf(student) !== "none");
+  const support = scopeStudents.filter(needsSupport).length;
+  const average = scored.length ? Math.round(scored.reduce((sum, student) => sum + student.averageScore, 0) / scored.length) : null;
+  const handedIn = scopeStudents.reduce((sum, student) => sum + student.completedAssignments, 0);
+  const openReset = (student: ClassroomStudent) => setResetTarget({ classId: student.classId, studentId: student.id, studentName: student.name });
 
   return (
-    <Box
-      component="section"
-      sx={{ bgcolor: "background.default", display: "flex", flexDirection: "column", gap: 2, height: { lg: "100%" }, minHeight: { xs: "100%", lg: 0 }, pb: 3, pt: { xs: 2, md: 3 }, px: { xs: 2, md: 4 } }}
+    <TeacherPageFrame
+      actions={onAssign ? <ErgButton onClick={onAssign} startIcon={<SendIcon />} variant="outlined">Giao bài</ErgButton> : null}
+      description={[selectedSchoolName, `${scopeStudents.length} em`, support ? `${support} em cần hỗ trợ` : ""].filter(Boolean).join(" · ")}
+      title={`Học sinh · ${scopeLabel}`}
     >
-      <Box sx={{ flexShrink: 0 }}>
-        <Typography component="h1" variant="h1">{`Theo dõi học sinh · ${scopeLabel}`}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {[selectedSchoolName, `${visibleStudents.length}/${scopeStudents.length} học sinh`].filter(Boolean).join(" · ")}
-        </Typography>
-      </Box>
-      <Paper variant="outlined" sx={{ borderRadius: 1, flexShrink: 0, px: 1.25, py: 1 }}>
-        <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+      <ErgStatCards
+        items={[
+          { hint: scopeMode === "class" ? "đang học trong lớp" : "trong phạm vi đang xem", label: "Sĩ số", value: rosterLoading ? null : scopeStudents.length },
+          { hint: "tính mỗi bài một lượt", label: "Bài đã nộp", value: rosterLoading ? null : handedIn },
+          { hint: `trên thang 100, ${scored.length} em có điểm`, label: "Điểm trung bình", value: average },
+          { hint: "điểm TB dưới 60 hoặc tài khoản có vấn đề", label: "Cần hỗ trợ", tone: "danger", value: rosterLoading ? null : support },
+        ]}
+      />
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "space-between" }}>
+        <Tabs aria-label="Lọc xếp loại" onChange={(_, value: RosterBand | "all") => setClassificationFilter(value)} scrollButtons={false} sx={{ ...ergChipTabsSx, maxWidth: "100%" }} value={classificationFilter} variant="scrollable">
+          <Tab label={`Tất cả · ${scopeStudents.length}`} value="all" />
+          {ROSTER_BANDS.map((band) => <Tab key={band} label={`${band === "none" ? "Chưa có điểm" : `Loại ${band}`} · ${scopeStudents.filter((student) => rosterBandOf(student) === band).length}`} value={band} />)}
+        </Tabs>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, width: { md: "auto", xs: "100%" } }}>
+          <ErgSearchField
+            fullWidth={false}
+            onChange={(event) => setSearchValue(event.target.value)}
+            placeholder="Tìm học sinh"
+            sx={{ width: { md: 220, xs: "100%" } }}
+            value={searchValue}
+          />
           <FilterSelect
             ariaLabel="Kiểu xem"
             options={scopeModeOptions}
@@ -205,166 +197,26 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
               setScopeId(""); // resolvedScopeId then falls back to the header class/grade
             }}
           />
-          <FilterSelect
-            ariaLabel="Phạm vi"
-            options={scopeOptions}
-            sx={{ maxWidth: 240 }}
-            value={resolvedScopeId}
-            onChange={setScopeId}
-          />
-          <ErgSearchField
-            fullWidth={false}
-            sx={{ flex: 1, maxWidth: { lg: 340 }, minWidth: { xs: "100%", sm: 220 }, order: { xs: -1, sm: 0 } }}
-            onChange={(event) => setSearchValue(event.target.value)}
-            placeholder="Tìm học sinh"
-            value={searchValue}
-          />
-          <FilterSelect
-            ariaLabel="Lọc xếp loại"
-            options={classificationFilterOptions.map((option) => ({ label: option === "all" ? "Tất cả xếp loại" : `Xếp loại ${option}`, value: option }))}
-            value={classificationFilter}
-            onChange={(value) => setClassificationFilter(value as Classification | "all")}
-          />
-          <FilterSelect
-            ariaLabel="Lọc tiến độ"
-            options={progressOptions}
-            value={progressFilter}
-            onChange={(value) => setProgressFilter(value as ProgressFilter)}
-          />
-        </Stack>
-      </Paper>
-
-      <Paper
-        variant="outlined"
-        sx={{ borderRadius: 1, display: "flex", flexDirection: "column", overflow: "hidden", flex: { lg: 1 }, minHeight: { lg: 0 } }}
-      >
-        <Stack
-          direction="row"
-          useFlexGap
-          sx={{ alignItems: "center", borderBottom: 1, borderColor: "divider", flexShrink: 0, flexWrap: "wrap", gap: 1, justifyContent: "space-between", px: 1.25, py: 0.75 }}
-        >
-          <Typography component="h2" variant="subtitle2">Bảng theo dõi học sinh</Typography>
-          <Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
-            <LegendTag sx={toneSx("success")}>Hoàn thành</LegendTag>
-            <LegendTag sx={toneSx("warning")}>Cần hỗ trợ</LegendTag>
-            <LegendTag sx={{ bgcolor: "background.default", borderColor: "divider", color: "text.secondary" }}>Theo lớp / khối / nhóm</LegendTag>
-          </Stack>
-        </Stack>
-
-        {rosterError ? (
-          <ErgErrorState description="Không tải được danh sách học sinh của lớp. Vui lòng thử lại sau." title="Chưa tải được học sinh" />
-        ) : !rosterLoading && scopeStudents.length === 0 ? (
-          <ErgEmptyState description="Lớp này chưa có học sinh đang học. Thêm học sinh vào lớp hoặc chọn lớp khác." title="Chưa có học sinh trong phạm vi này" />
-        ) : null}
-
-        {!wideLayout ? (
-        <List disablePadding>
-          {visibleStudents.map((student) => (
-            <ListItem key={student.id} disablePadding divider sx={[{ alignItems: "center", pr: 1.5 }, pendingRowSx(student)]}>
-              <ButtonBase
-                type="button"
-                sx={{ display: "block", flex: 1, minHeight: 56, minWidth: 0, px: 1.5, py: 1.25, textAlign: "left" }}
-                onClick={() => openStudentDetail(student)}
-              >
-                <Stack component="span" direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
-                  <Box component="span" sx={{ minWidth: 0 }}>
-                    <Typography component="span" variant="subtitle2" noWrap sx={{ color: "primary.main", display: "block", fontWeight: "fontWeightBold" }}>
-                      {student.name}
-                    </Typography>
-                    <Typography component="span" variant="caption" color="text.secondary" noWrap sx={{ display: "block", fontWeight: "fontWeightMedium" }}>
-                      {student.className} · {student.currentAssignment}
-                    </Typography>
-                  </Box>
-                  <StudentStatusTag student={student} sx={{ flexShrink: 0, py: 0.25 }} />
-                </Stack>
-                <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.75 }}>
-                  {student.hasProgressData === false ? "Tiến độ —" : `Tiến độ ${student.progressRate}%`} · Điểm TB {student.averageScore} · {student.completedAssignments} bài xong
-                </Typography>
-              </ButtonBase>
-              <Box sx={{ flexShrink: 0, width: 72 }}>{classificationTag(student)}</Box>
-            </ListItem>
-          ))}
-          {visibleStudents.length === 0 ? (
-            <ListItem sx={{ justifyContent: "center", p: 3 }}>
-              <Typography variant="subtitle2" color="text.secondary">Không có học sinh phù hợp.</Typography>
-            </ListItem>
-          ) : null}
-        </List>
-        ) : (
-        <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }}>
-          <ErgTable sx={{ minWidth: 1260, tableLayout: "fixed", width: "100%", "& .MuiTableCell-root": { borderRight: 1, borderRightColor: "divider", height: 40, px: 1, textAlign: "center" } }}>
-            <TableHead>
-              <TableRow>
-                <TableCell sx={stickyHeadSx(0, 44)}>STT</TableCell>
-                <TableCell sx={[stickyHeadSx(44, 260), { textAlign: "left !important" }]}>Học sinh</TableCell>
-                <TableCell sx={stickyHeadSx(304, 96)}>Lớp</TableCell>
-                <TableCell sx={stickyHeadSx(400, 112)}>
-                  <Box
-                    component="span"
-                    sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 0.5, boxShadow: 1, display: "block", mx: "auto", px: 1, py: 0.5 }}
-                  >
-                    Xếp loại
-                  </Box>
-                </TableCell>
-                <TableCell sx={{ textAlign: "left !important", width: 340 }}>Bài đang làm</TableCell>
-                <TableCell sx={{ width: 150 }}>Tiến độ</TableCell>
-                <TableCell sx={{ width: 90 }}>Điểm TB</TableCell>
-                <TableCell sx={{ width: 130 }}>Trạng thái</TableCell>
-                <TableCell sx={{ width: 100 }}>Đã xong</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visibleStudents.map((student, index) => {
-                return (
-                  <TableRow key={student.id} sx={[{ "&:hover > td": { bgcolor: "background.default" } }, pendingRowSx(student)]}>
-                    <TableCell sx={[stickyBodySx(0, 44), { color: "text.secondary" }]}>{index + 1}</TableCell>
-                    <TableCell sx={[stickyBodySx(44, 260), { textAlign: "left !important" }]}>
-                      <Link
-                        component="button"
-                        type="button"
-                        underline="hover"
-                        sx={{ display: "block", fontWeight: "fontWeightBold", maxWidth: "100%", textAlign: "left", typography: "body2", whiteSpace: "normal" }}
-                        onClick={() => openStudentDetail(student)}
-                      >
-                        {student.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell sx={[stickyBodySx(304, 96), { color: "text.secondary", fontWeight: "fontWeightMedium" }]}>
-                      {student.className}
-                    </TableCell>
-                    <TableCell sx={stickyBodySx(400, 112)}>{classificationTag(student)}</TableCell>
-                    <TableCell sx={{ textAlign: "left !important", width: 340 }}>
-                      <Typography variant="body2" sx={{ fontWeight: "fontWeightMedium" }}>{student.currentAssignment}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontWeight: "fontWeightMedium", mt: 0.5 }}>{student.currentStage}</Typography>
-                    </TableCell>
-                    <TableCell sx={{ width: 150 }}>
-                      {student.hasProgressData === false ? (
-                        <Typography component="span" variant="subtitle2" color="text.secondary">—</Typography>
-                      ) : (
-                        <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "center" }}>
-                          <LinearProgress
-                            variant="determinate"
-                            value={student.progressRate}
-                            color={progressColor(student.progressRate)}
-                            sx={{ borderRadius: 0.75, height: 6, width: 80 }}
-                          />
-                          <Typography component="span" variant="body2" color="text.secondary" sx={{ fontWeight: "fontWeightMedium", textAlign: "right", width: 32 }}>{student.progressRate}%</Typography>
-                        </Stack>
-                      )}
-                    </TableCell>
-                    <TableCell sx={[{ fontWeight: "fontWeightMedium", width: 90 }, scoreSx(student.averageScore)]}>{student.averageScore}</TableCell>
-                    <TableCell sx={{ width: 130 }}>
-                      <StudentStatusTag student={student} sx={{ minHeight: 28, px: 1.25 }} />
-                    </TableCell>
-                    <TableCell sx={{ color: "text.secondary", fontWeight: "fontWeightMedium", width: 100 }}>{student.completedAssignments} bài</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </ErgTable>
+          <FilterSelect ariaLabel="Phạm vi" options={scopeOptions} sx={{ maxWidth: 240 }} value={resolvedScopeId} onChange={setScopeId} />
+          <FilterSelect ariaLabel="Lọc tiến độ" options={progressOptions} value={progressFilter} onChange={(value) => setProgressFilter(value as ProgressFilter)} />
         </Box>
-        )}
-      </Paper>
+      </Box>
+
+      {rosterError ? (
+        <ErgErrorState description="Không tải được danh sách học sinh của lớp. Vui lòng thử lại sau." title="Chưa tải được học sinh" />
+      ) : rosterLoading ? (
+        <ErgSkeleton height={320} variant="rounded" />
+      ) : scopeStudents.length === 0 ? (
+        <ErgEmptyState description="Lớp này chưa có học sinh đang học. Thêm học sinh vào lớp hoặc chọn lớp khác." title="Chưa có học sinh trong phạm vi này" />
+      ) : visibleStudents.length === 0 ? (
+        <ErgEmptyState description="Thử từ khoá khác hoặc chọn Tất cả." title="Không có học sinh phù hợp" />
+      ) : (
+        <ErgCard flush>
+          {wideLayout
+            ? <ClassRosterTable onOpen={openStudentDetail} onResetPassword={openReset} showClass={scopeMode !== "class"} students={visibleStudents} />
+            : <ClassRosterList onOpen={openStudentDetail} showClass={scopeMode !== "class"} students={visibleStudents} />}
+        </ErgCard>
+      )}
 
       {detailStudent ? (
         <StudentProfileDetailDrawer
@@ -376,12 +228,12 @@ export function ClassManagementPage({ classes, selectedClass, selectedSchoolName
           ) : null}
           enrollmentActions={apiBacked ? <StudentWithdrawalReport student={detailStudent} /> : null}
           onClose={() => setDetailStudentId(null)}
-          onResetPassword={() => setResetTarget({ classId: detailStudent.classId, studentId: detailStudent.id, studentName: detailStudent.name })}
+          onResetPassword={() => openReset(detailStudent)}
           student={detailStudent}
         />
       ) : null}
       <StudentPasswordResetFlow onClose={() => setResetTarget(null)} portal="lms" target={resetTarget} />
-    </Box>
+    </TeacherPageFrame>
   );
 }
 
@@ -410,88 +262,4 @@ function FilterSelect({
       onChange={(event) => onChange(event.target.value)}
     />
   );
-}
-
-function LegendTag({ children, sx }: { children: ReactNode; sx?: SxProps<Theme> }) {
-  return (
-    <Box
-      component="span"
-      sx={[
-        { alignItems: "center", border: 1, borderRadius: 1, display: "inline-flex", fontWeight: "fontWeightBold", px: 1, py: 0.5, typography: "caption" },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
-    >
-      {children}
-    </Box>
-  );
-}
-
-function stickyHeadSx(left: number, width: number) {
-  return { left, position: "sticky", top: 0, width, zIndex: 4 } as const;
-}
-
-function stickyBodySx(left: number, width: number) {
-  return { bgcolor: "background.paper", left, position: "sticky", width, zIndex: 2 } as const;
-}
-
-type Tone = "success" | "warning" | "error" | "info" | "primary";
-
-// Soft tint with the full-strength colour as text: the palette `.light` fills made red/orange cells unreadable.
-const SOFT_FILL = { error: ergEnterpriseTokens.color.dangerSoft, info: "action.selected", success: ergEnterpriseTokens.color.successSoft, warning: ergEnterpriseTokens.color.warningSoft } as const;
-
-function toneSx(tone: Tone) {
-  if (tone === "primary") return { bgcolor: "action.selected", borderColor: "primary.main", color: "primary.main" };
-  return { bgcolor: SOFT_FILL[tone], borderColor: `${tone}.main`, color: `${tone}.main` } as const;
-}
-
-function getStudentClassification(student: ClassroomStudent): Classification {
-  return gradeBandFor(student.averageScore, student.status === "support");
-}
-
-function classificationSx(classification: Classification) {
-  if (classification === "A") return toneSx("success");
-  if (classification === "B") return toneSx("primary");
-  if (classification === "C") return toneSx("warning");
-  if (classification === "D") return { bgcolor: SOFT_FILL.warning, borderColor: "warning.dark", color: "warning.dark" };
-  return toneSx("error");
-}
-
-function progressColor(progress: number): "success" | "primary" | "warning" | "inherit" {
-  if (progress >= 80) return "success";
-  if (progress >= 50) return "primary";
-  if (progress > 0) return "warning";
-  return "inherit";
-}
-
-function scoreSx(score: number) {
-  if (score >= 85) return { bgcolor: SOFT_FILL.success, color: "success.main" };
-  if (score < 60) return { bgcolor: SOFT_FILL.error, color: "error.main" };
-  return { color: "text.primary" };
-}
-
-/** A student the academic office has not approved yet shows dimmed with its own label. */
-function pendingRowSx(student: ClassroomStudent) {
-  return student.pendingApproval ? { opacity: 0.55 } : {};
-}
-
-function StudentStatusTag({ student, sx }: { student: ClassroomStudent; sx: SxProps<Theme> }) {
-  if (student.pendingApproval) {
-    return <LegendTag sx={[{ bgcolor: "background.default", borderColor: "divider", color: "text.secondary" }, ...(Array.isArray(sx) ? sx : [sx])]}>Chờ PĐT duyệt</LegendTag>;
-  }
-  if (student.withdrawalRequested) {
-    return <LegendTag sx={[{ bgcolor: SOFT_FILL.warning, color: "warning.dark" }, ...(Array.isArray(sx) ? sx : [sx])]}>{WITHDRAWAL_PENDING_LABEL}</LegendTag>;
-  }
-  return <LegendTag sx={[statusSx(student.status), ...(Array.isArray(sx) ? sx : [sx])]}>{statusLabel(student.status)}</LegendTag>;
-}
-
-function statusLabel(status: ClassroomStudent["status"]) {
-  if (status === "ahead") return "Bứt tốc";
-  if (status === "support") return "Cần hỗ trợ";
-  return "Ổn định";
-}
-
-function statusSx(status: ClassroomStudent["status"]) {
-  if (status === "ahead") return toneSx("success");
-  if (status === "support") return toneSx("warning");
-  return toneSx("primary");
 }

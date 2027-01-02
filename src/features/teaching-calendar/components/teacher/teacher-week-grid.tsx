@@ -1,11 +1,10 @@
-import type { MouseEvent } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
 import type { TeachingCalendarEvent } from "../../api/teaching-calendar-workspace-types";
 import { schoolPlainName } from "../../domain/schedule-copy";
-import { eventBox, eventTone, GRID, hourLabel, hourRange, type EventTone } from "../../domain/teacher-week-model";
+import { classTonesOf, eventBox, GRID, hourLabel, hourRange } from "../../domain/teacher-week-model";
 import { CARD, LEAVE, SEMIBOLD, SIZE, t } from "./teacher-board-styles";
 import { ergAlpha } from "@/themes/erg-color-schemes";
 
@@ -13,21 +12,14 @@ const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const stripe = `repeating-linear-gradient(135deg, ${t.color.surfaceMuted} 0 6px, ${t.schedule.neutral.bg} 6px 12px)`;
 const COLUMNS = (days: number) => `56px repeat(${days}, minmax(0, 1fr))`;
 
-const TONES: Record<EventTone, object> = {
-  assistant: { bgcolor: t.color.surface, border: `1px dashed ${t.color.primary}`, borderLeft: `3px dashed ${t.color.primary}`, color: t.schedule.published.text },
-  neutral: { bgcolor: t.schedule.neutral.bg, borderLeft: `3px solid ${t.color.textSoft}`, color: t.color.textSecondary },
-  primary: { bgcolor: t.schedule.published.bg, borderLeft: `3px solid ${t.color.primary}`, color: t.schedule.published.text },
-};
-
 export type TeacherGridProps = {
   days: readonly string[];
   events: readonly TeachingCalendarEvent[];
-  hasAssistant: boolean;
   leave: ReadonlyMap<string, "FULL" | "AM" | "PM">;
   newBatchIds: ReadonlySet<string>;
   now: Date;
-  onPick: (event: TeachingCalendarEvent, anchor: HTMLElement) => void;
-  schoolOrder: readonly string[];
+  onPick: (event: TeachingCalendarEvent) => void;
+  selectedId?: string;
   today: string;
 };
 
@@ -36,11 +28,14 @@ export function leaveChipLabel(part: "FULL" | "AM" | "PM") {
 }
 
 /** Khung tuan / ngay cua lich giao vien: kich thuoc theo board (cot gio 56, 1,1 px/phut, hang «Cả ngày»). */
-export function TeacherWeekGrid({ days, events, hasAssistant, leave, newBatchIds, now, onPick, schoolOrder, today }: TeacherGridProps) {
+export function TeacherWeekGrid({ days, events, leave, newBatchIds, now, onPick, selectedId, today }: TeacherGridProps) {
   const { end, start } = hourRange(events);
   const hours = Array.from({ length: (end - start) / 60 + 1 }, (_, index) => start + index * 60);
   const bodyHeight = GRID.head + (end - start) * GRID.pxPerMin;
   const columns = COLUMNS(days.length);
+  const tones = classTonesOf(events);
+  const manySchools = new Set(events.map((event) => event.schoolId)).size > 1;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
   return (
     <Box aria-label="Lịch dạy" component="section" sx={{ ...CARD, display: "flex", flex: 1, flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
       <Box sx={{ borderBottom: `1px solid ${t.color.border}`, display: "grid", gridTemplateColumns: columns }}>
@@ -77,17 +72,18 @@ export function TeacherWeekGrid({ days, events, hasAssistant, leave, newBatchIds
               const cancelled = event.status === "CANCELLED";
               const assistant = event.myRole === "ASSISTANT";
               const isNew = Boolean(event.batchId && newBatchIds.has(event.batchId));
+              const tone = t.schedule.tones[tones.get(event.classId) ?? "blue"];
               const box = eventBox(event, start);
-              const sub = cancelled ? `Huỷ${leave.has(day) ? " · nghỉ phép" : ""}` : assistant ? `Dạy chính: ${event.mainTeacherName ?? "—"}` : [event.subjectName, event.roomName, schoolPlainName(event.schoolName)].filter(Boolean).join(" · ");
+              const sub = cancelled ? `Huỷ${leave.has(day) ? " · nghỉ phép" : ""}` : assistant ? `Dạy chính: ${event.mainTeacherName ?? "—"}` : [event.subjectName, event.roomName, manySchools ? schoolPlainName(event.schoolName) : ""].filter(Boolean).join(" · ");
               return (
                 <ButtonBase
                   aria-label={`${assistant ? "TG " : ""}${event.className}, tiết ${event.periodStart}`} key={event.id}
-                  onClick={(click: MouseEvent<HTMLElement>) => onPick(event, click.currentTarget)}
+                  aria-pressed={event.id === selectedId}
+                  onClick={() => onPick(event)}
                   sx={{
-                    alignItems: "flex-start", borderRadius: "6px", boxSizing: "border-box", display: "block", height: box.height, left: 3, overflow: "hidden", position: "absolute", px: "6px", py: "3px", right: 4, textAlign: "left", top: box.top,
-                    ...TONES[eventTone(event, schoolOrder, hasAssistant)],
-                    ...(isNew ? { boxShadow: `inset 0 0 0 1px ${t.color.primary}` } : {}),
-                    ...(new Date(event.endAt) < now ? { opacity: 0.6 } : {}),
+                    alignItems: "flex-start", bgcolor: assistant ? t.color.surface : tone.background, border: assistant ? `1px dashed ${tone.border}` : 0, borderLeft: `3px ${assistant ? "dashed" : "solid"} ${tone.border}`, borderRadius: `${t.radius.sm}px`, boxSizing: "border-box", color: tone.text, display: "block", height: box.height, left: 4, overflow: "hidden", position: "absolute", px: 1, py: "4px", right: 4, textAlign: "left", top: box.top,
+                    ...(new Date(event.endAt) < now ? { opacity: 0.75 } : {}),
+                    ...(event.id === selectedId ? { boxShadow: `inset 0 0 0 1.5px ${tone.border}`, opacity: 1 } : isNew ? { boxShadow: `inset 0 0 0 1px ${t.color.primary}` } : {}),
                     ...(cancelled ? { backgroundImage: stripe, borderLeft: `3px solid ${LEAVE.bar}`, color: t.color.textMuted, opacity: 1, textDecoration: "line-through" } : {}),
                   }}
                 >
@@ -96,6 +92,9 @@ export function TeacherWeekGrid({ days, events, hasAssistant, leave, newBatchIds
                 </ButtonBase>
               );
             })}
+            {day === today && nowMinutes >= start && nowMinutes <= end ? (
+              <Box aria-hidden sx={{ bgcolor: t.color.danger, height: 2, left: 0, pointerEvents: "none", position: "absolute", right: 0, top: GRID.head + (nowMinutes - start) * GRID.pxPerMin, zIndex: 1, "&::before": { bgcolor: t.color.danger, borderRadius: "50%", content: '""', height: 8, left: -4, position: "absolute", top: -3, width: 8 } }} />
+            ) : null}
           </Box>
         ))}
       </Box>

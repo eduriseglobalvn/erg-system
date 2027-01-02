@@ -1,7 +1,6 @@
 import { useMemo, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
-import HistoryIcon from "@mui/icons-material/History";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
@@ -50,7 +49,7 @@ type MobileScoreSheetPanelProps = {
 };
 
 const primaryTint = (theme: Theme) => alpha(theme.palette.primary.main, 0.1);
-const cardSx = { border: 1, borderColor: "divider", bgcolor: "background.paper", boxShadow: ergEnterpriseTokens.shadow.sm } as const;
+const cardSx = { border: 1, borderColor: "divider", bgcolor: "background.paper" } as const;
 const gridCellSx = { borderBottom: 1, borderRight: 1, borderColor: "divider" } as const;
 const lineClamp2 = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as const;
 const nativeInputSx = {
@@ -118,7 +117,7 @@ export function MobileScoreSheetPanel({
 
   return (
     <Box sx={{ display: "flex", height: "100%", minHeight: 0, flexDirection: "column", overflow: "hidden", bgcolor: "background.default" }}>
-      <Box component="section" sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", px: 1.5, py: 1.5, boxShadow: ergEnterpriseTokens.shadow.xs }}>
+      <Box component="section" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, flexShrink: 0, p: 1.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle1" noWrap sx={{ fontWeight: "fontWeightBold" }}>Bảng điểm{selectedClass?.className ? ` · ${selectedClass.className}` : ""}</Typography>
           <Typography variant="caption" component="div" noWrap sx={{ mt: 0.25, color: "text.secondary", fontWeight: "fontWeightMedium" }}>{classSummary}</Typography>
@@ -172,7 +171,7 @@ export function MobileScoreSheetPanel({
       </Box>
 
       {mode === "student" ? (
-        <Box sx={{ minHeight: 0, flex: 1, overflow: "auto", px: 1.5, py: 1.5 }}>
+        <Box sx={{ minHeight: 0, flex: 1, overflow: "auto", py: 1.5 }}>
           <Box sx={{ display: "grid", gap: 1.5 }}>
             {visibleStudents.map((student, studentIndex) => {
               const state = getStudentState(student);
@@ -182,7 +181,7 @@ export function MobileScoreSheetPanel({
                 <Box
                   component="article"
                   key={student.id}
-                  sx={[{ ...cardSx, borderRadius: 2, p: 1.5 }, state === "disabled" && { bgcolor: "background.default", color: "text.disabled" }]}
+                  sx={[{ ...cardSx, borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: 1.5 }, state === "disabled" && { bgcolor: "background.default", color: "text.disabled" }]}
                 >
                   <Box sx={{ display: "flex", minWidth: 0, alignItems: "flex-start", gap: 1.5 }}>
                     <ErgIconButton
@@ -269,7 +268,7 @@ export function MobileScoreSheetPanel({
               slotProps={{ select: { SelectDisplayProps: { "aria-label": "Chọn cột điểm" } } }}
             />
           </Box>
-          <Box sx={{ minHeight: 0, flex: 1, overflow: "auto", px: 1.5, py: 1.5 }}>
+          <Box sx={{ minHeight: 0, flex: 1, overflow: "auto", py: 1.5 }}>
             <Box sx={{ display: "grid", gap: 1 }}>
               {visibleStudents.map((student, studentIndex) => {
                 const columnIndex = Math.max(0, scoreColumns.findIndex((column) => column.id === activeColumn.id));
@@ -389,13 +388,6 @@ export function MobileScoreSheetPanel({
                 autoFocus
                 sx={{ ...nativeInputSx, height: 48, width: "100%", px: 1.5, textAlign: "center", typography: "h6", fontWeight: "fontWeightBold" }}
               />
-            </Box>
-            <Box sx={{ mt: 1.5, borderRadius: 1.75, border: 1, borderColor: "divider", bgcolor: "background.default", p: 1.5 }}>
-              <Typography variant="body2" component="div" sx={{ display: "flex", alignItems: "center", gap: 1, fontWeight: "fontWeightBold", color: "text.secondary" }}>
-                <HistoryIcon fontSize="small" sx={{ color: "primary.main" }} />
-                Lịch sử gần đây
-              </Typography>
-              <Typography variant="body2" sx={{ mt: 1, fontWeight: "fontWeightMedium", color: "text.secondary" }}>Mobile dùng tap sheet thay hover. Dữ liệu lịch sử thật sẽ nối API sau.</Typography>
             </Box>
             <Box sx={{ mt: 2, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
               <ErgButton variant="outlined" onClick={() => setEditor(null)} sx={{ height: 44, borderRadius: 1.5 }}>

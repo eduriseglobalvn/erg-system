@@ -3,7 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import type { AssignmentRun } from "@/domain/school/classroom-types";
-import { getRunStatus, HomeworkPanel } from "./homework-panel";
+import { HomeworkPanel } from "./homework-panel";
+import { getRunStatus } from "./run-status";
 
 const mutate = vi.hoisted(() => vi.fn());
 vi.mock("@/features/lms/api/lms-assignment-command-query", async (original) => ({ ...(await original<object>()), useUpdateLmsAssignmentMutation: () => ({ isPending: false, mutate }) }));
@@ -23,9 +24,8 @@ const show = (runs: AssignmentRun[]) => render(
     <HomeworkPanel onAssign={vi.fn()} onViewProgress={onViewProgress} runs={runs} />
   </QueryClientProvider>,
 );
-// The desktop table; the phone list is in the DOM too (hidden by CSS).
 const titles = (section: string) =>
-  within(within(screen.getByRole("region", { name: section })).getByRole("table")).getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent);
+  within(screen.getByRole("region", { name: section })).getAllByRole("listitem").map((row) => within(row).getByText(/^Bài /).textContent);
 
 beforeEach(() => {
   mutate.mockReset();
@@ -63,4 +63,11 @@ it("ends an open run after a confirmation that says how many are still working, 
 it("offers no end button on ended runs or runs that have not opened", () => {
   show([run("expired", { dueAt: fromNow(-1) }), run("later", { startAt: fromNow(2) })]);
   expect(screen.queryByRole("button", { name: /^Kết thúc/ })).toBeNull();
+});
+
+it("puts Kiểm tra above Luyện tập and can show one kind only", () => {
+  show([run("train", { dueAt: fromNow(2) }), run("test", { kind: "testing", dueAt: fromNow(48) })]);
+  expect(titles("Đang diễn ra")).toEqual(["Bài test", "Bài train"]);
+  fireEvent.click(screen.getByRole("tab", { name: "Luyện tập · 1" }));
+  expect(titles("Đang diễn ra")).toEqual(["Bài train"]);
 });

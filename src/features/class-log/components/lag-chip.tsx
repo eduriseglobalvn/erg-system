@@ -10,7 +10,7 @@ export function LagChip({ chip }: { chip: { className: string; lag: number } }) 
     <Box
       sx={{
         alignItems: "center", bgcolor: t.classLog.late.bg, borderRadius: `${t.radius.chip}px`, color: t.classLog.late.color,
-        display: "flex", fontSize: t.type.label.fontSize, gap: 1, height: 28, ml: "auto", px: 1.25,
+        display: "flex", fontSize: t.type.label.fontSize, gap: 1, height: 28, px: 1.25,
       }}
     >
       <Box component="strong" sx={{ fontWeight: t.type.label.fontWeight }}>{lagChipText(chip)}</Box>

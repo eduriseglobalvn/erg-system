@@ -1,5 +1,5 @@
 import type { QuestionBankQuestion } from "@/features/question-bank/types/question-bank-types";
-import type { Exercise } from "../exercise-bank-model";
+import type { Exercise } from "./exercise-bank-model";
 
 /**
  * The bank questions an exercise was built from, in order. A quiz written in the editor keeps its questions

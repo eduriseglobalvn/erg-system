@@ -12,7 +12,7 @@ import { ErgTextField } from "@/components/erg-mui/erg-form";
 import { ErgDialog } from "@/components/erg-mui/erg-overlays";
 import { useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { isPastDue } from "@/features/lms/components/exercise-bank/quick-assign-defaults";
-import { opensLater } from "@/features/lms/components/homework-panel";
+import { opensLater } from "@/features/lms/components/run-status";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 
 /**

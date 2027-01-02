@@ -4,15 +4,15 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
-import { ErgSearchField, ErgTextField } from "@/components/erg-mui/erg-form";
+import { ErgSearchField } from "@/components/erg-mui/erg-form";
 import { MobileAssignmentResourceList } from "@/features/lms/components/assign-homework-parts";
-import { MobileFormSection, MobileRowText, mobileCardSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
-import { COPIES_HINT, MAX_ASSIGN_COPIES, clampCopies } from "@/features/lms/components/assignment-kind";
+import { AssignStepCard } from "@/features/lms/components/assign-homework-desktop-view/assign-step-card";
+import { MobileRowText, mobileCardSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 import { MobileBottomSheet } from "@/features/lms/mobile/components/mobile-bottom-sheet";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-/** N8 section 1: the chosen exercise (with "Đổi") and how many copies to assign; the server names them after the topic. */
+/** N8 section 1: the chosen exercise (with "Đổi"). */
 export function ResourceSection({ model }: { model: AssignHomeworkController }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const resources = model.selectedLevel?.topics.flatMap((topic) => topic.items) ?? [];
@@ -20,7 +20,7 @@ export function ResourceSection({ model }: { model: AssignHomeworkController }) 
   const single = selected.length === 1 ? selected[0] : undefined;
 
   return (
-    <MobileFormSection number={1} title="Nội dung">
+    <AssignStepCard number={1} title="Chọn bài tập">
       <Box sx={{ ...mobileCardSx, alignItems: "center", display: "flex", gap: 1.5, px: 1.75, py: 1.5 }}>
         <Box aria-hidden sx={{ alignItems: "center", bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, color: "primary.main", display: "flex", flexShrink: 0, height: 40, justifyContent: "center", width: 40 }}>
           <QuizIcon />
@@ -31,16 +31,6 @@ export function ResourceSection({ model }: { model: AssignHomeworkController }) 
         />
         <ErgButton onClick={() => setPickerOpen(true)} size="small" variant="text">Đổi</ErgButton>
       </Box>
-      <ErgTextField
-        helperText={COPIES_HINT}
-        label="Số lần giao"
-        onChange={(event) => model.setCopies(clampCopies(event.target.value))}
-        size="small"
-        slotProps={{ htmlInput: { max: MAX_ASSIGN_COPIES, min: 1 } }}
-        type="number"
-        value={model.copies}
-      />
-
       <MobileBottomSheet description={model.selectedResourceLabel} onOpenChange={setPickerOpen} open={pickerOpen} title="Chọn bài">
         <ErgSearchField
           onChange={(event) => model.setResourceSearch(event.target.value)}
@@ -54,6 +44,6 @@ export function ResourceSection({ model }: { model: AssignHomeworkController }) 
         />
         {resources.length === 0 ? <Typography color="text.secondary" variant="body2">Kho luyện tập chưa có bài.</Typography> : null}
       </MobileBottomSheet>
-    </MobileFormSection>
+    </AssignStepCard>
   );
 }

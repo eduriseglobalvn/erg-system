@@ -88,7 +88,7 @@ describe("AssignHomeworkMobile (N8)", () => {
   it("renders the numbered sections and exactly one contained button", async () => {
     renderPage(true);
 
-    for (const heading of ["1 · Nội dung", "2 · Giao cho", "3 · Thời gian", "4 · Cách làm bài"]) {
+    for (const heading of ["Chọn bài tập", "Loại bài", "Người nhận", "Thời gian"]) {
       expect(screen.getByRole("heading", { name: heading })).toBeDefined();
     }
     expect(screen.queryByRole("button", { name: "Tiếp theo" })).toBeNull();
@@ -118,13 +118,11 @@ describe("AssignHomeworkMobile (N8)", () => {
     await waitFor(() => expect(sendButton().textContent).toBe("Giao cho 1 học sinh"));
   });
 
-  it("submits the same payload as the desktop wizard", async () => {
+  it("submits the same payload as the desktop form", async () => {
     vi.setSystemTime(new Date()); // both forms start at the same minute
     onTestFinished(() => { vi.useRealTimers(); });
     const desktop = renderPage(false);
-    await waitFor(() => expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole("button", { name: "Tiếp theo" }));
-    await screen.findByText("Chọn bài tập");
+    await screen.findByText("Đang chọn 2/2 em.");
     fireEvent.click(screen.getByRole("checkbox", quizCheckbox));
     fireEvent.click(screen.getByRole("button", { name: "Giao bài" }));
     await waitFor(() => expect(desktop.onCreateAssignment).toHaveBeenCalledWith("Căn bản về công nghệ", expect.any(String)));

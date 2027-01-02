@@ -63,12 +63,12 @@ export function GradeTargetCard({ model }: { model: AssignHomeworkController }) 
               setPreviewGradeClassId(null);
             }}
             options={gradeOptions.map((grade) => ({ label: grade, value: grade }))}
-            sx={{ minWidth: 260, width: "auto" }}
+            sx={{ minWidth: 180, width: "auto" }}
           />
         }
         selectedLabel={`${selectedGradeClassIds.size}/${gradeClasses.length} lớp`}
         aside={
-          <Typography variant="body2" sx={{ maxWidth: 448, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
+          <Typography color="text.secondary" variant="caption">
             Chọn các lớp cần giao trong khối. Click vào tên lớp để xem và tinh chỉnh danh sách học sinh của lớp đó.
           </Typography>
         }

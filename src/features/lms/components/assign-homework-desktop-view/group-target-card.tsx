@@ -62,12 +62,12 @@ export function GroupTargetCard({ model }: { model: AssignHomeworkController }) 
               { label: "Tất cả nhóm", value: allGroupSourcesFilterValue },
               ...groupSourceOptions.map((source) => ({ label: source, value: source })),
             ]}
-            sx={{ minWidth: 260, width: "auto" }}
+            sx={{ minWidth: 180, width: "auto" }}
           />
         }
         selectedLabel={`${filteredSelectedAssignmentGroupCount}/${filteredAssignmentGroups.length} nhóm`}
         aside={
-          <Typography variant="body2" sx={{ maxWidth: 448, color: "text.secondary", fontWeight: "fontWeightMedium" }}>
+          <Typography color="text.secondary" variant="caption">
             Chọn các nhóm cần giao bài. Click vào tên nhóm để xem và tinh chỉnh danh sách học sinh trong nhóm đó.
           </Typography>
         }

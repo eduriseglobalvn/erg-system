@@ -11,6 +11,13 @@ export type AssignmentRecipientInput = {
   studentIds?: string[];
 };
 
+/** The three ways to pick who receives an assignment, in the order of the tabs. */
+export const ASSIGN_TARGETS: ReadonlyArray<{ label: string; value: "class" | "grade" | "group" }> = [
+  { label: "Theo lớp", value: "class" },
+  { label: "Theo khối", value: "grade" },
+  { label: "Theo nhóm", value: "group" },
+];
+
 export function buildAssignmentRecipientInput({
   assignmentClassId,
   assignmentGroups,

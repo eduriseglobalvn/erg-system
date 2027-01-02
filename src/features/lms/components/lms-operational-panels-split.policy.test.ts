@@ -13,7 +13,7 @@ describe("LMS operational panel ownership", () => {
   it.each([
     ["score-sheet-panel.tsx", "useScoreSheetController", "DesktopScoreSheetPanel"],
     ["attendance-sheet-panel.tsx", "useAttendanceSheetController", "DesktopAttendanceSheetPanel"],
-    ["exercise-bank-page.tsx", "useExerciseBankController", "DesktopExerciseBankView"],
+    ["exercise-bank-page.tsx", "useExerciseBankController", "ExerciseBankView"],
   ])("keeps %s as a thin composition shell", (fileName, controllerOwner, presentationOwner) => {
     const source = read(fileName);
 
@@ -34,8 +34,8 @@ describe("LMS operational panel ownership", () => {
     "attendance/attendance-sheet-overlays.tsx",
     "exercise-bank/exercise-bank-model.ts",
     "exercise-bank/use-exercise-bank-controller.ts",
-    "exercise-bank/mobile-exercise-bank-view.tsx",
-    "exercise-bank/desktop-exercise-bank-view.tsx",
+    "exercise-bank/exercise-bank-view.tsx",
+    "exercise-bank/exercise-card.tsx",
   ])("has a dedicated %s owner", (fileName) => {
     expect(() => read(fileName)).not.toThrow();
   });

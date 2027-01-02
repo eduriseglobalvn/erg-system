@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const migratedSources = [
-  "assign-homework-footer.tsx",
+  "assign-homework-desktop-view.tsx",
   "assign-homework-student-utils.tsx",
   "student-attendance-context-menu.tsx",
   "assign-date-time-picker.tsx",
@@ -30,14 +30,10 @@ const migratedSources = [
   "exercise-bank/create-exercise/pick-question-list.tsx",
   "exercise-bank/create-exercise/setup-form.tsx",
   "exercise-bank/create-exercise/setup-preview.tsx",
-  "exercise-bank/desktop-exercise-bank-view.tsx",
-  "exercise-bank/desktop-view/exercise-badges.tsx",
-  "exercise-bank/desktop-view/exercise-bank-header.tsx",
-  "exercise-bank/desktop-view/exercise-inspector.tsx",
-  "exercise-bank/desktop-view/exercise-list-toolbar.tsx",
-  "exercise-bank/desktop-view/exercise-table.tsx",
+  "exercise-bank/exercise-bank-filters.tsx",
+  "exercise-bank/exercise-bank-view.tsx",
+  "exercise-bank/exercise-card.tsx",
   "exercise-bank/exercise-question-detail-dialog.tsx",
-  "exercise-bank/mobile-exercise-bank-view.tsx",
   "homework-progress-page.tsx",
   "lms-teacher-shell.tsx",
   "lms-ui.tsx",

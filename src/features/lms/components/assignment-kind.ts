@@ -21,6 +21,8 @@ export function assignmentKindOf(kind?: string | null): AssignmentKind {
   return kind?.trim().toLowerCase() === "testing" ? "testing" : "training";
 }
 
+export const assignmentKindLabel = (kind?: string | null) => (assignmentKindOf(kind) === "testing" ? "Kiểm tra" : "Luyện tập");
+
 /** Default kind for the picked packages: Kiểm tra only when every one is a test package (quiz kind "test"/"testing"). */
 export function packageAssignmentKind(packageKinds: ReadonlyArray<string | null | undefined>): AssignmentKind {
   const isTest = (k: string | null | undefined) => ["test", "testing"].includes(k?.trim().toLowerCase() ?? "");

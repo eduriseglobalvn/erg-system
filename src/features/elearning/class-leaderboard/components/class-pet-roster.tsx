@@ -4,22 +4,26 @@ import PetsRoundedIcon from "@mui/icons-material/PetsRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
+import Tab from "@mui/material/Tab";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ErgEmptyState, ErgErrorState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgBar, ErgStatCards, ergCardSx } from "@/components/erg-mui/erg-card-parts";
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
 import { ErgDataTableShell, ErgTable, ErgTableToolbar } from "@/components/erg-mui/erg-table";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { formatDateViHcm, todayInput } from "@/domain/formatters/format-date";
 import { classLeaderboardKeys, loadPetRoster, type LeaderboardClass } from "@/features/elearning/class-leaderboard/api/class-leaderboard-api";
 import { eggText, filterPetRoster, NO_FILTER, petRosterRows, petRosterSheet, petState, speciesCounts, type PetRosterFilter, type PetRosterRow } from "@/features/elearning/class-leaderboard/pet-roster-model";
-import { PetFigure } from "@/features/elearning/student-pet/components/pet-art";
+import { EggFigure, PetFigure } from "@/features/elearning/student-pet/components/pet-art";
 import { PET_SPECIES, speciesName, tierOf, TIER_LABELS, type PetTier } from "@/features/elearning/student-pet/pet-model";
 import type { GraphQlPortal } from "@/lib/graphql-client";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
@@ -77,10 +81,51 @@ function EggList({ row }: { row: PetRosterRow }) {
   );
 }
 
+const OWN_TABS = [{ key: "all", label: "Tất cả" }, { key: "has", label: "Đã có PET" }, { key: "none", label: "Chưa có PET" }] as const;
+type Own = (typeof OWN_TABS)[number]["key"];
+
+/** One student of the class: the PET they raise, or how warm their first egg is. */
+function StudentPetCard({ row }: { row: PetRosterRow }) {
+  const main = row.species.find((pet) => pet.species === row.companion) ?? row.species[0];
+  const tier = main ? tierOf(main.species) : null;
+  const egg = row.eggs[0];
+  const others = row.species.filter((pet) => pet !== main);
+  return (
+    <Box component="li" sx={{ ...ergCardSx, display: "flex", flexDirection: "column", gap: 1, p: { md: 2, xs: 1.25 }, textAlign: "center" }}>
+      <Box sx={{ bgcolor: t.color.primarySofter, borderRadius: `${t.radius.control}px`, display: "grid", minHeight: 124, placeItems: "center", position: "relative" }}>
+        {main ? <PetFigure hatched species={main.species} stage={4} size={112} view="loop" /> : <EggFigure egg={null} size={96} />}
+        {tier ? <Box sx={{ left: 8, position: "absolute", top: 8 }}><TierChip tier={tier} /></Box> : null}
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography noWrap variant="subtitle2">{row.name}</Typography>
+        <Typography color="text.secondary" component="p" noWrap variant="caption">{main ? `${speciesName(main.species)} · ${petState(row, main.species).toLowerCase()}` : "Chưa mở trứng nào"}</Typography>
+        {main ? <Typography color="text.secondary" component="p" noWrap variant="caption">{`mở ${formatDateViHcm(main.firstAt)}`}</Typography> : null}
+      </Box>
+      {others.length ? (
+        <Box aria-label="PET khác của em" component="ul" sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, justifyContent: "center", listStyle: "none", m: 0, p: 0 }}>
+          {others.map((pet) => (
+            <Box component="li" key={pet.species} title={`${speciesName(pet.species)} · ${petState(row, pet.species)} · mở ${formatDateViHcm(pet.firstAt)}`} sx={{ bgcolor: t.color.surfaceSubtle, borderRadius: `${t.radius.control}px` }}>
+              <PetFigure hatched species={pet.species} stage={4} size={36} view="loop" />
+            </Box>
+          ))}
+        </Box>
+      ) : null}
+      {egg ? (
+        <Box sx={{ mt: "auto" }}>
+          <ErgBar color={t.statusTint.warning.dot} percent={(egg.warmth / Math.max(1, egg.need)) * 100} />
+          {row.eggs.map((item, i) => <Typography component="p" key={i} sx={{ mt: 0.5 }} variant="caption">{eggText(item)}</Typography>)}
+          <Typography color="text.secondary" component="p" variant="caption">{row.lastWarmAt ? `Ấm thêm lần cuối ${formatDateViHcm(row.lastWarmAt)}` : "Chưa ấm thêm lần nào"}</Typography>
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
 /** "PET" tab of Thi đua: who hatched what. classId null (admin) = every class, with school and class filters; a teacher sees the class picked above. */
 export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal: GraphQlPortal; classId: string | null; classes: readonly LeaderboardClass[]; schoolId: string }) {
   const [filter, setFilter] = useState<PetRosterFilter>(NO_FILTER);
   const [page, setPage] = useState(0);
+  const [own, setOwn] = useState<Own>("all");
   const roster = useQuery({ queryKey: classLeaderboardKeys.pets(portal, classId, schoolId), queryFn: ({ signal }) => loadPetRoster(portal, classId, signal) });
   if (roster.isPending) return <ErgSkeleton height={320} />;
   if (roster.isError) return <ErgErrorState title="Không tải được danh sách PET" description="Kiểm tra mạng rồi thử lại." action={<Button variant="outlined" onClick={() => void roster.refetch()}>Thử lại</Button>} />;
@@ -97,30 +142,45 @@ export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal:
   const counts = speciesCounts(filterPetRoster(all, { ...filter, tier: "", species: "" }));
   const students = new Set(rows.map((row) => row.studentId)).size;
   const withPet = new Set(rows.filter((row) => row.species.length).map((row) => row.studentId)).size;
-  const filterSx = { maxWidth: { sm: 220 }, width: "100%" };
+  const ownRows = own === "all" ? rows : rows.filter((row) => (own === "has") === row.species.length > 0);
+  const nearHatch = rows.filter((row) => row.eggs.some((egg) => egg.warmth >= egg.need * 0.8)).length;
+  const excel = <Button variant="outlined" startIcon={<DownloadRoundedIcon />} disabled={!rows.length} onClick={() => void exportExcel(rows)}>Xuất Excel</Button>;
+  const filterSx = { flex: { xs: "1 1 40%", sm: "none" }, maxWidth: { sm: 220 }, width: { sm: "100%" } };
+
+  const strip = counts.length ? (
+    <Box component="section" aria-label="Số học sinh có mỗi loài" sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(148px, 1fr))" }}>
+      {counts.map((kind) => {
+        const picked = filter.species === kind.key;
+        return (
+          <ButtonBase key={kind.key} aria-pressed={picked} onClick={() => change({ species: picked ? "" : kind.key, tier: "" })}
+            sx={{ bgcolor: picked ? t.color.primarySofter : "background.paper", border: 1, borderColor: picked ? "primary.main" : t.color.border, borderRadius: `${t.radius.card}px`, gap: 1, justifyContent: "flex-start", p: 1, textAlign: "left", "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 } }}>
+            <PetFigure hatched species={kind.key} stage={4} size={48} view="loop" />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="caption" sx={{ display: "block", color: "text.secondary" }}>{TIER_LABELS[kind.tier]}</Typography>
+              <Typography variant="body2" sx={{ lineHeight: 1.25 }}>{kind.name}</Typography>
+              <Typography variant="subtitle2" component="p">{`${kind.count} em`}</Typography>
+            </Box>
+          </ButtonBase>
+        );
+      })}
+    </Box>
+  ) : null;
 
   return (
-    <Box sx={{ display: "grid", gap: 2, minWidth: 0 }}>
-      {counts.length ? (
-        <Box component="section" aria-label="Số học sinh có mỗi loài" sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(148px, 1fr))" }}>
-          {counts.map((kind) => {
-            const picked = filter.species === kind.key;
-            return (
-              <ButtonBase key={kind.key} aria-pressed={picked} onClick={() => change({ species: picked ? "" : kind.key, tier: "" })}
-                sx={{ bgcolor: picked ? t.color.primarySofter : "background.paper", border: 1, borderColor: picked ? "primary.main" : t.color.border, borderRadius: `${t.radius.card}px`, gap: 1, justifyContent: "flex-start", p: 1, textAlign: "left", "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: 2 } }}>
-                <PetFigure hatched species={kind.key} stage={4} size={48} view="loop" />
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" sx={{ display: "block", color: "text.secondary" }}>{TIER_LABELS[kind.tier]}</Typography>
-                  <Typography variant="body2" sx={{ lineHeight: 1.25 }}>{kind.name}</Typography>
-                  <Typography variant="subtitle2" component="p">{`${kind.count} em`}</Typography>
-                </Box>
-              </ButtonBase>
-            );
-          })}
-        </Box>
+    <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
+      {classId ? (
+        <ErgStatCards
+          items={[
+            { label: "Em đã có PET", value: `${withPet} / ${students}` },
+            { label: "Chưa mở trứng nào", value: students - withPet, hint: "em trong lớp" },
+            { label: "Loài lớp đã có", value: counts.length, hint: `trong ${PET_SPECIES.length} loài` },
+            { label: "Trứng sắp nở", value: nearHatch, hint: "em có trứng ấm từ 80%" },
+          ]}
+        />
       ) : null}
+      {classId ? null : strip}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-        <ErgSearchField value={filter.search} onChange={(event) => change({ search: event.target.value })} placeholder="Tìm tên học sinh" slotProps={{ htmlInput: { "aria-label": "Tìm tên học sinh" } }} sx={filterSx} />
+        <ErgSearchField value={filter.search} onChange={(event) => change({ search: event.target.value })} placeholder="Tìm tên học sinh" slotProps={{ htmlInput: { "aria-label": "Tìm tên học sinh" } }} sx={{ ...filterSx, flexBasis: { xs: "100%", sm: "auto" } }} />
         {classId ? null : (
           <>
             <ErgSelect label="Trường" size="small" sx={filterSx} value={filter.school} onChange={(event) => change({ school: String(event.target.value), classId: "" })}
@@ -134,36 +194,56 @@ export function ClassPetRoster({ portal, classId, classes, schoolId }: { portal:
         <ErgSelect label="Loài" size="small" sx={filterSx} value={filter.species} onChange={(event) => change({ species: String(event.target.value) })}
           options={[{ label: "Tất cả loài", value: "" }, ...PET_SPECIES.filter((kind) => !filter.tier || kind.tier === filter.tier).map((kind) => ({ label: kind.name, value: kind.key }))]} />
       </Box>
-      <ErgDataTableShell
-        scrollLabel="PET của học sinh"
-        toolbar={<ErgTableToolbar title="PET của học sinh" meta={classId ? `${withPet} / ${students} em đã có PET` : `${students} em có PET`}
-          actions={<Button variant="outlined" startIcon={<DownloadRoundedIcon />} disabled={!rows.length} onClick={() => void exportExcel(rows)}>Xuất Excel</Button>} />}
-        footer={rows.length > PAGE_SIZE ? (
-          <TablePagination component="div" count={rows.length} page={page} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]} onPageChange={(_, next) => setPage(next)}
-            labelDisplayedRows={({ from, to, count }) => `${from}–${to} trong ${count}`} getItemAriaLabel={(type) => (type === "next" ? "Trang sau" : "Trang trước")} />
-        ) : null}
-      >
-        <ErgTable size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Học sinh</TableCell>
-              {classId ? null : <><TableCell>Lớp</TableCell><TableCell>Trường</TableCell></>}
-              <TableCell>PET đã mở</TableCell>
-              <TableCell>Trứng chưa nở</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {shown.length ? shown.map((row) => (
-              <TableRow key={`${row.classId}|${row.studentId}`}>
-                <TableCell sx={{ minWidth: 160 }}>{row.name}</TableCell>
-                {classId ? null : <><TableCell sx={{ whiteSpace: "nowrap" }}>{row.className}</TableCell><TableCell sx={{ minWidth: 140 }}>{row.schoolName || "—"}</TableCell></>}
-                <TableCell><PetList row={row} /></TableCell>
-                <TableCell sx={{ minWidth: 200 }}><EggList row={row} /></TableCell>
+      {classId ? (
+        <>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between" }}>
+            <Tabs aria-label="Lọc theo PET" value={own} onChange={(_, value: Own) => setOwn(value)} sx={ergChipTabsSx}>
+              {OWN_TABS.map((tab) => <Tab key={tab.key} value={tab.key} label={`${tab.label} · ${tab.key === "all" ? students : tab.key === "has" ? withPet : students - withPet}`} />)}
+            </Tabs>
+            {excel}
+          </Box>
+          {ownRows.length ? (
+            <Box aria-label="PET của học sinh" component="ul" sx={{ display: "grid", gap: { md: 2, xs: 1.25 }, gridTemplateColumns: { md: "repeat(auto-fill, minmax(210px, 1fr))", xs: "repeat(2, minmax(0, 1fr))" }, listStyle: "none", m: 0, p: 0 }}>
+              {ownRows.map((row) => <StudentPetCard key={row.studentId} row={row} />)}
+            </Box>
+          ) : <ErgEmptyState icon={<PetsRoundedIcon />} title="Không có học sinh nào khớp bộ lọc" description="Bỏ bớt bộ lọc để xem lại cả lớp." />}
+        </>
+      ) : (
+        <ErgDataTableShell
+          scrollLabel="PET của học sinh"
+          toolbar={<ErgTableToolbar title="PET của học sinh" meta={`${students} em có PET`}
+            actions={excel} />}
+          footer={rows.length > PAGE_SIZE ? (
+            <TablePagination component="div" count={rows.length} page={page} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]} onPageChange={(_, next) => setPage(next)}
+              labelDisplayedRows={({ from, to, count }) => `${from}–${to} trong ${count}`} getItemAriaLabel={(type) => (type === "next" ? "Trang sau" : "Trang trước")} />
+          ) : null}
+        >
+          <ErgTable size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Học sinh</TableCell>
+                <TableCell>Lớp</TableCell>
+                <TableCell>Trường</TableCell>
+                <TableCell>PET đã mở</TableCell>
+                <TableCell>Trứng chưa nở</TableCell>
               </TableRow>
-            )) : <TableRow><TableCell colSpan={classId ? 3 : 5} sx={{ color: "text.secondary" }}>Không có học sinh nào khớp bộ lọc.</TableCell></TableRow>}
-          </TableBody>
-        </ErgTable>
-      </ErgDataTableShell>
+            </TableHead>
+            <TableBody>
+              {shown.length ? shown.map((row) => (
+                <TableRow key={`${row.classId}|${row.studentId}`}>
+                  <TableCell sx={{ minWidth: 160 }}>{row.name}</TableCell>
+                  <TableCell sx={{ whiteSpace: "nowrap" }}>{row.className}</TableCell><TableCell sx={{ minWidth: 140 }}>{row.schoolName || "—"}</TableCell>
+                  <TableCell><PetList row={row} /></TableCell>
+                  <TableCell sx={{ minWidth: 200 }}><EggList row={row} /></TableCell>
+                </TableRow>
+              )) : <TableRow><TableCell colSpan={5} sx={{ color: "text.secondary" }}>Không có học sinh nào khớp bộ lọc.</TableCell></TableRow>}
+            </TableBody>
+          </ErgTable>
+        </ErgDataTableShell>
+      )}
+      {/* On a class the students come first; who has which species follows. */}
+      {classId && strip ? <Typography component="h2" variant="h5">Loài lớp đã có</Typography> : null}
+      {classId ? strip : null}
     </Box>
   );
 }

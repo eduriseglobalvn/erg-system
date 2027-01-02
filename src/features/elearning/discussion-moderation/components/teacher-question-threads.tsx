@@ -5,12 +5,12 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgEmptyState, ErgErrorState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgTextField } from "@/components/erg-mui/erg-form";
-import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
 import { formatDateTimeVi } from "@/domain/formatters/format-date";
 import {
   answerQuestionThread,
@@ -18,11 +18,12 @@ import {
   loadTeacherQuestionThreads,
   teacherQuestionKeys,
 } from "@/features/elearning/discussion-moderation/api/teacher-question-threads-api";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
 import { QUERY_POLICIES } from "@/lib/query-policy";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 const multiline = { overflowWrap: "anywhere", whiteSpace: "pre-wrap" } as const;
-const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: 2 } as const;
+const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: { md: 2.5, xs: 2 } } as const;
 const { gcTime, staleTime } = QUERY_POLICIES.realtime;
 
 type QuestionSource = { assignmentTitle: string | null; className: string | null; questionIndex: number };
@@ -33,17 +34,17 @@ function StatusChip({ status }: { status: string }) {
 }
 
 /** Questions students sent privately to this teacher from their Hộp thư; `threadId` is the opened one, "" shows the list. */
-export function TeacherQuestionThreads({ onOpen, threadId }: { onOpen: (threadId: string) => void; threadId: string }) {
+export function TeacherQuestionThreads({ onOpen, tabs, threadId }: { onOpen: (threadId: string) => void; tabs?: ReactNode; threadId: string }) {
   return (
-    <Box sx={{ pb: 3, pt: { md: 3, xs: 2 }, px: { md: 4, xs: 2 } }}>
-      <ErgPageHeader title="Học sinh hỏi riêng" description="Câu hỏi học sinh gửi riêng cho bạn về một câu trong bài được giao. Danh sách có 50 câu hỏi mới nhất." />
+    <TeacherPageFrame title="Học sinh hỏi riêng" description="Câu hỏi học sinh gửi riêng cho bạn về một câu trong bài được giao. Danh sách có 50 câu hỏi mới nhất.">
+      {tabs}
       {threadId ? (
         <Stack spacing={1.5}>
           <Button onClick={() => onOpen("")} startIcon={<ArrowBackIcon />} sx={{ alignSelf: "flex-start" }} variant="text">Tất cả câu hỏi</Button>
           <QuestionThread key={threadId} threadId={threadId} />
         </Stack>
       ) : <QuestionList onOpen={onOpen} />}
-    </Box>
+    </TeacherPageFrame>
   );
 }
 
@@ -53,16 +54,19 @@ function QuestionList({ onOpen }: { onOpen: (threadId: string) => void }) {
   if (threads.isError) return <LoadError onRetry={() => void threads.refetch()} />;
   if (!threads.data.length) return <ErgEmptyState title="Chưa có câu hỏi" description="Câu hỏi học sinh gửi từ Hộp thư sẽ hiện ở đây." />;
   return (
-    <Stack spacing={1}>
+    <Stack spacing={2}>
       {threads.data.map((thread) => (
         <ButtonBase key={thread.id} onClick={() => onOpen(thread.id)} sx={{ ...cardSx, display: "block", textAlign: "left", width: "100%", "&:hover": { bgcolor: "action.hover" } }}>
-          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1 }}>
-            <Typography variant="subtitle2">{thread.studentName || "Học sinh"}</Typography>
+          <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+            <ErgPersonAvatar name={thread.studentName || "Học Sinh"} size={40} />
+            <Box sx={{ flex: "1 1 140px", minWidth: 0 }}>
+              <Typography noWrap variant="subtitle2">{thread.studentName || "Học sinh"}</Typography>
+              <Typography color="textSecondary" component="p" variant="caption">{formatDateTimeVi(thread.lastMessageAt)}</Typography>
+            </Box>
             <StatusChip status={thread.status} />
-            <Typography color="textSecondary" variant="caption">{formatDateTimeVi(thread.lastMessageAt)}</Typography>
           </Box>
+          <Typography noWrap sx={{ mt: 1.25 }} variant="subtitle1">{thread.lastMessagePreview}</Typography>
           <Typography color="textSecondary" noWrap variant="body2">{sourceLine(thread)}</Typography>
-          <Typography noWrap variant="body2">{thread.lastMessagePreview}</Typography>
         </ButtonBase>
       ))}
     </Stack>

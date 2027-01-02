@@ -9,7 +9,8 @@ import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ErgEmptyState, ErgSkeleton } from "@/components/erg-mui/erg-feedback";
+import { ErgEmptyState, ErgSkeleton, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
+import { ErgBar, ErgCard, ErgPersonAvatar, ErgStatCards, ergCardRowSx } from "@/components/erg-mui/erg-card-parts";
 import { ErgDataTableShell, ErgTable } from "@/components/erg-mui/erg-table";
 import { ErgRankEmblem } from "@/components/erg-mui/erg-tier";
 import { RANK_NAMES, divisionXp, formatViNumber } from "@/domain/student-tier/tiers";
@@ -24,36 +25,26 @@ import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { CrestKey as RankEmblemTier } from "@/themes/erg-tier-crest-tokens";
 import { ergTierCrestTokens } from "@/themes/erg-tier-crest-tokens";
 
-const cardSx = { bgcolor: "background.paper", border: 1, borderColor: t.color.border, borderRadius: `${t.radius.card}px`, p: 2 } as const;
 const emblemName = (emblem: RankEmblemTier | null) => (emblem ? RANK_NAMES[emblem] : "Chưa xếp bậc");
 const emblemColor = (emblem: RankEmblemTier | null) => (emblem === "td" ? t.tierTitle.ct : emblem === "dct" ? ergTierCrestTokens.dct.cloth[1] : emblem ? t.tierTitle[emblem] : t.color.borderStrong);
 
+/** "Cả lớp đang ở bậc nào": one bar per tier, as long as its share of the largest group. */
 function Distribution({ rows }: { rows: readonly ClassRankRow[] }) {
   const parts = tierDistribution(rows);
+  const most = Math.max(1, ...parts.map((part) => part.count));
   return (
-    <Box sx={{ ...cardSx, display: "grid", gap: 1.5 }}>
-      <Typography variant="subtitle2">{`Cả lớp đang ở bậc nào · ${rows.length} học sinh`}</Typography>
-      <Box aria-hidden sx={{ borderRadius: `${t.radius.chip}px`, display: "flex", height: 10, overflow: "hidden" }}>
-        {parts.map((part) => <Box key={part.emblem ?? "none"} sx={{ bgcolor: emblemColor(part.emblem), flex: part.count }} />)}
-      </Box>
-      <Box component="ul" sx={{ display: "flex", flexWrap: "wrap", gap: 2, listStyle: "none", m: 0, p: 0 }}>
+    <ErgCard title="Cả lớp đang ở bậc nào" hint={`${rows.length} học sinh`}>
+      <Box component="ul" sx={{ display: "grid", gap: 1.25, listStyle: "none", m: 0, p: 0 }}>
         {parts.map((part) => (
-          <Box component="li" key={part.emblem ?? "none"} sx={{ alignItems: "center", display: "flex", gap: 0.75 }}>
-            {part.emblem ? <ErgRankEmblem tier={part.emblem} size={20} /> : <Box sx={{ border: `1px dashed ${t.color.borderStrong}`, borderRadius: "50%", height: 16, width: 16 }} />}
-            <Typography variant="caption">{`${emblemName(part.emblem)} · ${part.count}`}</Typography>
+          <Box component="li" key={part.emblem ?? "none"} sx={{ alignItems: "center", display: "grid", gap: 1.25, gridTemplateColumns: "22px 104px minmax(0, 1fr) 28px" }}>
+            {part.emblem ? <ErgRankEmblem tier={part.emblem} size={22} /> : <Box sx={{ border: `1px dashed ${t.color.borderStrong}`, borderRadius: "50%", height: 18, width: 18 }} />}
+            <Typography noWrap sx={t.type.small}>{emblemName(part.emblem)}</Typography>
+            <ErgBar color={emblemColor(part.emblem)} height={8} percent={(part.count / most) * 100} />
+            <Typography sx={{ ...t.type.smallStrong, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{part.count}</Typography>
           </Box>
         ))}
       </Box>
-    </Box>
-  );
-}
-
-function Counter({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <Box sx={{ ...cardSx, display: "grid", gap: 0.25 }}>
-      <Typography variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
-      <Typography variant="h5" sx={{ color, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-    </Box>
+    </ErgCard>
   );
 }
 
@@ -61,21 +52,41 @@ function note(row: ClassRankRow) {
   return [row.weekMove ? moveLabel(row.weekMove) : null, ...row.penalties, row.submitted ? null : "Chưa nộp bài nào năm học này"].filter(Boolean).join(" · ");
 }
 
-function SideList({ title, rows, detail }: { title: string; rows: readonly ClassRankRow[]; detail: (row: ClassRankRow) => string }) {
+function SideList({ title, rows, detail, gains = false }: { title: string; rows: readonly ClassRankRow[]; detail: (row: ClassRankRow) => string; gains?: boolean }) {
   return (
-    <Box sx={{ ...cardSx, display: "grid", gap: 1, alignContent: "start" }}>
-      <Typography variant="subtitle2">{title}</Typography>
+    <ErgCard flush title={title}>
       {rows.length ? rows.map((row) => (
-        <Box key={row.studentId} sx={{ alignItems: "center", display: "flex", gap: 1, minWidth: 0 }}>
-          <TierAvatar name={row.name ?? ""} tier={row.emblem} size={24} />
-          {row.emblem ? <ErgRankEmblem tier={row.emblem} size={22} /> : null}
-          <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap variant="body2">{row.name}</Typography>
-            <Typography noWrap variant="caption" sx={{ color: "text.secondary", display: "block" }}>{detail(row)}</Typography>
+        <Box key={row.studentId} sx={ergCardRowSx}>
+          <ErgPersonAvatar name={row.name ?? ""} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography noWrap variant="subtitle2">{row.name}</Typography>
+            <Typography color="text.secondary" component="p" variant="caption">{detail(row)}</Typography>
           </Box>
+          {gains && row.weekXp ? <ErgStatusChip label={formatLpDelta(row.weekXp)} tone={row.weekXp > 0 ? "success" : "error"} /> : null}
         </Box>
-      )) : <Typography variant="caption" sx={{ color: "text.secondary" }}>Chưa có ai.</Typography>}
-    </Box>
+      )) : <Typography sx={{ ...ergCardRowSx, ...t.type.small, color: "text.secondary" }}>Chưa có ai.</Typography>}
+    </ErgCard>
+  );
+}
+
+const SIDE_ROWS = 6;
+
+/** Right column of the board: tiers of the class, who to praise and who needs a word. */
+export function ClassRankSide({ portal, classId, schoolId }: { portal: GraphQlPortal; classId: string; schoolId: string }) {
+  const ranks = useQuery({ queryKey: classLeaderboardKeys.ranks(portal, classId, schoolId), queryFn: ({ signal }) => loadClassRanks(portal, classId, signal) });
+  if (ranks.isPending) return <ErgSkeleton height={240} />;
+  return ranks.data?.length ? <SideCards rows={classRankRows(ranks.data, new Map())} /> : null;
+}
+
+function SideCards({ rows }: { rows: readonly ClassRankRow[] }) {
+  const watch = rows.filter((row) => row.demoted || row.penalties.length || !row.submitted);
+  const praise = rows.filter((row) => row.promoted || row.weekXp > 0).sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.weekXp - a.weekXp);
+  return (
+    <>
+      <Distribution rows={rows} />
+      <SideList gains title="Đáng khen năm học này" rows={praise.slice(0, SIDE_ROWS)} detail={(row) => (row.promoted && row.weekMove ? moveLabel(row.weekMove) : row.rankName)} />
+      <SideList title="Cần thầy cô để ý" rows={watch.slice(0, SIDE_ROWS)} detail={note} />
+    </>
   );
 }
 
@@ -89,17 +100,18 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
   if (ranks.isPending) return <ErgSkeleton height={240} />;
   if (!ranks.data?.length) return <ErgEmptyState icon={<LeaderboardRoundedIcon />} title="Chưa có bậc xếp hạng" description="Bậc của học sinh hiện ở đây sau lần nộp bài đầu tiên." />;
   const rows = classRankRows(ranks.data, new Map((week.data?.entries ?? []).map((entry) => [entry.studentId, entry.streakDays])));
-  const watch = rows.filter((row) => row.demoted || row.penalties.length || !row.submitted);
-  const praise = rows.filter((row) => row.promoted || row.weekXp > 0).sort((a, b) => Number(b.promoted) - Number(a.promoted) || b.weekXp - a.weekXp);
   return (
     <Box data-design="RankV2Teacher" sx={{ display: "grid", gap: 2 }}>
-      <Distribution rows={rows} />
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
-        <Counter label="Lên cấp năm học này" value={rows.filter((row) => row.promoted).length} color={t.color.success} />
-        <Counter label="Tụt cấp năm học này" value={rows.filter((row) => row.demoted).length} color={t.color.danger} />
-        <Counter label="Bị trừ XP năm học này" value={rows.filter((row) => row.penalties.length).length} color={t.color.warning} />
-      </Box>
-      <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1fr) 300px" } }}>
+      <ErgStatCards
+        items={[
+          { label: "Lên cấp", value: rows.filter((row) => row.promoted).length, hint: "năm học này" },
+          { label: "Tụt cấp", value: rows.filter((row) => row.demoted).length, hint: "năm học này", tone: "danger" },
+          { label: "Bị trừ XP", value: rows.filter((row) => row.penalties.length).length, hint: "năm học này", tone: "danger" },
+          { label: "Chưa nộp bài nào", value: rows.filter((row) => !row.submitted).length, hint: "năm học này", tone: "danger" },
+        ]}
+      />
+      {/* The table has eight columns: the side cards go beside it only on a wide screen. */}
+      <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", "@media (min-width: 1680px)": { gridTemplateColumns: "minmax(0, 1fr) 340px" } }}>
         <ErgDataTableShell scrollLabel="Bậc xếp hạng của lớp">
           <ErgTable size="small">
             <TableHead>
@@ -148,10 +160,7 @@ export function ClassRankSummary({ portal, classId, schoolId }: { portal: GraphQ
             </TableBody>
           </ErgTable>
         </ErgDataTableShell>
-        <Box sx={{ display: "grid", gap: 2 }}>
-          <SideList title="Cần thầy cô để ý" rows={watch.slice(0, 6)} detail={note} />
-          <SideList title="Đáng khen năm học này" rows={praise.slice(0, 6)} detail={(row) => [row.promoted && row.weekMove ? moveLabel(row.weekMove) : null, `${formatLpDelta(row.weekXp)} XP năm học này`].filter(Boolean).join(" · ")} />
-        </Box>
+        <Box sx={{ alignItems: "start", display: "grid", gap: 2, gridTemplateColumns: { lg: "repeat(3, minmax(0, 1fr))", xs: "minmax(0, 1fr)" }, "@media (min-width: 1680px)": { gridTemplateColumns: "minmax(0, 1fr)" } }}><SideCards rows={rows} /></Box>
       </Box>
       <RankSeriesControlDialog portal={portal} classId={classId} control={control} onClose={() => setControl(null)} />
       <StudentRankHistoryDialog portal={portal} classId={classId} student={open} onClose={() => setOpen(null)} />

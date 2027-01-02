@@ -3,27 +3,27 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import AddIcon from "@mui/icons-material/Add";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import FactCheckRoundedIcon from "@mui/icons-material/FactCheckRounded";
+import MenuBookRoundedIcon from "@mui/icons-material/MenuBookRounded";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
+import { ErgBar, ergCardSx, ErgIconTile, ErgStatCards } from "@/components/erg-mui/erg-card-parts";
 import { ErgEmptyState, ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import { ErgConfirmDialog } from "@/components/erg-mui/erg-confirm-dialog";
 import { ErgSearchField, ErgSelect } from "@/components/erg-mui/erg-form";
-import { ErgPageHeader } from "@/components/erg-mui/erg-page-header";
-import { ErgDataTableShell } from "@/components/erg-mui/erg-table";
-import { ErgTabCount } from "@/components/erg-mui/erg-tabs";
+import { ergChipTabsSx } from "@/components/erg-mui/erg-tabs";
 import { foldSearchText } from "@/domain/formatters/search-text";
 import { lmsAssignmentReadQueryKeys, useUpdateLmsAssignmentMutation } from "@/features/lms/api/lms-assignment-command-query";
 import { loadLmsAssignmentProgressWorkspace } from "@/features/lms/api/lms-assignment-progress-api";
 import { formatShortDateTimeVi } from "@/features/lms/api/lms-date-label";
-import { ergEnterpriseTokens } from "@/themes/erg-enterprise-tokens";
+import { type AssignmentKind, assignmentKindLabel, assignmentKindOf } from "@/features/lms/components/assignment-kind";
+import { dueTime, getRunStatus, hasEnded, opensLater, STATUS_LABEL, STATUS_TONE, type RunStatus } from "@/features/lms/components/run-status";
+import { TeacherPageFrame } from "@/features/lms/components/teacher-page-frame";
+import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 import type { ClassroomSnapshot, AssignmentRun } from "@/domain/school/classroom-types";
 import { hasApiBase } from "@/lib/api-client";
 import { getDefaultTenantId } from "@/lib/graphql-client";
@@ -36,33 +36,17 @@ interface HomeworkPanelProps {
   onViewProgress: (runId: string) => void;
 }
 
-type RunStatus = "review" | "open" | "expired" | "done";
-
 const ALL = "all";
-const STATUS_LABEL: Record<RunStatus, string> = { review: "Cần chấm", open: "Đang diễn ra", expired: "Hết hạn", done: "Hoàn thành" };
-const STATUS_TONE = { review: "warning", open: "info", expired: "neutral", done: "success" } as const;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
-const dueTime = (run: AssignmentRun) => (run.dueAt ? Date.parse(run.dueAt) : Number.NaN);
-
-export function getRunStatus(run: AssignmentRun, now = serverNow()): RunStatus {
-  if (run.needsReviewCount > 0) return "review";
-  if (run.completionRate >= 100) return "done";
-  return dueTime(run) <= now ? "expired" : "open";
-}
-
-const hasEnded = (run: AssignmentRun) => ["expired", "done"].includes(getRunStatus(run));
-
-/** Scheduled for later: students cannot start it yet (the server refuses before startAt). */
-export const opensLater = (run: Pick<AssignmentRun, "startAt">, now = serverNow()) => {
-  const at = run.startAt ? Date.parse(run.startAt) : Number.NaN;
-  return !Number.isNaN(at) && at > now;
-};
-
-const completionLabel = (run: AssignmentRun) =>
-  (run.recipientCount ?? 0) + run.submittedCount + run.inProgressCount > 0 ? `${Math.round(run.completionRate)}%` : "—";
+const hasProgress = (run: AssignmentRun) => (run.recipientCount ?? 0) + run.submittedCount + run.inProgressCount > 0;
+const byKindThenDue = (left: AssignmentRun, right: AssignmentRun) =>
+  Number(assignmentKindOf(right.kind) === "testing") - Number(assignmentKindOf(left.kind) === "testing") || (dueTime(left) || Infinity) - (dueTime(right) || Infinity);
 
 export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }: HomeworkPanelProps) {
   const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<AssignmentKind | typeof ALL>(ALL);
   const [subject, setSubject] = useState(ALL);
   const [status, setStatus] = useState(ALL);
   const [endingRun, setEndingRun] = useState<AssignmentRun | null>(null);
@@ -85,47 +69,34 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
   const filtered = runs.filter(
     (run) =>
       (!needle || foldSearchText(run.title).includes(needle)) &&
+      (kind === ALL || assignmentKindOf(run.kind) === kind) &&
       (subject === ALL || run.subjectLabel === subject) &&
       (status === ALL || getRunStatus(run) === status),
   );
-  const openRuns = filtered.filter((run) => !hasEnded(run));
+  const openRuns = filtered.filter((run) => !hasEnded(run)).sort(byKindThenDue);
   const endedRuns = filtered.filter(hasEnded).sort((left, right) => (dueTime(right) || 0) - (dueTime(left) || 0));
+  const kindCount = (value: AssignmentKind) => runs.filter((run) => assignmentKindOf(run.kind) === value).length;
 
-  const hasFilter = Boolean(query.trim()) || subject !== ALL || status !== ALL;
+  const hasFilter = Boolean(query.trim()) || kind !== ALL || subject !== ALL || status !== ALL;
   return (
-    <>
-      <ErgPageHeader
-        description={selectedClass ? `Lớp ${selectedClass.className}` : undefined}
-        primaryAction={
-          <ErgButton leadingIcon={<AddIcon />} onClick={onAssign} variant="contained">
-            Giao bài
-          </ErgButton>
-        }
-        title="Bài đã giao"
-      />
-      <Box
-        sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 2fr) 1fr 1fr" }, mb: 2 }}
-      >
-        <ErgSearchField
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Tìm theo tên bài"
-          slotProps={{ htmlInput: { "aria-label": "Tìm theo tên bài" } }}
-          value={query}
-        />
-        <ErgSelect
-          label="Môn học"
-          onChange={(event) => setSubject(event.target.value)}
-          options={subjectOptions}
-          size="small"
-          value={subject}
-        />
-        <ErgSelect
-          label="Trạng thái"
-          onChange={(event) => setStatus(event.target.value)}
-          options={statusOptions}
-          size="small"
-          value={status}
-        />
+    <TeacherPageFrame
+      actions={<ErgButton leadingIcon={<AddIcon />} onClick={onAssign} variant="contained">Giao bài</ErgButton>}
+      description={selectedClass ? `Lớp ${selectedClass.className}` : undefined}
+      title="Bài đã giao"
+    >
+      <RunStats onReview={() => setStatus("review")} runs={runs} />
+      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.25, justifyContent: "space-between" }}>
+        {/* Kiểm tra first, as on the student's list. */}
+        <Tabs aria-label="Loại bài" onChange={(_, value: typeof kind) => setKind(value)} scrollButtons={false} sx={ergChipTabsSx} value={kind} variant="scrollable">
+          <Tab label="Tất cả" value={ALL} />
+          <Tab label={`Kiểm tra · ${kindCount("testing")}`} value="testing" />
+          <Tab label={`Luyện tập · ${kindCount("training")}`} value="training" />
+        </Tabs>
+        <Box sx={{ display: "grid", flex: { md: "0 1 620px", xs: "1 1 100%" }, gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "minmax(0, 1fr) 180px 180px" }, "& > :first-of-type": { gridColumn: { xs: "1 / -1", md: "auto" } } }}>
+          <ErgSearchField onChange={(event) => setQuery(event.target.value)} placeholder="Tìm theo tên bài" slotProps={{ htmlInput: { "aria-label": "Tìm theo tên bài" } }} value={query} />
+          <ErgSelect onChange={(event) => setSubject(event.target.value)} options={subjectOptions} size="small" slotProps={{ htmlInput: { "aria-label": "Môn học" } }} value={subject} />
+          <ErgSelect onChange={(event) => setStatus(event.target.value)} options={statusOptions} size="small" slotProps={{ htmlInput: { "aria-label": "Trạng thái" } }} value={status} />
+        </Box>
       </Box>
       {filtered.length === 0 ? (
         <ErgEmptyState
@@ -136,30 +107,35 @@ export function HomeworkPanel({ selectedClass, runs, onAssign, onViewProgress }:
       ) : (
         <>
           {!hasFilter || openRuns.length > 0 ? (
-            <RunSection
-              emptyText="Không còn bài nào đang diễn ra."
-              fallbackTarget={selectedClass?.className}
-              hint="Còn hạn nộp"
-              onEnd={setEndingRun}
-              onViewProgress={onViewProgress}
-              runs={openRuns}
-              title="Đang diễn ra"
-            />
+            <RunSection emptyText="Không còn bài nào đang diễn ra." fallbackTarget={selectedClass?.className} onEnd={setEndingRun} onViewProgress={onViewProgress} runs={openRuns} title="Đang diễn ra" />
           ) : null}
           {!hasFilter || endedRuns.length > 0 ? (
-            <RunSection
-              emptyText="Chưa có bài nào kết thúc."
-              fallbackTarget={selectedClass?.className}
-              hint="Hết hạn nộp hoặc cả lớp đã làm xong"
-              onViewProgress={onViewProgress}
-              runs={endedRuns}
-              title="Đã kết thúc"
-            />
+            <RunSection emptyText="Chưa có bài nào kết thúc." fallbackTarget={selectedClass?.className} hint="Hết hạn nộp hoặc cả lớp đã làm xong" onViewProgress={onViewProgress} runs={endedRuns} title="Đã kết thúc" />
           ) : null}
         </>
       )}
       {endingRun ? <EndRunDialog onClose={() => setEndingRun(null)} run={endingRun} /> : null}
-    </>
+    </TeacherPageFrame>
+  );
+}
+
+/** Figures of the class's whole list; the filters below do not change them. */
+function RunStats({ onReview, runs }: { onReview: () => void; runs: AssignmentRun[] }) {
+  const open = runs.filter((run) => !hasEnded(run));
+  const ending = open.filter((run) => dueTime(run) - serverNow() <= DAY_MS).length;
+  const counted = open.filter((run) => run.recipientCount);
+  const recipients = counted.reduce((sum, run) => sum + (run.recipientCount ?? 0), 0);
+  const handedIn = counted.reduce((sum, run) => sum + run.submittedCount, 0);
+  const review = runs.reduce((sum, run) => sum + run.needsReviewCount, 0);
+  return (
+    <ErgStatCards
+      items={[
+        { hint: ending ? `${ending} bài hết hạn trong 24 giờ` : "Còn hạn nộp", label: "Đang mở", value: open.length },
+        { hint: recipients ? `${handedIn} / ${recipients} lượt nộp` : "Các bài đang mở", label: "Đã nộp", value: recipients ? `${Math.round((handedIn / recipients) * 100)}%` : null },
+        { hint: review ? "Bấm để xem các bài này" : "Không có bài nào chờ", label: "Lượt chờ chấm", onClick: review ? onReview : undefined, tone: "danger", value: review },
+        { hint: "Hết hạn hoặc đã xong", label: "Đã kết thúc", value: runs.length - open.length },
+      ]}
+    />
   );
 }
 
@@ -200,10 +176,19 @@ function EndRunDialog({ onClose, run }: { onClose: () => void; run: AssignmentRu
   );
 }
 
+/** "Còn 6 ngày", "Hết hạn sau 3 giờ": amber within a day. */
+function dueChip(run: AssignmentRun): { label: string; tone: "info" | "neutral" | "warning" } {
+  if (opensLater(run)) return { label: `Mở ${formatShortDateTimeVi(run.startAt)}`, tone: "info" };
+  const left = dueTime(run) - serverNow();
+  if (Number.isNaN(left)) return { label: "Không có hạn", tone: "neutral" };
+  if (left >= DAY_MS) return { label: `Còn ${Math.floor(left / DAY_MS)} ngày`, tone: "neutral" };
+  return { label: left < HOUR_MS ? "Hết hạn trong 1 giờ" : `Hết hạn sau ${Math.floor(left / HOUR_MS)} giờ`, tone: "warning" };
+}
+
 type RunSectionProps = {
   emptyText: string;
   fallbackTarget?: string;
-  hint: string;
+  hint?: string;
   onEnd?: (run: AssignmentRun) => void;
   onViewProgress: (runId: string) => void;
   runs: AssignmentRun[];
@@ -211,119 +196,57 @@ type RunSectionProps = {
 };
 
 function RunSection({ emptyText, fallbackTarget, hint, onEnd, onViewProgress, runs, title }: RunSectionProps) {
-  const endButton = (run: AssignmentRun) =>
-    onEnd && getRunStatus(run) === "open" && !opensLater(run) ? (
-      <ErgButton
-        aria-label={`Kết thúc ${run.title}`}
-        color="error"
-        onClick={(event) => {
-          event.stopPropagation();
-          onEnd(run);
-        }}
-        size="small"
-        sx={{ flexShrink: 0, mr: { xs: 1.5, md: 0 } }}
-        variant="outlined"
-      >
-        Kết thúc
-      </ErgButton>
-    ) : null;
-
   return (
-    <Box aria-label={title} component="section" sx={{ mb: 2 }}>
-      <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-        <Typography component="h2" variant="h6">{title}</Typography>
-        <ErgTabCount count={runs.length} />
-        <Typography color="text.secondary" variant="body2">{hint}</Typography>
+    <Box aria-label={title} component="section">
+      <Box sx={{ alignItems: "baseline", display: "flex", gap: 1, mb: 1, px: 0.5 }}>
+        <Typography component="h2" variant="subtitle1">{title}</Typography>
+        <Typography color="text.secondary" component="span" sx={{ ...t.type.small, display: { md: "inline", xs: "none" }, flex: 1 }}>{hint}</Typography>
+        <Typography color="text.secondary" component="span" sx={{ ...t.type.small, ml: "auto" }}>{runs.length} bài</Typography>
       </Box>
       {runs.length === 0 ? (
-        <Typography
-          color="text.secondary"
-          sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: 2 }}
-          variant="body2"
-        >
-          {emptyText}
-        </Typography>
+        <Typography color="text.secondary" sx={{ ...ergCardSx, p: 2 }} variant="body2">{emptyText}</Typography>
       ) : (
-        <>
-        {/* Phone: one row per activity instead of a squeezed table. */}
-        <Box component="ul" sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, display: { md: "none", xs: "block" }, listStyle: "none", m: 0, overflow: "hidden", p: 0 }}>
-          {runs.map((run) => {
-            const runStatus = getRunStatus(run);
-            const due = formatShortDateTimeVi(run.dueAt) || formatShortDateTimeVi(run.dueLabel) || run.dueLabel;
-            const opens = opensLater(run) ? `Mở ${formatShortDateTimeVi(run.startAt)}` : "";
-            return (
-              <Box component="li" key={run.id} sx={{ alignItems: "center", display: "flex", "& + &": { borderTop: 1, borderColor: "divider" } }}>
-                <ButtonBase
-                  onClick={() => onViewProgress(run.id)}
-                  sx={{ alignItems: "center", display: "flex", gap: 1.5, flex: 1, minHeight: 60, minWidth: 0, px: 2, py: 1.5, textAlign: "left" }}
-                >
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: "fontWeightMedium" }} variant="body2">
-                      {run.title}
-                    </Typography>
-                    <Typography color="text.secondary" variant="caption">
-                      {[run.targetLevel || fallbackTarget || "Cả lớp", opens, due && !/^(Hạn|Chưa)/.test(due) ? `Hạn ${due}` : due].filter(Boolean).join(" · ")}
-                    </Typography>
-                    <Box sx={{ alignItems: "center", display: "flex", gap: 1, mt: 0.75 }}>
-                      <ErgStatusChip label={STATUS_LABEL[runStatus]} tone={STATUS_TONE[runStatus]} />
-                      <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="caption">
-                        Hoàn thành {completionLabel(run)}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <ChevronRightIcon fontSize="small" sx={{ color: "text.secondary" }} />
-                </ButtonBase>
-                {endButton(run)}
-              </Box>
-            );
-          })}
+        <Box component="ul" sx={{ ...ergCardSx, listStyle: "none", m: 0, overflow: "hidden", p: 0 }}>
+          {runs.map((run) => <RunRow fallbackTarget={fallbackTarget} key={run.id} onEnd={onEnd} onView={() => onViewProgress(run.id)} run={run} />)}
         </Box>
-        <ErgDataTableShell sx={{ display: { md: "flex", xs: "none" } }}>
-          <Box sx={{ overflowX: "auto" }}>
-            {/* Fixed widths keep the columns of the two lists in line. */}
-            <Table size="small" sx={{ minWidth: 1000, tableLayout: "fixed", "& th, & td:not(:first-of-type)": { whiteSpace: "nowrap" } }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Tên bài</TableCell>
-                  <TableCell sx={{ width: 120 }}>Môn học</TableCell>
-                  <TableCell sx={{ width: 100 }}>Đối tượng</TableCell>
-                  <TableCell sx={{ width: 124 }}>Giờ mở</TableCell>
-                  <TableCell sx={{ width: 136 }}>Hạn nộp</TableCell>
-                  <TableCell sx={{ width: 128 }}>Đã hoàn thành</TableCell>
-                  <TableCell sx={{ width: 136 }}>Trạng thái</TableCell>
-                  <TableCell sx={{ width: 112 }}>{onEnd ? "Thao tác" : null}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {runs.map((run) => {
-                  const runStatus = getRunStatus(run);
-                  return (
-                    <TableRow hover key={run.id} onClick={() => onViewProgress(run.id)} sx={{ cursor: "pointer" }}>
-                      <TableCell>
-                        <Typography sx={{ fontWeight: "fontWeightMedium" }} variant="body2">
-                          {run.title}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>{run.subjectLabel || "—"}</TableCell>
-                      <TableCell>{run.targetLevel || fallbackTarget || "Cả lớp"}</TableCell>
-                      <TableCell sx={{ color: opensLater(run) ? "warning.main" : undefined, whiteSpace: "nowrap" }}>
-                        {formatShortDateTimeVi(run.startAt) || "Ngay khi giao"}
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>{formatShortDateTimeVi(run.dueAt) || formatShortDateTimeVi(run.dueLabel) || run.dueLabel}</TableCell>
-                      <TableCell>{completionLabel(run)}</TableCell>
-                      <TableCell>
-                        <ErgStatusChip label={STATUS_LABEL[runStatus]} tone={STATUS_TONE[runStatus]} />
-                      </TableCell>
-                      <TableCell sx={{ py: 0 }}>{endButton(run)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </Box>
-        </ErgDataTableShell>
-        </>
       )}
+    </Box>
+  );
+}
+
+function RunRow({ fallbackTarget, onEnd, onView, run }: { fallbackTarget?: string; onEnd?: (run: AssignmentRun) => void; onView: () => void; run: AssignmentRun }) {
+  const status = getRunStatus(run);
+  const testing = assignmentKindOf(run.kind) === "testing";
+  const due = formatShortDateTimeVi(run.dueAt) || formatShortDateTimeVi(run.dueLabel) || run.dueLabel;
+  const chip = status === "open" ? dueChip(run) : status === "review" ? { label: `${run.needsReviewCount} lượt chờ chấm`, tone: "error" as const } : { label: STATUS_LABEL[status], tone: STATUS_TONE[status] };
+  const canEnd = onEnd && status === "open" && !opensLater(run);
+  return (
+    <Box component="li" sx={{ alignItems: "center", columnGap: 2, display: "flex", flexWrap: { md: "nowrap", xs: "wrap" }, px: { md: 2.5, xs: 2 }, py: 1.5, rowGap: 1.25, "& + &": { borderTop: `1px solid ${t.color.divider}` }, "&:hover": { bgcolor: "action.hover" } }}>
+      <ButtonBase onClick={onView} sx={{ borderRadius: `${t.radius.control}px`, display: "flex", flex: { md: "1 1 0", xs: "1 1 100%" }, gap: 1.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, textAlign: "left" }}>
+        <ErgIconTile tone={testing ? "error" : "info"}>{testing ? <FactCheckRoundedIcon /> : <MenuBookRoundedIcon />}</ErgIconTile>
+        <Box component="span" sx={{ minWidth: 0 }}>
+          <Typography component="span" sx={{ display: "block" }} variant="subtitle2">{run.title}</Typography>
+          <Typography color="text.secondary" component="span" sx={{ display: "block" }} variant="caption">
+            {[assignmentKindLabel(run.kind), run.subjectLabel, run.targetLevel || fallbackTarget || "Cả lớp", due && !/^(Hạn|Chưa)/.test(due) ? `Hạn ${due}` : due].filter(Boolean).join(" · ")}
+          </Typography>
+        </Box>
+      </ButtonBase>
+      <Box sx={{ flex: { md: "0 0 190px", xs: "1 1 100%" } }}>
+        {hasProgress(run) ? (
+          <>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
+              <Typography color="text.secondary" component="span" sx={{ fontVariantNumeric: "tabular-nums" }} variant="caption">{run.recipientCount ? `${run.submittedCount} / ${run.recipientCount} đã nộp` : `${run.submittedCount} đã nộp`}</Typography>
+              <Typography component="span" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold" }} variant="caption">{Math.round(run.completionRate)}%</Typography>
+            </Box>
+            <ErgBar color={status === "done" ? t.statusTint.success.dot : undefined} percent={run.completionRate} />
+          </>
+        ) : <Typography color="text.secondary" component="span" variant="caption">Chưa có ai làm</Typography>}
+      </Box>
+      <Box sx={{ display: "flex", flex: { md: "0 0 150px", xs: "1 1 auto" } }}><ErgStatusChip dot={false} label={chip.label} tone={chip.tone} /></Box>
+      <Box sx={{ display: "flex", flex: "none", gap: 1, justifyContent: "flex-end", minWidth: { md: onEnd ? 196 : 96, xs: 0 } }}>
+        {canEnd ? <ErgButton aria-label={`Kết thúc ${run.title}`} color="error" onClick={() => onEnd(run)} size="small" variant="text">Kết thúc</ErgButton> : null}
+        <ErgButton aria-label={`${status === "review" ? "Chấm" : "Theo dõi"} ${run.title}`} onClick={onView} size="small" variant="outlined">{status === "review" ? "Chấm bài" : "Theo dõi"}</ErgButton>
+      </Box>
     </Box>
   );
 }

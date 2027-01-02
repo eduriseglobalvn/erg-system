@@ -73,9 +73,10 @@ describe("AssignHomeworkPage user flow", () => {
     expect((screen.getByLabelText("Số lần giao") as HTMLInputElement).value).toBe("1");
   });
 
-  it("advances to step 2 and student rows can be clicked", async () => {
+  it("lets single students be left out and sends from the same page", async () => {
     const { onCreateAssignment } = renderAssignHomework();
 
+    fireEvent.click(screen.getByRole("button", { name: "Chọn từng học sinh" }));
     // Wait for students to load from mock
     await waitFor(() => {
       expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0);
@@ -87,20 +88,12 @@ describe("AssignHomeworkPage user flow", () => {
     expect(row).toBeDefined();
     fireEvent.click(row!);
 
-
-    // Click next
-    const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
-    fireEvent.click(nextBtn);
-
-    // Should move to step 2: Chọn tài nguyên / Chọn bài tập
-    await waitFor(() => {
-      expect(screen.getByText("Chọn bài tập")).toBeDefined();
-    });
     // Nothing is pre-picked: the teacher picks the package.
     fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn Thiết bị và hệ điều hành" }));
 
     // Click Giao bài
-    const submitBtn = screen.getByRole("button", { name: "Giao bài" });
+    const submitBtn = await screen.findByRole("button", { name: "Giao bài" });
+    await waitFor(() => expect(submitBtn).toBeEnabled());
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -108,26 +101,17 @@ describe("AssignHomeworkPage user flow", () => {
     });
   });
 
-  it("displays server error message on step 2 when assignment creation fails", async () => {
+  it("displays server error message when assignment creation fails", async () => {
     const { createLmsAssignment } = await import("@/features/lms/api/lms-assignment-command-api");
     vi.mocked(createLmsAssignment).mockRejectedValueOnce(new Error("Server database error 500"));
 
     const { onCreateAssignment } = renderAssignHomework();
 
-    await waitFor(() => {
-      expect(screen.getAllByText("Nguyễn Văn A").length).toBeGreaterThan(0);
-    });
-
-
-    const nextBtn = screen.getByRole("button", { name: "Tiếp theo" });
-    fireEvent.click(nextBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText("Chọn bài tập")).toBeDefined();
-    });
+    await screen.findByText("Đang chọn 2/2 em.");
     fireEvent.click(await screen.findByRole("checkbox", { name: "Chọn Thiết bị và hệ điều hành" }));
 
-    const submitBtn = screen.getByRole("button", { name: "Giao bài" });
+    const submitBtn = await screen.findByRole("button", { name: "Giao bài" });
+    await waitFor(() => expect(submitBtn).toBeEnabled());
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

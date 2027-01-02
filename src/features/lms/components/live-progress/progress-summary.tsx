@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
 import { formatTimeVi } from "@/domain/formatters/format-date";
+import { ErgRing } from "@/components/erg-mui/erg-card-parts";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
 export type ConnectionState = "live" | "reconnecting" | "lost";
@@ -55,13 +56,12 @@ export function ConnectionPill({ onRetry, state, updatedAt }: { onRetry?: () => 
 
 type Counts = { total: number; completed: number; inProgress: number; notStarted: number };
 
-/** Sĩ số with the stacked bar, Cần để ý, Điểm trung bình and Câu sai nhiều nhất (canvas "Bản 2"). */
+/** The handed-in ring with its three counts, Cần để ý, Điểm trung bình and Câu sai nhiều nhất (canvas "Bản 2"). */
 export function ProgressSummaryCard({ attention, average, counts, topWrong }: { attention: number; average: string; counts: Counts; topWrong: string }) {
   const { total, completed, inProgress, notStarted } = counts;
-  const pct = (value: number) => (total ? `${(value / total) * 100}%` : "0%");
   const parts = [
-    { label: "Đã nộp", value: completed, color: "success.main" },
-    { label: "Đang làm", value: inProgress, color: "primary.main" },
+    { label: "Đã nộp", value: completed, color: "primary.main" },
+    { label: "Đang làm", value: inProgress, color: "success.main" },
     { label: "Chưa mở", value: notStarted, color: t.color.borderStrong },
   ];
   return (
@@ -73,26 +73,27 @@ export function ProgressSummaryCard({ attention, average, counts, topWrong }: { 
         border: 1,
         borderColor: "divider",
         borderRadius: `${t.radius.card}px`,
+        alignItems: "center",
         display: "grid",
-        gridTemplateColumns: { md: "minmax(0, 1fr) 120px 140px 190px", xs: "repeat(2, minmax(0, 1fr))" },
+        gridTemplateColumns: { md: "minmax(0, 1fr) 130px 150px 200px", xs: "repeat(2, minmax(0, 1fr))" },
         "& > div": { borderColor: t.color.divider, borderLeft: { md: 1 }, borderLeftColor: { md: t.color.divider }, minWidth: 0, px: 2, py: 1.5 },
         "& > div:first-of-type": { borderLeft: 0, gridColumn: { md: "auto", xs: "1 / -1" } },
       }}
     >
-      <div>
-        <Typography sx={{ color: "text.secondary", display: "block" }} variant="caption">Sĩ số {total}</Typography>
-        <Box aria-hidden sx={{ bgcolor: t.color.divider, borderRadius: `${t.radius.chip}px`, display: "flex", height: 12, mb: 0.75, mt: 1, overflow: "hidden" }}>
-          {parts.map((part) => <Box key={part.label} sx={{ bgcolor: part.color, width: pct(part.value) }} />)}
-        </Box>
-        <Box sx={{ color: "text.secondary", display: "flex", flexWrap: "wrap", gap: 2, ...t.type.small }}>
+      <Box sx={{ alignItems: "center", display: "flex", gap: 2.5 }}>
+        <ErgRing label={`${completed} trên ${total} em đã nộp`} percent={total ? (completed / total) * 100 : 0} size={92} stroke={9}>
+          <Typography component="span" sx={{ display: "block", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }} variant="h5">{completed}</Typography>
+          <Typography color="text.secondary" component="span" variant="caption">/ {total} nộp</Typography>
+        </ErgRing>
+        <Box sx={{ display: "grid", flex: 1, gap: 0.75, maxWidth: 260 }}>
           {parts.map((part) => (
-            <Box component="span" key={part.label} sx={{ alignItems: "center", display: "inline-flex", gap: 0.75 }}>
-              <Box aria-hidden component="span" sx={{ bgcolor: part.color, borderRadius: "2px", height: 8, width: 8 }} />
-              {part.label} <Box component="b" sx={{ color: "text.primary", fontWeight: "fontWeightBold" }}>{part.value}</Box>
+            <Box key={part.label} sx={{ alignItems: "center", display: "flex", gap: 1, typography: "body2" }}>
+              <Box aria-hidden sx={{ bgcolor: part.color, borderRadius: "50%", height: 8, width: 8 }} />
+              {part.label} <Box component="b" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: "fontWeightBold", ml: "auto" }}>{part.value}</Box>
             </Box>
           ))}
         </Box>
-      </div>
+      </Box>
       <Stat label="Cần để ý" tone={attention ? "error.main" : undefined} value={`${attention} em`} />
       <Stat label="Điểm trung bình" value={average} />
       <Stat label="Câu sai nhiều nhất" value={topWrong} />

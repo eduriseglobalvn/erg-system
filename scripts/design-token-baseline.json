@@ -703,10 +703,6 @@
     "hex": 0,
     "font": 17
   },
-  "src/features/lms/components/assign-homework-footer.tsx": {
-    "hex": 0,
-    "font": 9
-  },
   "src/features/lms/components/assign-homework-groups.ts": {
     "hex": 16,
     "font": 0
@@ -715,21 +711,9 @@
     "hex": 0,
     "font": 13
   },
-  "src/features/lms/components/exercise-bank/desktop-view/filter-select.tsx": {
-    "hex": 0,
-    "font": 1
-  },
   "src/features/lms/components/lms-account-page.tsx": {
     "hex": 0,
     "font": 5
-  },
-  "src/features/lms/components/lms-teacher-shell-presentation.tsx": {
-    "hex": 6,
-    "font": 10
-  },
-  "src/features/lms/components/lms-teacher-shell-scope-styles.ts": {
-    "hex": 6,
-    "font": 3
   },
   "src/features/lms/components/score/score-sheet-model.ts": {
     "hex": 17,

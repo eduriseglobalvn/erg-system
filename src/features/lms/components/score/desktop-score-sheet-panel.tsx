@@ -34,8 +34,8 @@ export function DesktopScoreSheetPanel({ controller, overlays, selectedClass, se
   const hasEditableColumn = controller.editableColumns.length > 0;
 
   return (
-    <Stack spacing={2} sx={{ height: "100%", minHeight: 0, p: 2 }}>
-      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 2, p: 2 }}>
+    <Stack spacing={2} sx={{ height: "100%", minHeight: 0 }}>
+      <Box sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: `${ergEnterpriseTokens.radius.card}px`, p: 2 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1.5 }}>
           <Box sx={{ flex: 1, minWidth: 200 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: "fontWeightMedium" }}>

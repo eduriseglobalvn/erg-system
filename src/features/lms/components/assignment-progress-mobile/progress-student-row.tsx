@@ -1,10 +1,10 @@
 import { nameInitials } from "@/domain/formatters/format-initials";
-import Avatar from "@mui/material/Avatar";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 
+import { ErgPersonAvatar } from "@/components/erg-mui/erg-card-parts";
 import { ErgStatusChip } from "@/components/erg-mui/erg-feedback";
 import type { LivePresence } from "@/features/lms/components/assignment-progress-live";
 import { scoreOnScale } from "@/features/lms/components/live-progress/class-overview-model";
@@ -68,7 +68,7 @@ function noteOf(row: ProgressMobileRow) {
 export function ProgressStudentRow({ onGrade, onOpen, row }: { onGrade?: () => void; onOpen?: () => void; row: ProgressMobileRow }) {
   const { label, tone } = row.status === "inprogress" && row.presence ? presenceBadge[row.presence] : badge[row.status];
   return (
-    <Box component="li" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: 1, borderColor: "divider" } }}>
+    <Box component="li" sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1.5, minHeight: 56, px: 2, py: 1, "& + &": { borderTop: `1px solid ${t.color.divider}` } }}>
       {/* A tap on the avatar or name opens the student's detail sheet. */}
       <Box
         aria-label={onOpen ? `Xem chi tiết ${row.name}` : undefined}
@@ -76,9 +76,7 @@ export function ProgressStudentRow({ onGrade, onOpen, row }: { onGrade?: () => v
         onClick={onOpen}
         sx={{ alignItems: "center", borderRadius: `${t.radius.control}px`, display: "flex", flex: 1, gap: 1.5, justifyContent: "flex-start", minHeight: 44, minWidth: 0, textAlign: "left" }}
       >
-        <Avatar sx={{ bgcolor: t.color.primarySofter, color: "primary.main", height: 36, typography: "caption", fontWeight: "fontWeightBold", width: 36 }}>
-          {initialsOf(row.name)}
-        </Avatar>
+        <ErgPersonAvatar name={row.name} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: "fontWeightMedium" }} variant="body2">{row.name}</Typography>
           <Typography color="text.secondary" noWrap variant="caption" component="p">{noteOf(row)}</Typography>

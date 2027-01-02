@@ -6,28 +6,24 @@ import Tabs from "@mui/material/Tabs";
 import { ErgButton } from "@/components/erg-mui/erg-actions";
 import { ErgSelect } from "@/components/erg-mui/erg-form";
 import { ergChipTabsSx, ergSegmentedTabsSx } from "@/components/erg-mui/erg-tabs";
+import { ASSIGN_TARGETS } from "@/features/lms/components/assign-homework-recipient";
 import { allGroupSourcesFilterValue } from "@/features/lms/components/assign-homework-groups";
-import { MobileFormSection, MobileRowText, mobileCardSx, mobileRowSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
+import { AssignStepCard } from "@/features/lms/components/assign-homework-desktop-view/assign-step-card";
+import { MobileRowText, mobileCardSx, mobileRowSx } from "@/features/lms/components/assign-homework-mobile/mobile-form-section";
 import { StudentPickerSheet } from "@/features/lms/components/assign-homework-mobile/student-picker-sheet";
 import { MobileAssignmentGroupList, MobileGradeClassList } from "@/features/lms/components/assign-homework-parts";
 import type { AssignHomeworkController } from "@/features/lms/components/use-assign-homework-controller";
 
 type TargetType = AssignHomeworkController["targetType"];
 
-const TARGETS: Array<{ label: string; value: TargetType }> = [
-  { label: "Theo lớp", value: "class" },
-  { label: "Theo khối", value: "grade" },
-  { label: "Theo nhóm", value: "group" },
-];
-
 /** N8 section 2: who receives it. The app targets a class (with a student pick), a grade or study groups. */
 export function TargetSection({ model: m }: { model: AssignHomeworkController }) {
   const [classPickerOpen, setClassPickerOpen] = useState(false);
 
   return (
-    <MobileFormSection hint={m.targetType === "group" ? "Mở “Xem” trên một nhóm để bỏ bớt học sinh." : undefined} number={2} title="Giao cho">
+    <AssignStepCard hint={m.targetType === "group" ? "Mở “Xem” trên một nhóm để bỏ bớt học sinh." : undefined} number={3} title="Người nhận">
       <Tabs aria-label="Đối tượng giao bài" onChange={(_, value: TargetType) => m.setTargetType(value)} sx={ergSegmentedTabsSx} value={m.targetType} variant="fullWidth">
-        {TARGETS.map((target) => <Tab key={target.value} label={target.label} value={target.value} />)}
+        {ASSIGN_TARGETS.map((target) => <Tab key={target.value} label={target.label} value={target.value} />)}
       </Tabs>
 
       {m.targetType === "class" ? (
@@ -135,6 +131,6 @@ export function TargetSection({ model: m }: { model: AssignHomeworkController })
           />
         </>
       )}
-    </MobileFormSection>
+    </AssignStepCard>
   );
 }
