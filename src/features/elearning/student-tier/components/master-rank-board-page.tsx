@@ -16,7 +16,7 @@ import { useMasterRankBoard } from "@/features/elearning/student-tier/components
 import { asTier, emblemOf } from "@/features/elearning/student-tier/tier-format";
 import { ergEnterpriseTokens as t } from "@/themes/erg-enterprise-tokens";
 
-/** Owner, 08/12/2026: the Cao thủ board shows the top 10, 50 or 100 of the grade system-wide. */
+/** Owner, 08/12/2026: the board of the Cao thủ tier shows the top 10, 50 or 100 of the grade system-wide. */
 export const MASTER_TOPS = [10, 50, 100] as const;
 
 /** Tiers still to pass before Cao thủ: Bạc -> Vàng, Bạch kim, Lục bảo, Kim cương. */
@@ -45,7 +45,7 @@ function OutsideStrip({ viewer }: { viewer: RankBoardEntry }) {
   );
 }
 
-/** "Bảng Cao thủ" (design RankV2Board): the Cao thủ of the student's grade in every school, by XP. */
+/** The "Toàn hệ thống" board of the Cao thủ tier only (design RankV2Board): the Cao thủ of the student's grade in every school, by XP. */
 export function MasterRankBoardPage({ accountId, gradeLabel = "khối" }: { accountId: string; gradeLabel?: string }) {
   const phone = useMediaQuery(useTheme().breakpoints.down("sm"));
   const [top, setTop] = useState<number>(50);
@@ -58,7 +58,7 @@ export function MasterRankBoardPage({ accountId, gradeLabel = "khối" }: { acco
   return (
     <Box sx={{ display: "grid", gap: 2.5 }}>
       <TierHeader
-        title={`Bảng Cao thủ ${gradeLabel}`}
+        title={`Toàn hệ thống ${gradeLabel}: bậc Cao thủ`}
         subtitle={`Các bạn ${gradeLabel} đã lên Cao thủ ở mọi trường trong hệ thống, xếp theo XP · khối nào so với khối đó`}
         actions={rows.length ? <Typography variant="caption" sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>{`${count.students} bạn · ${count.schools} trường`}</Typography> : undefined}
       />
@@ -69,8 +69,8 @@ export function MasterRankBoardPage({ accountId, gradeLabel = "khối" }: { acco
         <>
           {outside ? <OutsideStrip viewer={outside} /> : null}
           {rows.length === 0 ? (
-            <ErgEmptyState title="Chưa có Cao thủ nào" description={`Bạn ${gradeLabel} đầu tiên lên Cao thủ sẽ có tên ở đây.`} />
-          ) : <RankBoard entries={rows} label={`Bảng Cao thủ ${gradeLabel}`} phone={phone} place="school" />}
+            <ErgEmptyState title="Chưa có bạn nào ở bậc Cao thủ" description={`Bạn ${gradeLabel} đầu tiên lên Cao thủ sẽ có tên ở đây.`} />
+          ) : <RankBoard entries={rows} label={`Toàn hệ thống ${gradeLabel}: bậc Cao thủ`} phone={phone} place="school" />}
         </>
       )}
     </Box>

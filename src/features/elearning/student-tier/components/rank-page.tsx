@@ -55,7 +55,7 @@ function RankedHero({ me, tier, gradeLabel, phone, studentName, onDoAssignments 
   const floor = tier === "go" && (me.division ?? 4) === 4;
   const shielded = me.shieldRemaining > 0 && me.division === 4;
   const below = floor ? "" : shielded ? " · có khiên nên không rớt bậc" : " · dưới 0 XP thì xuống cấp";
-  const caption = me.inSeries ? `Chuỗi thăng hạng ${me.seriesGames} bài, mỗi bài từ 8 điểm là thắng. ${seriesNeedText(me)}` : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
+  const caption = me.inSeries ? `Chuỗi thăng hạng ${me.seriesGames} trận, từ 8 điểm là thắng. ${seriesNeedText(me)}` : `Còn ${Math.max(0, cap - me.lp)} XP${below}`;
   return (
     <Box data-design="H15.hero" sx={{ ...tierGroundSx(tier), alignItems: "center", borderRadius: `${t.radius.shell}px`, display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "auto minmax(0, 1fr) auto" }, overflow: "hidden", p: { xs: 2.5, md: 3 } }}>
       <Box sx={{ display: "flex", justifyContent: "center" }}>

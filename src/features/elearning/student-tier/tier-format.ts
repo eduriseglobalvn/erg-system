@@ -40,9 +40,9 @@ export function rankLpLabel(tier: TierKey, division: number | null | undefined, 
 
 type RankStatus = { tierKey: string | null; division?: number | null; lp: number; inSeries: boolean; seriesWins: number; seriesLosses: number; seriesGamesLeft: number };
 
-/** Rank chip text: "Đồng 2 · 45 XP", or "Chuỗi thăng hạng 1–0, còn 2 bài" during a promotion series. A new student is Gỗ 4 · 0 XP. */
+/** Rank chip text: "Đồng 2 · 45 XP", or "Chuỗi thăng hạng 1–0, còn 2 trận" during a promotion series. A new student is Gỗ 4 · 0 XP. */
 export function rankStatusLabel(rank: RankStatus): string {
-  if (rank.inSeries) return `Chuỗi thăng hạng ${rank.seriesWins}–${rank.seriesLosses}, còn ${rank.seriesGamesLeft} bài`;
+  if (rank.inSeries) return `Chuỗi thăng hạng ${rank.seriesWins}–${rank.seriesLosses}, còn ${rank.seriesGamesLeft} trận`;
   return rankLpLabel(asTier(rank.tierKey) ?? "go", rank.division ?? 4, rank.lp);
 }
 
@@ -55,10 +55,10 @@ export function seriesProgress(rank: SeriesStatus) {
   return { target: next ? tierLabel(next.tier, next.division) : "", games: rank.seriesGames, needed, winsToGo: needed - rank.seriesWins, lossesToDrop: rank.seriesGames - needed + 1 - rank.seriesLosses };
 }
 
-/** "Đã thắng 1, thua 0. Thắng thêm 1 bài là lên Lục bảo 4. Thua thêm 2 bài là rớt chuỗi, …" */
+/** "Đã thắng 1, thua 0. Thắng thêm 1 trận là lên Lục bảo 4. Thua thêm 2 trận là rớt chuỗi, …" */
 export function seriesNeedText(rank: SeriesStatus): string {
   const s = seriesProgress(rank);
-  return `Đã thắng ${rank.seriesWins}, thua ${rank.seriesLosses}. Thắng thêm ${s.winsToGo} bài là lên ${s.target}. Thua thêm ${s.lossesToDrop} bài là rớt chuỗi, XP về nửa thanh.`;
+  return `Đã thắng ${rank.seriesWins}, thua ${rank.seriesLosses}. Thắng thêm ${s.winsToGo} trận là lên ${s.target}. Thua thêm ${s.lossesToDrop} trận là rớt chuỗi, XP về nửa thanh.`;
 }
 
 /** Share of the tier's XP per division (200 for Gỗ … 3000 for Kim cương) needed for the next one, 0..1; Cao thủ is full. */

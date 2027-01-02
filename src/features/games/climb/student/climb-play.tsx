@@ -7,7 +7,7 @@ import ButtonBase from "@mui/material/ButtonBase";
 import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import { repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
+import { heartsBack, repeats, ROUND, type RoundKind } from "@/features/games/climb/engine/climb-rounds";
 import type { MapId } from "@/features/games/climb/engine/climb-level";
 import type { RopeMate } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbSetup, RopeNotice } from "@/features/games/climb/engine/climb-scene";
@@ -25,12 +25,12 @@ import { QuestionCard } from "@/features/games/ui/question-card";
 const LAUNCH_NOTE_MS = 2600;
 const HEART_NOTE_MS = 1600;
 
-function roundNote(kind: RoundKind, right: number, meters: number | null) {
+function roundNote(kind: RoundKind, right: number, total: number, meters: number | null) {
   if (kind === "PULL") return right ? "Kéo được bạn lên rồi!" : "Sai rồi, bấm kéo để thử câu khác";
-  const shield = right === ROUND.questions ? " · có khiên" : "";
-  const score = `Đúng ${right}/${ROUND.questions}`;
+  const shield = right === total ? " · có khiên" : "";
+  const score = `Đúng ${right}/${total}`;
   if (meters === null) return score;
-  if (kind === "HEARTS") return `${score} · hồi ${right} tim${shield}`;
+  if (kind === "HEARTS") return `${score} · hồi ${heartsBack(right)} tim${shield}`;
   if (kind === "FALL") return `${score} · bắn về ${Math.floor(meters)} m${shield}`;
   return `${score} · độ cao ${Math.floor(meters)} m${shield}`;
 }
@@ -143,10 +143,10 @@ export function ClimbPlay({ map, stage, setup, mates, rounds, held, corner, onGa
 
   const payOut = useEffectEvent(() => {
     if (!game || !rounds.paid) return;
-    const { kind, right } = rounds.paid;
-    const landing = game.finishRound(right);
+    const { kind, right, total } = rounds.paid;
+    const landing = game.finishRound(right, total);
     // A repeated round says why on its own card.
-    setLaunchNote(repeats(kind, right) ? null : roundNote(kind, right, landing === null ? null : landing + stage * STAGE_METERS));
+    setLaunchNote(repeats(kind, right) ? null : roundNote(kind, right, total, landing === null ? null : landing + stage * STAGE_METERS));
   });
   const paidNo = rounds.paid?.no;
   useEffect(() => payOut(), [game, paidNo]);

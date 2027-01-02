@@ -8,7 +8,7 @@ import { Stage } from "@/features/games/stage";
 export type ClimbGame = {
   press: (key: keyof ClimbScene["touch"], down: boolean) => void;
   /** Ends the round opened by `onRound`; returns the height the player ends up at, in meters, or null while a roped mate is still answering. */
-  finishRound: (correct: number) => number | null;
+  finishRound: (correct: number, total: number) => number | null;
   /** Hands over a message of a roped mate's screen. */
   receive: (from: string, message: RopeMessage) => void;
   setMates: (mates: readonly RopeMate[]) => void;
@@ -30,7 +30,7 @@ export function startClimb(parent: HTMLElement, map: MapId, events: ClimbEvents,
     press: (key, down) => {
       scene.touch[key] = down;
     },
-    finishRound: (correct) => scene.finishRound(correct),
+    finishRound: (correct, total) => scene.finishRound(correct, total),
     receive: (from, message) => scene.receive(from, message),
     setMates: (mates) => scene.setMates(mates),
     board: () => scene.board(),

@@ -47,7 +47,7 @@ export function ClimbHostView({ room, joinUrl, timeUp, getRemainingMs, getCountd
   return (
     <>
       {inLobby ? (
-        <HostLobby game={game} room={room} joinUrl={joinUrl} settings={<HostSettings settings={{ mode: room.mode, teamSize: room.teamSize, map: room.map, minutes: room.minutes }} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
+        <HostLobby game={game} room={room} joinUrl={joinUrl} settings={<HostSettings settings={{ mode: room.mode, teamSize: room.teamSize, map: room.map, level: room.level, minutes: room.minutes }} onChange={actions.onSettings} />} onShuffle={actions.onShuffle} onMove={actions.onMove} onStart={actions.onStart} onCancel={() => setConfirming(true)} />
       ) : over ? (
         <HostEnded game={game} room={room} timeUp={timeUp} onAgain={actions.onAgain} onExit={actions.onExit} />
       ) : (

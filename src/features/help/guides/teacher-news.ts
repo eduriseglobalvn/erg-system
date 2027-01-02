@@ -10,6 +10,16 @@ export const teacherNews: HelpChapter = {
   intro: "Các thay đổi gần đây, mới nhất ở trên. Dùng câu gợi ý để giải thích khi học sinh hỏi.",
   steps: [
     {
+      text: "Chuỗi thăng hạng (từ Bạch kim trở lên), áp dụng từ thứ Hai 11/01/2027: học sinh làm hết bài được giao của một chủ đề mới tính 1 trận, không còn tính từng bài. Điểm của trận là trung bình lần nộp đầu, từ 8 điểm là thắng, bỏ bài tính 0 điểm. Làm hết các phần Tự ôn của một chủ đề cũng là 1 trận. Em đang trong chuỗi giữ nguyên số trận đã thắng và đã thua.",
+      note: "Nói với học sinh: «Muốn thăng hạng, em làm hết bài của chủ đề, đừng bỏ bài nào.»",
+    },
+    {
+      text: "Trò chơi «Leo Núi» có 3 mức cho thầy cô chọn khi mở phòng: Dễ 3 câu mỗi vòng, Thường 5 câu, Khó 7 câu và chướng ngại chạy nhanh hơn. Không chọn thì là mức Dễ như trước.",
+    },
+    {
+      text: "Trang Rank của học sinh: «Hệ thống» và «Cao thủ» gộp thành một mục «Toàn hệ thống», xem được mọi bậc hoặc chỉ bậc Cao thủ. «Cao thủ» giờ chỉ là tên của bậc.",
+    },
+    {
       text: "Tự ôn: chủ đề tạo từ ngày 04/01/2027 được chia ít phần hơn. Tới 50 câu là 1 phần, từ 51 đến 100 câu là 2 phần, trên 100 câu là 3 phần. Chủ đề cũ giữ cách chia 30 câu, học sinh không mất phần đã làm.",
     },
     {

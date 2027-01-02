@@ -26,4 +26,10 @@ describe("the room on the teacher's screen", () => {
     const ended = { final: [{ playerId: "a", score: 44, correctCount: 4, answeredCount: 6 }] } as RoomEndedData;
     expect(readClimbRoom({ ...state, phase: "ENDED", ended }, undefined).climbers[0]).toMatchObject({ best: 44, correct: 4, answered: 6 });
   });
+
+  it("offers levels only when the server knows them", () => {
+    const settings = { mode: "SOLO", groupSize: 0, minutes: 10, options: { map: "snow" } };
+    expect(readClimbRoom({ ...state, settings }, undefined).level).toBeNull();
+    expect(readClimbRoom({ ...state, settings: { ...settings, options: { map: "snow", level: "hard" } } }, undefined).level).toBe("hard");
+  });
 });

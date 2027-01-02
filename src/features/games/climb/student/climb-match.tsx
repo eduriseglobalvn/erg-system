@@ -8,7 +8,7 @@ import { readRopeMessage } from "@/features/games/climb/engine/climb-rope";
 import type { ClimbGame } from "@/features/games/climb/engine/start-climb";
 import { chosenPet } from "@/features/games/climb/student/chosen-pet";
 import { ClimbPlay } from "@/features/games/climb/student/climb-play";
-import { firstMap, firstRun, ledgesOf, myTeam, stageOf, type ClimbRun } from "@/features/games/climb/student/climb-run";
+import { firstMap, firstRun, ledgesOf, levelOf, myTeam, stageOf, type ClimbRun } from "@/features/games/climb/student/climb-run";
 import { useRounds } from "@/features/games/use-rounds";
 import { gamePanelSx } from "@/features/games/climb/ui/game-panel";
 import { MAP_NAMES, STAGE_METERS, stageMap } from "@/features/games/climb/ui/map-names";
@@ -60,6 +60,7 @@ export function ClimbMatch({ ref, state, me, send }: ClimbMatchProps) {
   const setup = {
     ...run.setup,
     pet,
+    level: levelOf(state.settings) ?? undefined,
     // After a reload the mates may have gone on.
     board: run.setup.board || (run.setup.resume !== undefined && run.setup.resume.opening === undefined),
     rope: roped
