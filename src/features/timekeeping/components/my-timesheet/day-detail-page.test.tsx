@@ -56,6 +56,13 @@ describe("DayDetailPage (G05)", () => {
     expect(screen.queryByRole("button", { name: /^Giải trình/ })).not.toBeInTheDocument();
   });
 
+  it("stops warning about a late day once its explanation is approved, real minutes kept", async () => {
+    renderPage({ ...DAY, earlyMinutes: 0, lateApproved: true, lateMinutes: 61, missing: undefined, status: "LATE_EARLY" });
+    expect(await screen.findByText("Muộn, đã duyệt")).toBeInTheDocument();
+    expect(screen.getByText("Muộn 61 phút, đã duyệt")).toBeInTheDocument();
+    expect(screen.queryByText("Muộn / về sớm")).not.toBeInTheDocument();
+  });
+
   it("offers Giải trình for a missing IN too: a tap that never reached the server must not cost the day", async () => {
     renderPage({ ...DAY, missing: "IN" });
     expect(await screen.findByRole("button", { name: "Giải trình chấm công" })).toBeInTheDocument();

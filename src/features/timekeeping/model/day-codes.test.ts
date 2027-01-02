@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { newIdempotencyKey } from "../api/timekeeping-api";
-import { DAY_CODE, dayCodeFor } from "./day-codes";
+import { codeMeta, DAY_CODE, dayCodeFor, sheetCode, timingExcuse } from "./day-codes";
 
 test("timesheet symbols follow the plan", () => {
   expect(DAY_CODE.HALF.code).toBe("½");
@@ -15,6 +15,21 @@ test("unpaid leave shows KP", () => {
   expect(dayCodeFor("LEAVE", "UNPAID").code).toBe("KP");
   expect(dayCodeFor("LEAVE", "ANNUAL").code).toBe("P");
   expect(dayCodeFor("FULL", "UNPAID").code).toBe("X");
+});
+
+test("a late day whose explanation is approved is no longer a warning", () => {
+  expect(dayCodeFor("LATE_EARLY", null, "LATE")).toEqual({ code: "MĐ", label: "Muộn, đã duyệt", tone: "success" });
+  expect(dayCodeFor("LATE_EARLY", null, null).tone).toBe("warning");
+  expect(codeMeta("M", "BOTH")?.label).toBe("Muộn, về sớm, đã duyệt");
+  expect(sheetCode({ code: "M", excuse: "EARLY" })).toBe("MĐ");
+  expect(sheetCode({ code: "M" })).toBe("M");
+});
+
+test("a side still unexplained keeps the day late", () => {
+  expect(timingExcuse({ lateMinutes: 61, lateApproved: true })).toBe("LATE");
+  expect(timingExcuse({ earlyMinutes: 20, lateApproved: true, lateMinutes: 61 })).toBeNull();
+  expect(timingExcuse({ earlyApproved: true, earlyMinutes: 20, lateApproved: true, lateMinutes: 61 })).toBe("BOTH");
+  expect(timingExcuse({ earlyMinutes: 0, lateMinutes: 0 })).toBeNull();
 });
 
 test("newIdempotencyKey is 36 chars even without crypto.randomUUID", () => {

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { timekeepingAdminApi } from "../api/timekeeping-admin-api";
 import type { RecentPunch, Timesheet, TimesheetAll } from "../api/timekeeping-types";
 import { unitsVi } from "../components/my-timesheet/timesheet-summary";
+import { sheetCode } from "../model/day-codes";
 import { punchPlace, PUNCH_STATUS, punchTimeText, verifyText } from "./punch-status";
 import type { SchoolOption } from "./school-filter";
 
@@ -30,7 +31,7 @@ export function timesheetToRows(t: Timesheet): Cell[][] {
   const length = daysIn(t.period ?? "");
   const header: Cell[] = ["Nhân sự", "Tổ", ...Array.from({ length }, (_, i) => i + 1), workHeader(t.standardUnits), "Muộn", "Phép", "KP/KC", "Tiết dạy", "Phút trừ"];
   const rows = (t.rows ?? []).map((row): Cell[] => {
-    const codes = new Map((row.days ?? []).map((day) => [day.d, day.code ?? ""]));
+    const codes = new Map((row.days ?? []).map((day) => [day.d, sheetCode(day)]));
     return [
       safeText(row.name),
       safeText(row.team),

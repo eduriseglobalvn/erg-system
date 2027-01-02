@@ -20,6 +20,7 @@ const status: Record<NonNullable<TodayPerson["status"]>, { label: string; tone: 
 };
 const time = (value?: string | null) => value ? formatTimeVi(value) : "—";
 const late = (p: TodayPerson) => (p.lateMinutes ?? 0) > 0;
+const lateText = (p: TodayPerson) => `${p.lateMinutes} phút${p.lateApproved ? ", đã duyệt" : ""}`;
 const chip = (p: TodayPerson) => p.status ? <ErgStatusChip {...status[p.status]} /> : "—";
 export type Reminding = {
   summary: (p: TodayPerson) => string | null;
@@ -55,7 +56,7 @@ export function PeopleCards({ people, place, reminding }: Rows) {
       <Box><Notes person={p} reminding={reminding} /></Box>
       <Typography variant="body2">
         Giờ vào: {time(p.firstIn)} · Giờ ra: {time(p.lastOut)}
-        {late(p) ? ` · Đi muộn: ${p.lateMinutes} phút` : ""}
+        {late(p) ? ` · Đi muộn: ${lateText(p)}` : ""}
       </Typography>
       <Remind person={p} reminding={reminding} sx={{ minHeight: 44 }} variant="outlined" />
     </PunchCard>)}
@@ -72,7 +73,7 @@ export function PeopleTable({ people, place, reminding }: Rows) {
     <TableBody>{people.map((p, i) => <TableRow key={p.userId ?? i}>
       <TableCell>{p.name || "—"}<Notes person={p} reminding={reminding} /></TableCell><TableCell>{place(p)}</TableCell><TableCell>{chip(p)}</TableCell>
       <TableCell>{time(p.firstIn)}</TableCell><TableCell>{time(p.lastOut)}</TableCell>
-      <TableCell>{late(p) ? `${p.lateMinutes} phút` : "—"}</TableCell>
+      <TableCell>{late(p) ? lateText(p) : "—"}</TableCell>
       {actions ? <TableCell align="right"><Remind person={p} reminding={reminding} /></TableCell> : null}
     </TableRow>)}</TableBody>
   </ErgTable>;

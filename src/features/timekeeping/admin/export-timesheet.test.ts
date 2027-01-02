@@ -27,6 +27,11 @@ describe("timesheetToRows", () => {
     expect(rows[2][2 + 30]).toBe("KC");
   });
 
+  it("writes an approved late day as MĐ, so counting M matches the «Muộn» column", () => {
+    const [, row] = timesheetToRows({ ...sheet, rows: [{ userId: "u1", days: [{ d: 1, code: "M", excuse: "LATE" }, { d: 2, code: "M" }] }] });
+    expect(row.slice(2, 4)).toEqual(["MĐ", "M"]);
+  });
+
   it("neutralises text that a spreadsheet would run as a formula", () => {
     expect(rows[2][0]).toBe("'=HYPERLINK(\"x\")");
   });

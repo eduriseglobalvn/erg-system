@@ -8,21 +8,22 @@ import type { DayPunchView } from "../../api/timekeeping-types";
 import { CardRow } from "../punch/punch-card";
 import { hhmm, methodLabel } from "../punch/punch-format";
 
-type PunchRowProps = { label: "Vào" | "Ra"; dayPunch?: DayPunchView; lateMinutes?: number; earlyMinutes?: number; missing?: boolean; missingReason?: string };
+type PunchRowProps = { label: "Vào" | "Ra"; dayPunch?: DayPunchView; lateMinutes?: number; earlyMinutes?: number; missing?: boolean; missingReason?: string; /** The late / early minutes have an approved explanation. */ approved?: boolean };
 
 /** One Vào/Ra row of G05; the selfie is a signed URL, or a note once the 60-day retention purged it (never a broken image). */
-export function PunchRow({ label, dayPunch, lateMinutes, earlyMinutes, missing, missingReason }: PunchRowProps) {
+export function PunchRow({ approved, label, dayPunch, lateMinutes, earlyMinutes, missing, missingReason }: PunchRowProps) {
   const punch = dayPunch?.punch;
   const time = hhmm(punch?.serverTime);
   const details = punch
     ? [methodLabel(punch.method), punch.siteName ?? "", punch.distanceM == null ? "" : `cách ${punch.distanceM} m`].filter(Boolean).join(" · ")
     : "";
   const Icon = label === "Vào" ? LoginIcon : LogoutIcon;
+  const timing = (text: string) => <ErgStatusChip label={approved ? `${text}, đã duyệt` : text} tone={approved ? "success" : "warning"} />;
   const chip = !punch && missing
     ? <ErgStatusChip label="Thiếu" tone="error" />
     : punch && label === "Vào"
-      ? lateMinutes ? <ErgStatusChip label={`Muộn ${lateMinutes} phút`} tone="warning" /> : <ErgStatusChip label="Đúng giờ" tone="success" />
-      : punch && earlyMinutes ? <ErgStatusChip label={`Về sớm ${earlyMinutes} phút`} tone="warning" /> : null;
+      ? lateMinutes ? timing(`Muộn ${lateMinutes} phút`) : <ErgStatusChip label="Đúng giờ" tone="success" />
+      : punch && earlyMinutes ? timing(`Về sớm ${earlyMinutes} phút`) : null;
   return (
     <CardRow icon={<Icon color={punch ? "success" : missing ? "error" : "inherit"} />} sx={{ minHeight: 56 }} trailing={chip}>
       <Box sx={{ alignItems: "center", display: "flex", gap: 1.5 }}>

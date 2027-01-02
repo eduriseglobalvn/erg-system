@@ -17,7 +17,7 @@ import { useRequestsNav } from "../requests/use-requests-nav";
 import { usePendingExplanation, useTimingExplanation } from "../../api/timekeeping-request-query";
 import { useTimekeepingDay, useTimekeepingMonth } from "../../api/timekeeping-query";
 import type { DayDetailView } from "../../api/timekeeping-types";
-import { dayCodeFor } from "../../model/day-codes";
+import { dayCodeFor, timingExcuse } from "../../model/day-codes";
 import { CardRow, PunchCard } from "../punch/punch-card";
 import { hhmm, longDate } from "../punch/punch-format";
 import { PunchRow } from "./punch-row";
@@ -52,7 +52,7 @@ type DayProps = { date: string };
 /** Status chip and shift under the G05 title; shared by the page header and the phone sheet header. */
 export function DayStatusLine({ date }: DayProps) {
   const { data: day } = useTimekeepingDay(date);
-  const code = day?.status ? dayCodeFor(day.status, day.leaveKind) : null;
+  const code = day?.status ? dayCodeFor(day.status, day.leaveKind, timingExcuse(day)) : null;
   const shift = day?.shift ? `${day.shift.name ?? ""} ${hhmm(day.shift.start)} – ${hhmm(day.shift.end)}`.trim() : "";
   if (!code && !shift) return null;
   return (
@@ -90,8 +90,8 @@ export function DayDetailBody({ date, explainVariant = "contained" }: DayDetailB
   return (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "minmax(0, 1fr)" }}>
       <PunchCard sx={{ p: 0 }}>
-        <PunchRow dayPunch={day.in} label="Vào" lateMinutes={day.lateMinutes} />
-        <PunchRow dayPunch={day.out} earlyMinutes={day.earlyMinutes} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
+        <PunchRow approved={day.lateApproved} dayPunch={day.in} label="Vào" lateMinutes={day.lateMinutes} />
+        <PunchRow approved={day.earlyApproved} dayPunch={day.out} earlyMinutes={day.earlyMinutes} label="Ra" missing={day.missing === "OUT"} missingReason={day.missingReason} />
         <Detail icon={<MenuBookIcon color="primary" />} text={teachingSummary(day)} title="Lịch dạy" />
         <Detail icon={<CalculateIcon />} text={provisionalText(day)} title={day.status === "MISSING_PUNCH" ? "Công tạm tính" : "Công"} />
       </PunchCard>
