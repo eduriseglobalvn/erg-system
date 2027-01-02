@@ -1,8 +1,10 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import type { ReactNode } from "react";
 
 import { ergEnterpriseTokens as t, ergTrackBg } from "@/themes/erg-enterprise-tokens";
 import type { MonthView } from "../api/timekeeping-types";
+import { IconTile, PunchCard, type TkTone } from "./punch/punch-card";
 import { unitsVi } from "./my-timesheet/timesheet-summary";
 
 /** «9,5 / 23,5 công» with a thin bar of how much of the month's standard is reached. */
@@ -22,7 +24,7 @@ export function MonthProgress({ month }: { month: MonthView }) {
   );
 }
 
-export type Fact = { label: string; value: string; warn?: boolean };
+type Fact = { label: string; value: string; warn?: boolean };
 
 /** Label and value pairs: columns with the value on top while narrow, plain rows in the 320px side column. */
 export function FactList({ facts }: { facts: readonly Fact[] }) {
@@ -33,6 +35,25 @@ export function FactList({ facts }: { facts: readonly Fact[] }) {
           <Typography color="text.secondary" component="dt" sx={{ typography: { xs: "caption", lg: "body2" } }}>{fact.label}</Typography>
           <Typography component="dd" sx={{ color: fact.warn ? t.statusTint.warning.color : "text.primary", fontVariantNumeric: "tabular-nums", m: 0 }} variant="subtitle2">{fact.value}</Typography>
         </Box>
+      ))}
+    </Box>
+  );
+}
+
+type Figure = { icon: ReactNode; label: string; value: string; tone: TkTone };
+
+/** The month in four figures: icon tiles on wide screens, a plain strip on phones. */
+export function MonthFigures({ figures }: { figures: readonly Figure[] }) {
+  return (
+    <Box sx={{ display: "grid", gap: { xs: 0.75, md: 2 }, gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+      {figures.map(({ icon, label, value, tone }, index) => (
+        <PunchCard key={index} sx={{ alignItems: "center", display: "flex", gap: 1.5, justifyContent: { xs: "center", md: "flex-start" }, px: { xs: 0.5, md: 2 }, py: { xs: 1, md: 1.5 }, textAlign: { xs: "center", md: "left" } }}>
+          <Box sx={{ display: { xs: "none", md: "block" } }}><IconTile tone={tone}>{icon}</IconTile></Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="div" sx={{ color: tone === "warning" ? t.statusTint.warning.color : "text.primary", fontVariantNumeric: "tabular-nums" }} variant="h4">{value}</Typography>
+            <Typography color="text.secondary" component="div" noWrap variant="caption">{label}</Typography>
+          </Box>
+        </PunchCard>
       ))}
     </Box>
   );

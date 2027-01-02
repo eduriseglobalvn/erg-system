@@ -1,4 +1,3 @@
-import AddIcon from "@mui/icons-material/Add";
 import FingerprintIcon from "@mui/icons-material/Fingerprint";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
@@ -19,13 +18,16 @@ import { useServerClock } from "../../hooks/use-server-clock";
 import { useServerNow } from "../../hooks/use-server-now";
 import { MonthStatsCard } from "../month-stats-card";
 import { TimekeepingColumns, TimekeepingPage } from "../timekeeping-page";
-import { useRequestsNav } from "../requests/use-requests-nav";
 import { PunchCard, type TkTone } from "./punch-card";
 import { geoErrorDetail, nearestSite } from "./punch-checks";
 import { hhmm, hms, SCHOOL_BLOCK_ID, weekdayDateVi } from "./punch-format";
 import { OfflineTap } from "./offline-tap";
 import { useLostPunch } from "./use-punch-attempt";
-import { TodayFacts } from "./today-facts";
+import { QuickRequests } from "./quick-requests";
+import { greeting, shiftProgress, shiftSentence } from "./shift-progress";
+import { ShiftRing } from "./shift-ring";
+import { TodayTimeline } from "./today-timeline";
+import { WeekStrip } from "./week-strip";
 import { SchoolPunchCard } from "./school-punch-card";
 import { StatusLine } from "./status-line";
 import { useRefetchAt } from "./use-school-punch";
@@ -73,7 +75,6 @@ export function PunchTodayPage() {
   useEffect(() => { if (online) void sendLostTaps(); }, [online]);
 
   const lost = useLostPunch(today);
-  const requests = useRequestsNav();
   const go = (path: string) => void navigate({ href: toPath(path) });
   const blocked = blockedReason(today, online);
   const status = blocked && (today || !online)
@@ -95,23 +96,21 @@ export function PunchTodayPage() {
   const time = clock.ready ? hms(serverNow) : "--:--:--";
 
   return (
-    <TimekeepingPage
-      // Phones reach it through the «Đơn từ» tab.
-      actions={<ErgButton onClick={requests.toPicker} startIcon={<AddIcon />} sx={{ display: { xs: "none", md: "inline-flex" } }} variant="outlined">Tạo đơn</ErgButton>}
-      section="today"
-      title="Chấm công"
-    >
-      <TimekeepingColumns side={<MonthStatsCard onOpenTimesheet={() => go("/timekeeping/timesheet")} serverNow={serverNow} />}>
-        <PunchCard sx={{ p: 0 }}>
-          <Box sx={{ alignItems: "center", display: "grid", gap: { xs: 2.5, md: 3 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 220px" }, px: { xs: 2, md: 3 }, py: { xs: 2.5, md: 3.5 } }}>
-            <Box sx={{ minWidth: 0, textAlign: { xs: "center", md: "left" } }}>
+    <TimekeepingPage section="today" title="Chấm công">
+      <TimekeepingColumns side={<><MonthStatsCard onOpenTimesheet={() => go("/timekeeping/timesheet")} serverNow={serverNow} /><QuickRequests /></>}>
+        <PunchCard sx={{ background: `linear-gradient(135deg, ${ergEnterpriseTokens.color.primarySofter}, ${ergEnterpriseTokens.color.surface} 60%)`, px: { xs: 2, md: 4 }, py: { xs: 2.5, md: 4 } }}>
+          <Box sx={{ alignItems: "center", display: "grid", gap: { xs: 2, md: 5 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "auto minmax(0, 1fr)" } }}>
+            <ShiftRing done={Boolean(today?.out)} progress={today?.out ? 1 : shiftProgress(today, serverNow)}>
+              <Typography color="text.secondary" variant="caption">{weekdayDateVi(serverNow)}</Typography>
+              <Box component="p" sx={{ ...ergEnterpriseTokens.type.clock, fontVariantNumeric: "tabular-nums", m: 0 }}>{time.slice(0, 5)}<Typography color="text.secondary" component="span" sx={{ letterSpacing: 0 }} variant="h4">{time.slice(5)}</Typography></Box>
+              <Typography color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }} variant="caption">{today?.in ? `Vào ca ${hhmm(today.in.serverTime)}` : "Chưa vào ca"}</Typography>
+            </ShiftRing>
+            <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "minmax(0, 1fr)", minWidth: 0 }}>
+            <Box sx={{ textAlign: { xs: "center", md: "left" } }}>
               {hasSchools ? <Typography component="h2" variant="h6">Công ngày</Typography> : null}
-              <Typography color="text.secondary" variant="body2">{weekdayDateVi(serverNow)}</Typography>
-              <Box component="p" sx={{ ...ergEnterpriseTokens.type.clock, fontVariantNumeric: "tabular-nums", m: 0, my: 0.5 }}>
-                {time.slice(0, 5)}
-                <Box component="span" sx={{ color: "text.disabled" }}>{time.slice(5)}</Box>
-              </Box>
+              <Typography component="p" variant="h2">{greeting(serverNow)}</Typography>
               <Typography color="text.secondary" variant="body2">{today ? shiftLine(today) : "Đang tải ca làm việc…"}</Typography>
+              {today && shiftSentence(today, serverNow) ? <Typography sx={{ color: "primary.main", mt: 0.5 }} variant="subtitle2">{shiftSentence(today, serverNow)}</Typography> : null}
             </Box>
             {lost.stored ? (
               // No punch button until this is closed: the next punch must not sit under the finger that just tapped.
@@ -134,19 +133,21 @@ export function PunchTodayPage() {
               </ErgButton>
             )}
             {(status && !lost.stored) || (!online && !lost.stored && !today?.out) ? (
-              <Box sx={{ display: "grid", gap: 1.5, gridColumn: "1 / -1" }}>
+              <Box sx={{ display: "grid", gap: 1.5 }}>
                 {status ? <StatusLine icon={blocked ? InfoOutlinedIcon : LocationOnIcon} text={status.text} tone={status.tone} /> : null}
                 {!online && !today?.out ? <OfflineTap direction={direction} /> : null}
               </Box>
             ) : null}
+            </Box>
           </Box>
-          {today ? <TodayFacts today={today} /> : null}
         </PunchCard>
         {hasSchools ? (
           <Box id={SCHOOL_BLOCK_ID} sx={{ display: "grid", gap: { xs: 1.5, md: 2 } }}>
             {schools.map((school, i) => <SchoolPunchCard date={today?.date ?? ""} key={school.schoolId} maxAccuracyM={today?.maxAccuracyM} online={online} primary={i === primarySchool} school={school} />)}
           </Box>
         ) : null}
+        <WeekStrip inTime={hhmm(today?.in?.serverTime)} now={serverNow} onOpen={(date) => go(`/timekeeping/timesheet?date=${date}`)} />
+        {today ? <TodayTimeline now={time.slice(0, 5)} today={today} /> : null}
       </TimekeepingColumns>
     </TimekeepingPage>
   );
