@@ -10,6 +10,8 @@ import Drawer, { type DrawerProps } from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import type { Theme } from "@mui/material/styles";
+import type { SystemStyleObject } from "@mui/system";
 import { type ReactNode, useId } from "react";
 
 type ErgDialogProps = Omit<DialogProps, "title"> & {
@@ -122,11 +124,13 @@ export function ErgDialog({ actions, children, description, onClose, slotProps, 
 }
 
 type ErgDrawerProps = Omit<DrawerProps, "title"> & {
+  /** For a drawer that scrolls its own parts and pins a footer. */
+  contentSx?: SystemStyleObject<Theme>;
   description?: ReactNode;
   title: ReactNode;
 };
 
-export function ErgDrawer({ children, description, onClose, slotProps, title, ...props }: ErgDrawerProps) {
+export function ErgDrawer({ children, contentSx, description, onClose, slotProps, title, ...props }: ErgDrawerProps) {
   const titleId = useId();
   const descriptionId = useId();
 
@@ -204,7 +208,7 @@ export function ErgDrawer({ children, description, onClose, slotProps, title, ..
         ) : null}
       </Box>
       <Divider />
-      <Stack sx={{ minHeight: 0, overflow: "auto", p: 3 }}>{children}</Stack>
+      <Stack sx={[{ minHeight: 0, overflow: "auto", p: 3 }, contentSx ?? false]}>{children}</Stack>
     </Drawer>
   );
 }

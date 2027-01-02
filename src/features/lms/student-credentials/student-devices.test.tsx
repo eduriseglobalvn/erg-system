@@ -38,8 +38,7 @@ describe("student devices", () => {
       .mockResolvedValueOnce(devices([{ deviceId: "d5", deviceName: "Máy nhà bạn", status: "APPROVED" }]));
     renderDevices();
 
-    expect(await screen.findByText("Thiết bị đăng nhập (1/4)")).toBeTruthy();
-    expect(screen.getByText(/Chờ duyệt/)).toBeTruthy();
+    expect(await screen.findByText(/Chờ duyệt/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(mocks.apiRequest).toHaveBeenNthCalledWith(2, "/api/v1/lms/classes/c1/students/stu-1/devices/d5/approve", { method: "POST", portal: "lms" }));

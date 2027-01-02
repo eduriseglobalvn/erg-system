@@ -59,6 +59,11 @@ export type AssignmentRun = {
 
 export type StudentStatus = "ahead" | "steady" | "support";
 
+/** What the class list shows when there is nothing yet; the profile drawer leaves those out. */
+export const NO_ASSIGNMENT_LABEL = "Chưa làm bài nào";
+export const NO_ATTEMPT_LABEL = "Chưa có lượt làm";
+export const NO_UPDATE_LABEL = "Chưa có dữ liệu";
+
 export type ClassroomStudent = {
   id: string;
   name: string;
