@@ -11,7 +11,6 @@ const amsRoot = "/api/v1/ams";
 const lmsRoot = "/api/v1/lms";
 const lcmsRoot = "/api/v1/lcms";
 const crmRoot = "/api/v1/crm";
-const learningOutcomesRoot = "/api/v1/learning-outcomes";
 const enterpriseConnectorsRoot = "/api/v1/enterprise-connectors";
 const notificationsRoot = "/api/v1/notifications";
 const iamRoot = "/api/v1/iam";
@@ -265,31 +264,6 @@ export const API_ENDPOINTS = {
     /** Admin and teacher home charts; the backend clips the result to the classes the caller manages. */
     homeActivity: (schoolId?: string | null) =>
       (schoolId ? `${lmsRoot}/home/activity?schoolId=${encodeURIComponent(schoolId)}` : "/api/v1/lms/home/activity") as ContractPath,
-  },
-  learningOutcomes: {
-    attainments: "/api/v1/learning-outcomes/attainments" satisfies ContractPath,
-    certificates: "/api/v1/learning-outcomes/certificates" satisfies ContractPath,
-    revokeCertificate: (certificateId: string) => `${learningOutcomesRoot}/certificates/${encodeApiPathSegment(certificateId)}/revoke` as ContractPath,
-    verifyCertificate: (verificationId: string) => `${learningOutcomesRoot}/certificates/verify/${encodeApiPathSegment(verificationId)}` as ContractPath,
-    competencies: "/api/v1/learning-outcomes/competencies" satisfies ContractPath,
-    competency: (competencyId: string) => `${learningOutcomesRoot}/competencies/${encodeApiPathSegment(competencyId)}` as ContractPath,
-    learnerAttainments: (learnerId: string) => `${learningOutcomesRoot}/learners/${encodeApiPathSegment(learnerId)}/attainments` as ContractPath,
-    learnerCertificates: (learnerId: string) => `${learningOutcomesRoot}/learners/${encodeApiPathSegment(learnerId)}/certificates` as ContractPath,
-    learnerCompletions: (learnerId: string) => `${learningOutcomesRoot}/learners/${encodeApiPathSegment(learnerId)}/completions` as ContractPath,
-    paths: "/api/v1/learning-outcomes/paths" satisfies ContractPath,
-    path: (pathId: string) => `${learningOutcomesRoot}/paths/${encodeApiPathSegment(pathId)}` as ContractPath,
-    completion: (pathId: string) => `${learningOutcomesRoot}/paths/${encodeApiPathSegment(pathId)}/completion` as ContractPath,
-    nodes: (pathId: string) => `${learningOutcomesRoot}/paths/${encodeApiPathSegment(pathId)}/nodes` as ContractPath,
-    publishPath: (pathId: string) => `${learningOutcomesRoot}/paths/${encodeApiPathSegment(pathId)}/publish` as ContractPath,
-  },
-  learningStandards: {
-    packages: "/api/v1/learning-standards/packages" satisfies ContractPath,
-    package: (packageId: string) => `/api/v1/learning-standards/packages/${encodeApiPathSegment(packageId)}` as ContractPath,
-    launchPackage: (packageId: string) => `/api/v1/learning-standards/packages/${encodeApiPathSegment(packageId)}/launch` as ContractPath,
-    validatePackage: (packageId: string) => `/api/v1/learning-standards/packages/${encodeApiPathSegment(packageId)}/validate` as ContractPath,
-    ltiRegistrations: "/api/v1/learning-standards/lti/registrations" satisfies ContractPath,
-    ltiLaunch: (registrationId: string) => `/api/v1/learning-standards/lti/registrations/${encodeApiPathSegment(registrationId)}/launch` as ContractPath,
-    xapiStatements: "/api/v1/learning-standards/xapi/statements" satisfies ContractPath,
   },
   enterpriseConnectors: {
     root: "/api/v1/enterprise-connectors" satisfies ContractPath,
