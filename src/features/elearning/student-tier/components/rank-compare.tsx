@@ -59,10 +59,10 @@ export function RankCompare({ accountId, classId, className, gradeLabel, me, onO
         onOpen={onOpenView && (() => onOpenView("grade"))}
       />
       <CompareCard
-        title={`Cao thủ ${gradeLabel} toàn hệ thống`}
-        value={isMaster ? (viewer ? `#${viewer.rank} / ${masterBoardCount(masters).students} bạn` : "—") : "Chỉ dành cho Cao thủ"}
+        title={`Toàn hệ thống ${gradeLabel}, bậc Cao thủ`}
+        value={isMaster ? (viewer ? `#${viewer.rank} / ${masterBoardCount(masters).students} bạn` : "—") : "Chưa tới bậc Cao thủ"}
         note={isMaster ? undefined : `Bạn còn ${left.length + 1} bậc nữa tới Cao thủ · đang có ${masterBoardCount(masters).students} bạn ${gradeLabel}`}
-        action="Mở tab Cao thủ"
+        action="Mở tab Toàn hệ thống"
         onOpen={onOpenView && (() => onOpenView("master"))}
       />
     </Box>

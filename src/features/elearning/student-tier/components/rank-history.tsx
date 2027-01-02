@@ -72,14 +72,15 @@ const XP_GUIDE: readonly { title: string; lines: readonly string[]; example?: st
       "Ai cũng bắt đầu từ Gỗ 4 với 0 XP. Mỗi bậc có 4 cấp, từ cấp 4 lên cấp 1. Đủ XP của cấp thì lên cấp.",
       `XP cần cho mỗi cấp: ${tierList((tier) => formatViNumber(divisionXp(tier) ?? 0))}. Bậc càng cao càng cần nhiều XP.`,
       "Từ Gỗ đến Vàng: ở cấp 1 đủ XP là lên bậc mới ngay.",
-      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng, mỗi bài từ 8 điểm là thắng. Bạch kim lên Lục bảo: thắng 2 trong 3 bài. Từ thứ Hai 28/12/2026, Lục bảo lên Kim cương và Kim cương lên Cao thủ: thắng 3 trong 5 bài (trước đó là 2 trong 3). Không đủ số bài thắng thì rớt chuỗi, về nửa thanh XP.",
+      "Từ Bạch kim: ở cấp 1 đủ XP thì vào chuỗi thăng hạng, mỗi trận từ 8 điểm là thắng. Bạch kim lên Lục bảo: thắng 2 trong 3 trận. Lục bảo lên Kim cương và Kim cương lên Cao thủ: thắng 3 trong 5 trận. Không đủ số trận thắng thì rớt chuỗi, về nửa thanh XP.",
+      "Từ thứ Hai 11/01/2027, làm hết bài được giao của một chủ đề mới tính 1 trận, điểm của trận là trung bình lần nộp đầu của các bài đó, bỏ bài tính 0 điểm. Trước ngày đó mỗi bài là 1 trận. Chuỗi đang dở giữ nguyên số trận đã thắng và đã thua.",
       "XP xuống dưới 0 thì xuống cấp và còn ba phần tư thanh XP (Gỗ 4 thì giữ 0 XP). Vừa lên bậc mới, bạn có khiên 3 bài không bị rớt bậc.",
     ],
   },
 ];
 const XP_RARE = [
   "Luật này áp dụng cho bài nộp từ ngày 23/12/2026; XP đã kiếm trước đó giữ nguyên. Luật sai quá nửa được 0 XP và mức trừ bỏ bài theo bậc tính từ 3 giờ sáng ngày 27/12/2026. Thưởng 100% của Tự ôn tính từ ngày 28/12/2026.",
-  "Trận của chuỗi thăng hạng gồm lần nộp đầu của bài được giao và lượt Tự ôn đầu tiên mỗi ngày cao hơn điểm tốt nhất trong tuần (từ 8 điểm là thắng).",
+  "Tự ôn cũng tính vào chuỗi thăng hạng: làm hết các phần Tự ôn của một chủ đề là 1 trận, điểm là trung bình các phần. Làm lẻ một phần thì được cộng XP nhưng chưa tính trận.",
   "Bài cần giáo viên chấm được tính XP khi có điểm.",
   "Thách đấu là các bạn Cao thủ trong top 10 XP của khối, Đại cao thủ là hạng 11–50.",
   "Trong sự kiện, XP cộng được nhân theo hệ số của sự kiện.",

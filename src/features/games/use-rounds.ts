@@ -75,6 +75,6 @@ export function useRounds<K extends string>(state: RoomViewState, send: (message
       : null,
     waiting: missing,
     /** The last round that is over, to be paid out by the engine once. */
-    paid: wanted && mine && !mine.open ? { no: mine.no, kind: wanted.kind, right: mine.marks.filter(Boolean).length } : null,
+    paid: wanted && mine && !mine.open ? { no: mine.no, kind: wanted.kind, right: mine.marks.filter(Boolean).length, total: mine.total } : null,
   };
 }
